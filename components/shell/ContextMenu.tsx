@@ -24,7 +24,7 @@ export const useContextMenu = () => useContext(C);
 const ID = /^\/([a-z-]+)\/([0-9a-f]{8}-[0-9a-f-]{27})$/i;
 
 export function ContextMenuProvider({ children, onToggleSidebar, onToggleTheme }: { children: React.ReactNode; onToggleSidebar: () => void; onToggleTheme: () => void }) {
-  const [menu, setMenu] = useState<{ x: number; y: number; items: CtxItem[]; title?: string } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; items: CtxItem[]; title?: string; sheet?: boolean } | null>(null);
   const [armed, setArmed] = useState<string | null>(null);
   const [sub, setSub] = useState<number | null>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -95,7 +95,7 @@ export function ContextMenuProvider({ children, onToggleSidebar, onToggleTheme }
     const items = opts?.only ? extra : [...extra, ...(extra.length && fromEl.items.length ? [{ sep: true } as CtxItem] : []), ...fromEl.items, { sep: true } as CtxItem, ...pageItems()];
     setArmed(null); setSub(null);
     openedAt.current = Date.now();
-    setMenu({ x: e.clientX, y: e.clientY, items, title: title ?? fromEl.title });
+    setMenu({ x: e.clientX, y: e.clientY, items, title: title ?? fromEl.title, sheet: matchMedia("(pointer: coarse) and (max-width: 639px)").matches });
   }, [elementItems, pageItems]);
 
   // global right-click: native menu stays for text fields, editors, and Shift+right-click
@@ -143,7 +143,7 @@ export function ContextMenuProvider({ children, onToggleSidebar, onToggleTheme }
     return (
       <div key={idx} className="relative" onMouseEnter={() => setSub(it.children ? i : null)}>
         <button type="button" role="menuitem" onClick={() => act(it, idx)}
-          className={clsx("flex w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-[13px] transition",
+          className={clsx("flex w-full items-center gap-2.5 rounded-xl px-2.5 text-left transition", menu?.sheet ? "min-h-11 py-2 text-[14px]" : "py-1.5 text-[13px]",
             it.danger ? "text-red-600 hover:bg-red-500/10 dark:text-red-400" : "hover:bg-[var(--color-navy)]/8 dark:hover:bg-white/10",
             isArmed && "bg-red-500/15 font-semibold")}>
           {Icon ? <Icon size={15} className="shrink-0 opacity-80" /> : <span className="w-[15px]" />}
@@ -162,8 +162,22 @@ export function ContextMenuProvider({ children, onToggleSidebar, onToggleTheme }
     <C.Provider value={{ open }}>
       {children}
       <AnimatePresence>
-        {menu && (
-          <motion.div ref={ref} role="menu" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }}
+        {menu && menu.sheet && (
+          <div key="ctx-sheet" className="fixed inset-0 z-[90]">
+            <motion.div className="absolute inset-0 bg-[#0b1724]/30" onClick={() => setMenu(null)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
+            {/* phones: long-press opens a bottom sheet that slides up */}
+            <motion.div ref={ref} role="menu" initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ duration: 0.36, ease: [0.32, 0.72, 0, 1] }}
+              drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }} onDragEnd={(_, i) => { if (i.offset.y > 80 || i.velocity.y > 550) setMenu(null); }}
+              onContextMenu={(e) => e.preventDefault()}
+              className="glass absolute inset-x-0 bottom-0 max-h-[80dvh] overflow-y-auto rounded-t-[28px] px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              <span className="mx-auto mb-2 block h-1.5 w-11 rounded-full bg-[var(--ink-2)]/35" aria-hidden />
+              {menu.title && <p className="truncate px-2.5 pb-1.5 text-[11px] font-semibold tracking-wide text-[var(--ink-2)] uppercase">{menu.title}</p>}
+              {list(menu.items)}
+            </motion.div>
+          </div>
+        )}
+        {menu && !menu.sheet && (
+          <motion.div key="ctx-pop" ref={ref} role="menu" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }}
             transition={{ duration: 0.14, ease: [0.32, 0.72, 0, 1] }} style={{ left: pos.x || menu.x, top: pos.y || menu.y, transformOrigin: "top left" }}
             onContextMenu={(e) => e.preventDefault()}
             className="glass fixed z-[90] w-60 rounded-2xl p-1.5 shadow-2xl">

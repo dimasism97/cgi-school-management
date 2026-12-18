@@ -189,7 +189,9 @@ function Palette({ voice, nav, perms, currentRes, onClose, onToggleTheme, onTogg
 
   useEffect(() => { setRecents(readRecents()); if (!voice) inputRef.current?.focus(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // grow out of the search button when it was the opener
-  const [origin] = useState(() => (typeof window !== "undefined" ? takeMorphOrigin("palette") : null));
+  // phones: a top sheet that slides down; larger screens: grows out of the search button
+  const [phone] = useState(() => typeof window !== "undefined" && matchMedia("(max-width: 639px)").matches);
+  const [origin] = useState(() => { if (typeof window === "undefined") return null; const o = takeMorphOrigin("palette"); return phone ? null : o; });
   const panel = useRef<HTMLDivElement>(null);
   useFocusTrap(panel, true);
   useLayoutEffect(() => { if (origin && panel.current) revealFrom(panel.current, origin, 0.4); }, [origin]);
@@ -326,8 +328,13 @@ function Palette({ voice, nav, perms, currentRes, onClose, onToggleTheme, onTogg
     <div className="fixed inset-0 z-[80]" role="dialog" aria-modal="true" aria-label="Cari & perintah">
       <motion.div className="absolute inset-0 bg-[#0b1724]/30" onClick={onClose}
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} />
-      <motion.div ref={panel} initial={origin ? false : { opacity: 0, y: -12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.98 }} transition={{ duration: 0.22, ease: EASE }}
-        className="glass absolute inset-x-3 top-3 mx-auto flex max-h-[calc(100dvh-1.5rem)] max-w-[640px] flex-col overflow-hidden rounded-[24px] sm:top-[12vh] sm:max-h-[72vh]">
+      <motion.div ref={panel}
+        {...(phone
+          ? { initial: { y: "-105%" }, animate: { y: 0 }, exit: { y: "-105%" }, transition: { duration: 0.38, ease: EASE } }
+          : { initial: origin ? false : { opacity: 0, y: -12, scale: 0.98 }, animate: { opacity: 1, y: 0, scale: 1 }, exit: { opacity: 0, y: -8, scale: 0.98 }, transition: { duration: 0.22, ease: EASE } })}
+        className={phone
+          ? "glass absolute inset-x-0 top-0 flex max-h-[85dvh] flex-col overflow-hidden rounded-b-[26px] pt-[env(safe-area-inset-top)]"
+          : "glass absolute inset-x-3 top-3 mx-auto flex max-h-[calc(100dvh-1.5rem)] max-w-[640px] flex-col overflow-hidden rounded-[24px] sm:top-[12vh] sm:max-h-[72vh]"}>
         <div className="flex items-center gap-2.5 border-b border-[var(--line)] px-4">
           {loading ? <Loader2 size={18} className="shrink-0 animate-spin text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]" /> : <Search size={18} className="shrink-0 text-[var(--ink-2)]" />}
           <input ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKeyDown}

@@ -149,3 +149,13 @@ export async function loadTodo() {
   ]);
   return { todos: (todos ?? []) as Todo[], lists: (lists ?? []) as TodoList[] };
 }
+
+/** Bottom-nav badge: my open tasks for today (in Hari Ini, or due today / overdue). */
+export async function todoBadge(): Promise<number> {
+  const { supabase, user } = await getMe();
+  const today = todayJkt();
+  const { count } = await supabase.from("todos").select("id", { count: "exact", head: true })
+    .is("deleted_at", null).is("done_at", null)
+    .or(`and(or(owner.eq.${user.id},assigned_to.eq.${user.id}),or(my_day.eq.${today},due_date.lte.${today}))`);
+  return count ?? 0;
+}

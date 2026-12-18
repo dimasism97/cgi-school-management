@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useDragControls } from "motion/react";
 import clsx from "clsx";
 import { Bell, BellRing, X, MessageCircle, Check, Loader2, Sparkles, ChevronRight } from "lucide-react";
 import { getNotifications, runNoticeUpdate, type Notice, type NAction } from "@/app/(console)/notify-actions";
@@ -48,6 +48,7 @@ function ActionButton({ a, onDone }: { a: NAction; onDone: () => void }) {
 export function NotificationBell() {
   const { items, setItems, load } = useNotifications();
   const [open, setOpen] = useState(false);
+  const drag = useDragControls();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   useEffect(() => {
@@ -64,10 +65,10 @@ export function NotificationBell() {
   return (
     <>
       <button className="btn btn-icon btn-sm relative" onClick={() => { setOpen(true); load(); }} aria-label={`Notifikasi (${n})`} title="Yang perlu dikerjakan">
-        {urgent ? <BellRing size={16} /> : <Bell size={16} />}
+        <Bell size={17} />
         <AnimatePresence>{n > 0 && (
           <motion.span key={n} initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={{ type: "spring", stiffness: 500, damping: 22 }}
-            className={clsx("absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold text-white", urgent ? "bg-red-500" : "bg-[var(--color-navy)]")}>{n > 99 ? "99+" : n}</motion.span>
+            className={clsx("pointer-events-none absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9.5px] font-bold leading-none text-white ring-2 ring-[#f5f6f4] dark:ring-[#132232]", urgent ? "bg-red-500" : "bg-[var(--color-academic)]")}>{n > 99 ? "99+" : n}</motion.span>
         )}</AnimatePresence>
       </button>
       {mounted && createPortal(
@@ -75,16 +76,17 @@ export function NotificationBell() {
           {open && (
             <div className="fixed inset-0 z-[70]">
               <motion.div className="absolute inset-0 bg-[#0b1724]/25" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} />
-              <motion.aside role="dialog" aria-label="Yang perlu dikerjakan" initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={{ duration: 0.4, ease: EASE }}
-                drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={{ left: 0, right: 0.6 }} onDragEnd={(_, i) => { if (i.offset.x > 120) setOpen(false); }}
-                className="glass absolute inset-y-0 right-0 flex w-full flex-col sm:inset-y-3 sm:right-3 sm:w-[460px] sm:rounded-[28px]">
+              {/* upper sheet: slides down from the top edge; drag it back up (or tap outside) to close */}
+              <motion.aside role="dialog" aria-label="Yang perlu dikerjakan" initial={{ y: "-105%" }} animate={{ y: 0 }} exit={{ y: "-105%" }} transition={{ duration: 0.4, ease: EASE }}
+                drag="y" dragControls={drag} dragListener={false} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0.7, bottom: 0.04 }} onDragEnd={(_, i) => { if (i.offset.y < -80 || i.velocity.y < -550) setOpen(false); }}
+                className="glass absolute inset-x-0 top-0 flex max-h-[85dvh] flex-col overflow-hidden rounded-b-[28px] pt-[env(safe-area-inset-top)] sm:top-3 sm:right-3 sm:left-auto sm:max-h-[80vh] sm:w-[440px] sm:rounded-[28px] sm:pt-0">
                 <header className="flex items-center gap-3 border-b border-[var(--line)] px-5 py-4">
                   <BellRing size={20} className="text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]" />
                   <div className="flex-1"><h2 className="text-lg font-extrabold" style={{ fontFamily: "var(--font-display)" }}>Yang perlu dikerjakan</h2>
                     <p className="text-xs text-[var(--ink-2)]">{items === null ? "Memuat…" : n ? `${n} hal · ${urgent} mendesak · eksekusi langsung dari sini` : "Semua beres 🎉"}</p></div>
                   <button className="btn btn-icon btn-sm" onClick={() => setOpen(false)} aria-label="Tutup"><X size={16} /></button>
                 </header>
-                <div className="scroll-thin flex-1 space-y-4 overflow-y-auto p-4">
+                <div className="scroll-thin min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
                   {items === null && [0, 1, 2].map((i) => <div key={i} className="h-20 animate-pulse rounded-2xl bg-white/40 dark:bg-white/5" />)}
                   {groups.map((g) => (
                     <section key={g}>
@@ -108,7 +110,10 @@ export function NotificationBell() {
                       </ul>
                     </section>
                   ))}
-                  {items !== null && n === 0 && <div className="py-16 text-center text-sm text-[var(--ink-2)]"><Check size={32} className="mx-auto mb-2 text-emerald-500" />Tidak ada yang perlu ditindaklanjuti.</div>}
+                  {items !== null && n === 0 && <div className="py-12 text-center text-sm text-[var(--ink-2)]"><Check size={32} className="mx-auto mb-2 text-emerald-500" />Tidak ada yang perlu ditindaklanjuti.</div>}
+                </div>
+                <div className="flex shrink-0 touch-none cursor-grab justify-center pt-1.5 pb-2.5" onPointerDown={(e) => drag.start(e)} aria-hidden>
+                  <span className="h-1.5 w-11 rounded-full bg-[var(--ink-2)]/35" />
                 </div>
               </motion.aside>
             </div>

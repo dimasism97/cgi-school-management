@@ -235,3 +235,11 @@ body { overscroll-behavior-y: contain; } /* our pull-to-refresh replaces the bro
 .tbl tbody tr.row-peek td:first-child { box-shadow: inset 3px 0 0 var(--color-gold); }
 .tbl tbody tr.row-peek td.sticky { background: linear-gradient(rgba(109,145,172,.14), rgba(109,145,172,.14)), var(--th-bg); }
 .field[aria-invalid="true"] { border-color: rgba(214,84,84,.7); box-shadow: 0 0 0 3px rgba(214,84,84,.14); }
+
+/* Phone drawer (☰): the page slides right, shrinks a little and dims while the menu is open. */
+[data-app-shell] { transition: padding .5s cubic-bezier(.32,.72,0,1), transform .5s cubic-bezier(.32,.72,0,1); }
+[data-bnav] { transition: transform .5s cubic-bezier(.32,.72,0,1), translate .3s cubic-bezier(.32,.72,0,1); }
+html[data-drawer] body { overflow-x: hidden; }
+html[data-drawer] [data-app-shell] { transform: translateX(min(80vw, 304px)) scale(.9); transform-origin: 0 var(--push-oy, 50vh); pointer-events: none; }
+html[data-drawer] [data-bnav] { transform: translateX(min(80vw, 304px)) scale(.9); transform-origin: 0 calc(100% - 50dvh); pointer-events: none; }
+.no-glass [data-drawer-dim] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }

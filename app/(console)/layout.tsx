@@ -20,7 +20,7 @@ export default async function ConsoleLayout({ children, sheet }: { children: Rea
   const groups = buildNav();
   const nav = NAV_GROUPS.map((g) => [g, groups[g].filter((it) => perms[it.module]?.read)] as [string, typeof groups[string]]).filter(([, items]) => items.length);
   return (
-    <Shell nav={nav} perms={perms} user={{ name: profile.full_name, role: ROLE_LABEL[profile.role] ?? profile.role, title: profile.title }} signOut={signOut} sheet={sheet}>
+    <Shell nav={nav} perms={perms} user={{ name: profile.full_name, role: ROLE_LABEL[profile.role] ?? profile.role, roleKey: profile.role, title: profile.title }} signOut={signOut} sheet={sheet}>
       {children}
     </Shell>
   );

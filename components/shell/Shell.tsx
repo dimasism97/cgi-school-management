@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import clsx from "clsx";
-import { Moon, Sun, LogOut, KeyRound, Search, Keyboard, ChevronLeft, Palette } from "lucide-react";
+import { Moon, Sun, LogOut, KeyRound, Search, Keyboard, ChevronLeft, Palette, Menu } from "lucide-react";
 import Link from "next/link";
 import { Sidebar } from "./Sidebar";
 import { Breadcrumbs, useCrumbs } from "./Breadcrumbs";
@@ -14,14 +14,14 @@ import { ContextMenuProvider } from "./ContextMenu";
 import { NotificationBell } from "./Notifications";
 import { CommandProvider, Kbd, isMac } from "./CommandPalette";
 import { BottomNav, BottomBarProvider } from "./BottomNav";
-import { PrefsProvider, usePrefs } from "@/lib/prefs";
+import { PrefsProvider, usePrefs, useMediaNow } from "@/lib/prefs";
 import { useHold, holdRingStyle } from "@/lib/hold";
 import { setMorphOrigin } from "@/lib/morph";
 import { ShellEffects } from "./ShellEffects";
 import type { NavItem } from "@/lib/resources";
 
 const spring = { type: "spring" as const, stiffness: 340, damping: 34 };
-type ShellProps = { nav: [string, NavItem[]][]; perms: Record<string, { read: boolean; write: boolean }>; user: { name: string; role: string; title: string | null }; children: React.ReactNode; signOut: () => Promise<void>; sheet?: React.ReactNode };
+type ShellProps = { nav: [string, NavItem[]][]; perms: Record<string, { read: boolean; write: boolean }>; user: { name: string; role: string; roleKey: string; title: string | null }; children: React.ReactNode; signOut: () => Promise<void>; sheet?: React.ReactNode };
 
 export function Shell(props: ShellProps) {
   return <PrefsProvider><ShellInner {...props} /></PrefsProvider>;
@@ -105,6 +105,21 @@ function ShellInner({ nav, perms, user, children, signOut, sheet }: ShellProps) 
     document.documentElement.classList.toggle("dark", d);
     localStorage.setItem("cgi-theme", d ? "dark" : "light");
   };
+  // phone drawer pushes the page aside (styles in globals.css: html[data-drawer])
+  const wide = useMediaNow("(min-width: 1024px)");
+  useEffect(() => { if (wide) setMobile(false); }, [wide]);
+  useEffect(() => {
+    const el = document.documentElement;
+    if (!mobile) return;
+    el.style.setProperty("--push-oy", `${window.scrollY + window.innerHeight / 2}px`);
+    el.setAttribute("data-drawer", "");
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") setMobile(false); };
+    window.addEventListener("keydown", k);
+    return () => { el.removeAttribute("data-drawer"); document.body.style.overflow = prev; window.removeEventListener("keydown", k); };
+  }, [mobile]);
+  useEffect(() => setMobile(false), [path]);
   const initials = user.name.split(" ").map((x) => x[0]).slice(0, 2).join("");
   const isRoot = crumbs.length <= 1;
   const title = crumbs.at(-1)?.label ?? "";
@@ -113,6 +128,8 @@ function ShellInner({ nav, perms, user, children, signOut, sheet }: ShellProps) 
   const searchFrom = (el: HTMLElement, ev: string) => { setMorphOrigin(el.getBoundingClientRect(), { id: "palette" }); window.dispatchEvent(new Event(ev)); };
   const searchBtn = useRef<HTMLButtonElement>(null);
   const searchHold = useHold(() => { if (searchBtn.current) searchFrom(searchBtn.current, "cgi:voice"); });
+  const pillBtn = useRef<HTMLButtonElement>(null);
+  const pillHold = useHold(() => { if (pillBtn.current) searchFrom(pillBtn.current, "cgi:voice"); });
 
   return (
     <ToastProvider>
@@ -122,28 +139,43 @@ function ShellInner({ nav, perms, user, children, signOut, sheet }: ShellProps) 
       <BottomBarProvider>
         <ShellEffects />
         <Sidebar nav={nav} collapsed={collapsed} onToggle={toggle} mobileOpen={mobile} onClose={() => setMobile(false)} />
-        <div data-app-shell className="min-h-screen transition-[padding] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] lg:pl-[var(--sbw)]"
+        <div data-app-shell className="min-h-screen lg:pl-[var(--sbw)]"
           style={{ "--sbw": `${sbw + 24}px` } as React.CSSProperties}>
           <header className={clsx("sticky top-0 z-30 px-3 pt-3 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] lg:pr-3 lg:pl-0 print:hidden", hidden && "-translate-y-[calc(100%+4px)]")}>
             <div className="glass flex h-14 items-center gap-2 rounded-[22px] px-2.5">
-              {/* phones: back button + page title (appears once the big title has scrolled away) */}
-              <div className="flex min-w-0 flex-1 items-center gap-1 md:hidden">
+              {/* phones: ☰ (root pages) or back · a wide search pill that gives way to the page title once it scrolls away */}
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 md:hidden">
                 {isRoot
-                  ? <Link href="/dashboard" aria-label="Dashboard" className="flex h-9 w-9 shrink-0 items-center justify-center"><img src="/brand/icon_color.png" alt="" className="h-7 w-auto dark:hidden" /><img src="/brand/icon_white.png" alt="" className="hidden h-7 w-auto dark:block" /></Link>
+                  ? <button onClick={() => setMobile(true)} className="btn btn-icon btn-sm shrink-0" aria-label="Buka menu" aria-expanded={mobile}><Menu size={18} /></button>
                   : <button onClick={back} className="btn btn-icon btn-sm shrink-0" aria-label="Kembali"><ChevronLeft size={18} /></button>}
-                <motion.span initial={false} animate={{ opacity: scrolled ? 1 : 0, y: scrolled ? 0 : 6 }} transition={{ duration: 0.22 }} aria-hidden={!scrolled}
-                  className="truncate px-1 text-[15px] font-bold text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>{title}</motion.span>
+                <div className="relative h-10 min-w-0 flex-1">
+                  <motion.button ref={pillBtn} {...pillHold.bind} onClick={(e) => searchFrom(e.currentTarget, "cgi:search")} data-search-btn
+                    initial={false} animate={{ opacity: scrolled ? 0 : 1, y: scrolled ? -8 : 0 }} transition={{ duration: 0.22 }}
+                    aria-label="Cari — tahan untuk cari dengan suara" tabIndex={scrolled ? -1 : 0}
+                    className={clsx("absolute inset-0 flex items-center gap-2 rounded-full border border-[var(--line)] bg-white/45 px-3.5 text-left text-[13.5px] text-[var(--ink-2)] dark:bg-white/[.06]", scrolled && "pointer-events-none")}>
+                    {pillHold.progress > 0 && <span aria-hidden className="pointer-events-none absolute -inset-1 rounded-full" style={holdRingStyle(pillHold.progress)} />}
+                    <Search size={16} className="shrink-0" /><span className="truncate">Cari siswa, tagihan, menu…</span>
+                  </motion.button>
+                  <motion.p initial={false} animate={{ opacity: scrolled ? 1 : 0, y: scrolled ? 0 : 8 }} transition={{ duration: 0.22 }} aria-hidden={!scrolled}
+                    className={clsx("absolute inset-0 flex items-center truncate px-1 text-[16px] font-bold text-[var(--color-navy)] dark:text-white", !scrolled && "pointer-events-none")} style={{ fontFamily: "var(--font-display)" }}>
+                    <span className="truncate">{title}</span>
+                  </motion.p>
+                </div>
+                <motion.div initial={false} animate={{ width: scrolled ? 36 : 0, opacity: scrolled ? 1 : 0 }} transition={{ duration: 0.22 }} className="shrink-0 overflow-visible">
+                  <button tabIndex={scrolled ? 0 : -1} onClick={(e) => searchFrom(e.currentTarget, "cgi:search")} aria-label="Cari" className={clsx("btn btn-icon btn-sm", !scrolled && "pointer-events-none")}><Search size={16} /></button>
+                </motion.div>
               </div>
+              <button onClick={() => setMobile(true)} className="btn btn-icon btn-sm hidden shrink-0 md:inline-flex lg:hidden" aria-label="Buka menu"><Menu size={18} /></button>
               <div className="hidden min-w-0 flex-1 md:block"><Breadcrumbs /></div>
               <button ref={searchBtn} {...searchHold.bind} onClick={(e) => searchFrom(e.currentTarget, "cgi:search")} aria-label="Cari (Ctrl K) — tahan untuk cari dengan suara" title={`Cari & perintah (${mod} K) · tahan = suara`} data-search-btn
-                className="btn btn-icon btn-sm relative md:!w-auto md:min-w-52 md:justify-start md:gap-2 md:!px-3 md:!font-normal md:text-[var(--ink-2)]">
+                className="btn btn-icon btn-sm relative hidden md:inline-flex md:!w-auto md:min-w-52 md:justify-start md:gap-2 md:!px-3 md:!font-normal md:text-[var(--ink-2)]">
                 {searchHold.progress > 0 && <span aria-hidden className="pointer-events-none absolute -inset-1 rounded-full" style={holdRingStyle(searchHold.progress)} />}
                 <Search size={16} /><span className="hidden flex-1 text-left md:inline">Cari…</span>
                 <span className="hidden items-center gap-0.5 md:flex"><Kbd>{mod}</Kbd><Kbd>K</Kbd></span>
               </button>
               <NotificationBell />
-              <button className="btn btn-icon btn-sm hidden sm:inline-flex" onClick={toggleTheme} aria-label="Ganti tema">{dark ? <Sun size={16} /> : <Moon size={16} />}</button>
-              <div className="relative" ref={menuRef}>
+              <button className="btn btn-icon btn-sm hidden lg:inline-flex" onClick={toggleTheme} aria-label="Ganti tema">{dark ? <Sun size={16} /> : <Moon size={16} />}</button>
+              <div className="relative hidden lg:block" ref={menuRef}>
                 <button onClick={() => setMenu((m) => !m)} className="flex items-center gap-2 rounded-full py-1 pr-1 pl-1 transition hover:bg-white/40 sm:pr-3 dark:hover:bg-white/10" aria-haspopup="menu" aria-expanded={menu} aria-label="Menu akun">
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-navy)] text-xs font-bold text-white">{initials}</span>
                   <span className="hidden text-left leading-tight lg:block">
@@ -171,7 +203,7 @@ function ShellInner({ nav, perms, user, children, signOut, sheet }: ShellProps) 
             <StackView>{children}</StackView>
           </main>
         </div>
-        <BottomNav nav={nav} perms={perms} hidden={hidden} onMenu={() => setMobile(true)} onSearch={() => window.dispatchEvent(new Event("cgi:search"))} />
+        <BottomNav nav={nav} perms={perms} hidden={hidden} user={user} dark={dark} onToggleTheme={toggleTheme} signOut={signOut} onMenu={() => setMobile(true)} onSearch={() => window.dispatchEvent(new Event("cgi:search"))} />
         {sheet}
       </BottomBarProvider>
       </CrumbProvider>

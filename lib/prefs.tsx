@@ -9,7 +9,7 @@ export type Prefs = {
   motion: "system" | "reduce";
   textSize: 100 | 112 | 125;
   glass: "auto" | "on" | "off";       // auto = off on low battery / reduced motion
-  navSlots: string[];                 // bottom-nav page hrefs chosen by the user (empty = automatic)
+  hubGroup: string;                   // bottom-nav group tab ("" = by role)
   quickFavs: string[];                // resource keys on the "+" hold menu
   favorites: string[];                // pinned sidebar hrefs
   sidebarWidth: number;
@@ -19,7 +19,7 @@ export type Prefs = {
 
 export const DEFAULT_PREFS: Prefs = {
   collapseBars: true, navSize: "normal", motion: "system", textSize: 100, glass: "auto",
-  navSlots: [], quickFavs: [], favorites: [], sidebarWidth: 264, splitView: true, tourDone: false,
+  hubGroup: "", quickFavs: [], favorites: [], sidebarWidth: 264, splitView: true, tourDone: false,
 };
 const KEY = "cgi-prefs";
 

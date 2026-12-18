@@ -117,9 +117,12 @@ export function Sidebar({ nav, collapsed, onToggle, mobileOpen, onClose }:
       <AnimatePresence>
         {mobileOpen && (
           <>
-            <motion.div className="fixed inset-0 z-40 bg-black/25 lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
-            <motion.aside initial={{ x: "-110%" }} animate={{ x: 0 }} exit={{ x: "-110%" }} transition={spring}
-              className="glass fixed inset-y-3 left-3 z-50 w-[272px] overflow-hidden rounded-[26px] lg:hidden">
+            {/* dims + lightly blurs the pushed-aside page; tap it (or swipe the menu left) to close */}
+            <motion.div data-drawer-dim className="fixed inset-0 z-40 bg-[#0b1724]/25 backdrop-blur-[3px] lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }} onClick={onClose} />
+            <motion.aside initial={{ x: "-105%" }} animate={{ x: 0 }} exit={{ x: "-105%" }} transition={{ duration: 0.5, ease: [0.32, 0.72, 0, 1] }}
+              drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={{ left: 0.7, right: 0 }} onDragEnd={(_, i) => { if (i.offset.x < -70 || i.velocity.x < -500) onClose(); }}
+              role="dialog" aria-modal="true" aria-label="Menu"
+              className="glass fixed top-[max(0.75rem,env(safe-area-inset-top))] bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 z-50 w-[min(74vw,288px)] overflow-hidden rounded-[26px] lg:hidden">
               {body(true)}
             </motion.aside>
           </>

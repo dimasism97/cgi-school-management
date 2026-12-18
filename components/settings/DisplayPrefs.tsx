@@ -45,7 +45,7 @@ function Row({ title, hint, children }: { title: string; hint?: string; children
 export function DisplayPrefs() {
   const { prefs, set } = usePrefs();
   const reset = () => (Object.keys(DEFAULT_PREFS) as (keyof Prefs)[])
-    .filter((k) => !["navSlots", "quickFavs", "favorites"].includes(k))
+    .filter((k) => !["hubGroup", "quickFavs", "favorites"].includes(k))
     .forEach((k) => set(k, DEFAULT_PREFS[k]));
   return (
     <motion.section id="tampilan" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="glass scroll-mt-24 rounded-[24px] p-5">
@@ -59,6 +59,12 @@ export function DisplayPrefs() {
       </Row>
       <Row title="Ukuran navigasi bawah" hint="Ringkas = ikon saja, tanpa label (ponsel).">
         <Seg label="Ukuran navigasi" value={prefs.navSize} onChange={(v) => set("navSize", v)} options={[{ v: "normal", l: "Normal" }, { v: "compact", l: "Ringkas" }]} />
+      </Row>
+      <Row title="Tab grup di navigasi bawah" hint="Otomatis = sesuai peran akun (mis. Keuangan untuk admin keuangan). Bisa juga dengan menahan tab tersebut.">
+        <select className="field !h-10 !w-56 text-sm" aria-label="Tab grup navigasi bawah" value={prefs.hubGroup} onChange={(e) => set("hubGroup", e.target.value)}>
+          <option value="">Otomatis (sesuai peran)</option>
+          {["Operasional", "Akademik", "Keuangan", "Administrasi", "Mutu"].map((g) => <option key={g} value={g}>{g}</option>)}
+        </select>
       </Row>
       <Row title="Ukuran teks">
         <Seg label="Ukuran teks" value={prefs.textSize} onChange={(v) => set("textSize", v)} options={[{ v: 100, l: "100%" }, { v: 112, l: "112%" }, { v: 125, l: "125%" }]} />
