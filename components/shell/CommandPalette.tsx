@@ -30,7 +30,7 @@ const ID_PATH = /^\/([a-z-]+)\/([0-9a-f]{8}-[0-9a-f-]{27})$/i;
 const PAGE_RES: Record<string, string> = { kalender: "jadwal", "papan-ppdb": "ppdb", keuangan: "tagihan" };
 /** "g" + key → page. t = Tagihan until the To Do page (backlog step 4) exists. */
 export const GO: Record<string, { href: string; label: string }> = {
-  d: { href: "/dashboard", label: "Dashboard" }, k: { href: "/kalender", label: "Kalender" }, t: { href: "/tagihan", label: "Tagihan SPP" },
+  d: { href: "/dashboard", label: "Dashboard" }, k: { href: "/kalender", label: "Kalender" }, t: { href: "/todo", label: "To Do" },
   s: { href: "/siswa", label: "Siswa" }, p: { href: "/ppdb", label: "Pendaftaran (PPDB)" },
 };
 const HIT_ICON: Record<SearchHit["kind"], React.ReactNode> = {
@@ -123,6 +123,7 @@ export function CommandProvider({ nav, perms, onToggleTheme, onToggleSidebar, si
       if (e.key === "?") { e.preventDefault(); openHelp(); return; }
       if (e.shiftKey) return;
       if (k === "g") { gAt.current = Date.now(); return; }
+      if (k === "n" && path.startsWith("/todo")) { e.preventDefault(); window.dispatchEvent(new Event("cgi:new")); return; }
       if (k === "n" || k === "i") {
         const r = currentRes();
         if (!r) return;

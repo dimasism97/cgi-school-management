@@ -3,7 +3,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import clsx from "clsx";
-import { AlertTriangle, Video, MapPin, CheckCheck, CircleSlash, Plus } from "lucide-react";
+import { AlertTriangle, Video, MapPin, CheckCheck, CircleSlash, Plus, Check, Star, Users } from "lucide-react";
+import { setDone } from "@/app/(console)/todo/actions";
 import { useRouter } from "next/navigation";
 import { useContextMenu } from "@/components/shell/ContextMenu";
 import { quickUpdate } from "@/app/(console)/actions";
@@ -24,6 +25,25 @@ export type Sess = {
   student: { full_name: string; nickname: string | null } | null; teacher: { full_name: string } | null; location: { name: string } | null;
 };
 
+export type CalTodo = { id: string; title: string; due_date: string; due_time: string | null; done_at: string | null; important: boolean; shared: boolean; list_name: string };
+
+/** A to-do on the calendar: tick to complete, tap to open it in To Do */
+function TodoChip({ t, onToggle }: { t: CalTodo; onToggle: (t: CalTodo) => void }) {
+  return (
+    <div className={clsx("flex items-center gap-1.5 rounded-lg border border-violet-400/40 bg-violet-500/12 px-1.5 py-1 text-[11px] leading-tight", t.done_at && "opacity-60")}>
+      <button type="button" role="checkbox" aria-checked={!!t.done_at} aria-label={`${t.done_at ? "Batalkan selesai" : "Selesaikan"}: ${t.title}`} onClick={() => onToggle(t)}
+        className={clsx("flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border", t.done_at ? "border-violet-600 bg-violet-600 text-white" : "border-violet-600/70")}>
+        {t.done_at && <Check size={9} strokeWidth={3.5} />}
+      </button>
+      <Link href={`/todo?t=${t.id}`} className={clsx("min-w-0 flex-1 truncate font-medium hover:underline", t.done_at && "line-through")} title={`${t.title} · ${t.list_name}`}>
+        {t.due_time ? `${t.due_time.slice(0, 5).replace(":", ".")} ` : ""}{t.title}
+      </Link>
+      {t.important && <Star size={10} className="shrink-0 fill-rose-500 text-rose-500" />}
+      {t.shared && <Users size={10} className="shrink-0 text-[var(--ink-2)]" />}
+    </div>
+  );
+}
+
 const DAYS = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
 const HOUR_PX = 56;
 
@@ -36,7 +56,7 @@ function pos(iso: string, monday: string) {
 }
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}.${String(m % 60).padStart(2, "0")}`;
 
-export function WeekGrid({ monday, sessions, clash, canWrite }: { monday: string; sessions: Sess[]; clash: Record<string, string[]>; canWrite?: boolean }) {
+export function WeekGrid({ monday, sessions, clash, canWrite, todos = [] }: { monday: string; sessions: Sess[]; clash: Record<string, string[]>; canWrite?: boolean; todos?: CalTodo[] }) {
   const ctx = useContextMenu();
   const router = useRouter();
   const toast = useToast();
@@ -45,6 +65,16 @@ export function WeekGrid({ monday, sessions, clash, canWrite }: { monday: string
     if (r?.error) toast(r.error, "err"); else { toast("Absensi disimpan"); router.refresh(); }
   };
   const todayJkt = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
+  const [doneIds, setDoneIds] = useState<Record<string, boolean>>({});
+  const todoList = todos.map((t) => (t.id in doneIds ? { ...t, done_at: doneIds[t.id] ? "x" : null } : t));
+  const toggleTodo = async (t: CalTodo) => {
+    const done = !t.done_at; haptic(done ? 12 : 6);
+    setDoneIds((m) => ({ ...m, [t.id]: done }));
+    const r = await setDone(t.id, done);
+    if ("error" in r) { toast(r.error, "err"); setDoneIds((m) => ({ ...m, [t.id]: !done })); return; }
+    if (done) toast(r.data.next ? "Tugas selesai · berikutnya sudah dijadwalkan" : "Tugas selesai");
+    router.refresh();
+  };
   // desktop drag-to-move
   const gridRef = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<{ id: string; dx: number; dy: number; day: number; start: number; len: number } | null>(null);
@@ -139,6 +169,16 @@ export function WeekGrid({ monday, sessions, clash, canWrite }: { monday: string
             </div>
           ))}
         </div>
+        {todoList.length > 0 && (
+          <div className="grid grid-cols-[56px_repeat(7,1fr)] border-b border-[var(--line)]">
+            <div className="flex items-start justify-end pt-1.5 pr-2 text-[10px] text-[var(--ink-2)]">To Do</div>
+            {dates.map((d) => (
+              <div key={d} className="max-h-28 space-y-1 overflow-y-auto border-l border-[var(--line)] p-1">
+                {todoList.filter((t) => t.due_date === d).map((t) => <TodoChip key={t.id} t={t} onToggle={toggleTodo} />)}
+              </div>
+            ))}
+          </div>
+        )}
         <div className="max-h-[68vh] overflow-y-auto">
           <div ref={gridRef} className="relative grid grid-cols-[56px_repeat(7,1fr)]" style={{ height: hours.length * HOUR_PX }}>
             <div>{hours.map((h) => <div key={h} style={{ height: HOUR_PX }} className="pr-2 text-right text-[10px] text-[var(--ink-2)] tabular-nums">{String(h).padStart(2, "0")}.00</div>)}</div>
@@ -159,19 +199,20 @@ export function WeekGrid({ monday, sessions, clash, canWrite }: { monday: string
         </div>
       </div>
       {/* phones: week strip + one day at a time (swipe left/right) */}
-      <MobileDay dates={dates} todayJkt={todayJkt} items={items} card={card} canWrite={!!canWrite} monday={monday} />
+      <MobileDay dates={dates} todayJkt={todayJkt} items={items} card={card} canWrite={!!canWrite} monday={monday} todos={todoList} onToggle={toggleTodo} />
       <div className="mt-3 flex flex-wrap gap-3 text-xs text-[var(--ink-2)]">
         <span className="inline-flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-sky-500/40" /> Online</span>
         <span className="inline-flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-amber-400/50" /> Tatap muka</span>
         <span className="inline-flex items-center gap-1.5"><i className="h-3 w-3 rounded ring-2 ring-red-500" /> Bentrok jadwal</span>
+        <span className="inline-flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-violet-500/40" /> To Do (pribadi & bersama)</span>
       </div>
     </>
   );
 }
 
 type It = { s: Sess; day: number; start: number; end: number; lane: number; lanes: number };
-function MobileDay({ dates, todayJkt, items, card, canWrite, monday }:
-  { dates: string[]; todayJkt: string; items: It[]; card: (it: It, i: number, absolute: boolean) => React.ReactNode; canWrite: boolean; monday: string }) {
+function MobileDay({ dates, todayJkt, items, card, canWrite, monday, todos, onToggle }:
+  { dates: string[]; todayJkt: string; items: It[]; card: (it: It, i: number, absolute: boolean) => React.ReactNode; canWrite: boolean; monday: string; todos: CalTodo[]; onToggle: (t: CalTodo) => void }) {
   const [day, setDay] = useState(() => Math.max(0, dates.indexOf(todayJkt)));
   const [dir, setDir] = useState(0);
   useEffect(() => { setDay(Math.max(0, dates.indexOf(todayJkt))); }, [dates, todayJkt]);
@@ -181,7 +222,7 @@ function MobileDay({ dates, todayJkt, items, card, canWrite, monday }:
     <div className="md:hidden">
       <div className="glass mb-3 grid grid-cols-7 gap-1 rounded-[22px] p-1.5" role="tablist" aria-label="Hari">
         {DAYS.map((d, i) => {
-          const n = items.filter((x) => x.day === i).length;
+          const n = items.filter((x) => x.day === i).length + todos.filter((t) => t.due_date === dates[i] && !t.done_at).length;
           return (
             <button key={d} role="tab" aria-selected={day === i} aria-label={`${d} ${Number(dates[i].slice(8))}, ${n} sesi`} onClick={() => go(i)}
               className={clsx("relative flex min-h-14 flex-col items-center justify-center rounded-2xl text-[11px]", day === i ? "text-white" : dates[i] === todayJkt ? "text-[var(--color-gold-dk)]" : "text-[var(--ink-2)]")}>
@@ -199,6 +240,9 @@ function MobileDay({ dates, todayJkt, items, card, canWrite, monday }:
           drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.25} dragDirectionLock
           onDragEnd={(_, i) => { if (i.offset.x < -60) go(day + 1); else if (i.offset.x > 60) go(day - 1); }}>
           <h3 className="mb-2 px-1 text-sm font-bold">{DAYS[day]}, {new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${dates[day]}T00:00:00Z`))}</h3>
+          {todos.some((t) => t.due_date === dates[day]) && (
+            <div className="mb-2 space-y-1">{todos.filter((t) => t.due_date === dates[day]).map((t) => <TodoChip key={t.id} t={t} onToggle={onToggle} />)}</div>
+          )}
           {list.length ? <div className="flex flex-col gap-1.5">{list.map((it, i) => card(it, i, false))}</div> : <p className="px-1 py-6 text-center text-sm text-[var(--ink-2)]">Tidak ada sesi.</p>}
           {canWrite && (
             <Link href={`/jadwal/new?starts_at=${wall(monday, day, 9 * 60)}&ends_at=${wall(monday, day, 10 * 60)}&_return=/kalender`} className="btn btn-sm mt-3 w-full"><Plus size={14} /> Sesi di hari ini</Link>

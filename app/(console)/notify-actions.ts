@@ -95,9 +95,10 @@ export async function getNotifications(): Promise<Notice[]> {
   })());
 
   jobs.push((async () => {
-    const { data } = await supabase.from("todos").select("id, title, due_date, list_name, shared").is("done_at", null).is("deleted_at", null).lte("due_date", t)
-      .or(`owner.eq.${user.id},assigned_to.eq.${user.id}`).order("due_date").limit(20);
-    (data ?? []).forEach((d) => out.push({ id: `todo-${d.id}`, group: "To Do", tone: d.due_date! < t ? "red" : "blue", title: d.title, detail: `${d.list_name}${d.shared ? " · bersama" : ""} · ${d.due_date! < t ? "terlambat" : "jatuh tempo hari ini"}`, href: `/todo?t=${d.id}`,
+    const { data } = await supabase.from("todos").select("id, title, due_date, list_name, shared").is("done_at", null).is("deleted_at", null)
+      .or(`due_date.lte.${t},remind_at.lte.${new Date().toISOString()}`)
+      .or(`owner.eq.${user.id},assigned_to.eq.${user.id}`).order("due_date", { nullsFirst: false }).limit(20);
+    (data ?? []).forEach((d) => out.push({ id: `todo-${d.id}`, group: "To Do", tone: d.due_date && d.due_date < t ? "red" : "blue", title: d.title, detail: `${d.list_name}${d.shared ? " · bersama" : ""} · ${!d.due_date || d.due_date > t ? "pengingat" : d.due_date < t ? "terlambat" : "jatuh tempo hari ini"}`, href: `/todo?t=${d.id}`,
       actions: [{ kind: "update", label: "Selesai", res: "todo", id: d.id, patch: { done_at: new Date().toISOString(), done_by: user.id }, primary: true }] }));
   })());
 

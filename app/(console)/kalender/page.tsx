@@ -2,7 +2,7 @@ import { getMe } from "@/lib/data";
 import { PageHeader } from "@/components/data/PageHeader";
 import { NoAccess } from "@/components/data/NoAccess";
 import { GlassLink } from "@/components/glass/GlassButton";
-import { WeekGrid, type Sess } from "@/components/calendar/WeekGrid";
+import { WeekGrid, type Sess, type CalTodo } from "@/components/calendar/WeekGrid";
 import { CalFilters } from "@/components/calendar/CalFilters";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 
@@ -32,12 +32,15 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
   if (sp.t) q = q.eq("teacher_id", sp.t);
   if (sp.s) q = q.eq("student_id", sp.s);
   if (sp.l) q = q.eq("location_id", sp.l);
-  const [{ data: sessions }, { data: conflicts }, { data: teachers }, { data: students }, { data: locations }] = await Promise.all([
+  const [{ data: sessions }, { data: conflicts }, { data: teachers }, { data: students }, { data: locations }, { data: todos }] = await Promise.all([
     q,
     supabase.rpc("session_conflicts", { p_from: from, p_to: to }),
     supabase.from("teachers").select("id, full_name").is("deleted_at", null).order("full_name"),
     supabase.from("students").select("id, full_name").is("deleted_at", null).order("full_name"),
     supabase.from("locations").select("id, name").is("deleted_at", null).order("name"),
+    // personal, assigned and shared to-dos due this week (RLS decides what is visible)
+    supabase.from("todos").select("id, title, due_date, due_time, done_at, important, shared, list_name").is("deleted_at", null)
+      .gte("due_date", ymd(mon)).lt("due_date", ymd(next)).order("due_time", { nullsFirst: true }).limit(300),
   ]);
   const clash: Record<string, string[]> = {};
   ((conflicts ?? []) as { a: string; b: string; reason: string }[]).forEach((c) => {
@@ -58,7 +61,7 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
         {perms.jadwal.write && <GlassLink href="/jadwal/new?_return=/kalender" variant="primary"><Plus size={16} /> Sesi</GlassLink>}
       </PageHeader>
       <CalFilters teachers={teachers ?? []} students={students ?? []} locations={locations ?? []} />
-      <WeekGrid monday={ymd(mon)} sessions={(sessions ?? []) as unknown as Sess[]} clash={clash} canWrite={!!perms.jadwal.write} />
+      <WeekGrid monday={ymd(mon)} sessions={(sessions ?? []) as unknown as Sess[]} clash={clash} canWrite={!!perms.jadwal.write} todos={(todos ?? []) as CalTodo[]} />
     </div>
   );
 }
