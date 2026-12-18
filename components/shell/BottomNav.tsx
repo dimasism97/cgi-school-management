@@ -136,20 +136,20 @@ export function BottomNav({ nav, perms, hidden, user, dark, onToggleTheme, signO
         <div className={clsx("glass relative mx-auto max-w-md rounded-[24px] px-1", compact ? "h-14" : "h-16")}>
           {/* page action bar (detail pages) */}
           <div ref={bar.setSlot} className={clsx("absolute inset-0 items-center gap-1.5 px-2", hasActions ? "flex" : "hidden")} />
-          <div className={clsx("grid h-full grid-cols-5 items-stretch", hasActions && "invisible")}>
+          <div className={clsx("grid h-full items-stretch", quick.length ? "grid-cols-5" : "grid-cols-4", hasActions && "invisible")}>
             <Link href="/dashboard" className={tabCls(active("/dashboard"))} aria-current={active("/dashboard") ? "page" : undefined}>
               <Pill on={active("/dashboard")} /><TabIcon I={LayoutDashboard} on={active("/dashboard")} /><span className="nav-label relative">Beranda</span>
             </Link>
             <button onClick={() => { haptic(6); setView(null); setHub(true); }} className={tabCls(hubOn)} aria-haspopup="dialog" aria-label={`Menu ${hubGroup}`}>
               <Pill on={hubOn} /><TabIcon I={HubI} on={hubOn} /><span className="nav-label relative max-w-full truncate px-0.5">{hubGroup}</span>
             </button>
-            <div className="flex items-center justify-center">
+            {quick.length > 0 && <div className="flex items-center justify-center">
               <button {...plus.bind} onClick={openAdd} aria-label="Tambah cepat (tahan untuk favorit)" aria-haspopup="dialog"
                 className={clsx("relative flex items-center justify-center rounded-full border-2 border-[var(--color-gold)]/70 bg-[linear-gradient(160deg,#2c5577,#153b59)] text-white shadow-[0_12px_28px_-10px_rgba(21,59,89,.7)] transition active:scale-95", compact ? "-mt-5 h-12 w-12" : "-mt-7 h-14 w-14")}>
                 <motion.span animate={{ rotate: add || fan ? 45 : 0 }} transition={spring}><Plus size={compact ? 22 : 26} strokeWidth={2.2} /></motion.span>
                 {plus.progress > 0 && <span className="absolute -inset-1 rounded-full" style={holdRingStyle(plus.progress)} />}
               </button>
-            </div>
+            </div>}
             <Link href="/todo" className={tabCls(active("/todo"))} aria-current={active("/todo") ? "page" : undefined} aria-label={badge ? `To Do, ${badge} tugas hari ini` : "To Do"}>
               <Pill on={active("/todo")} /><TabIcon I={ListTodo} on={active("/todo")} badge={badge} /><span className="nav-label relative">To Do</span>
             </Link>
@@ -165,7 +165,7 @@ export function BottomNav({ nav, perms, hidden, user, dark, onToggleTheme, signO
       {/* group tab: that group's pages, other groups one tap away */}
       <BottomSheet open={hub} onClose={() => setHub(false)} title={shown}>
         {groups.length > 1 && (
-          <div className="-mx-5 mb-3 flex gap-1.5 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+          <div className="-mx-5 mb-3 flex gap-1.5 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [mask-image:linear-gradient(to_right,transparent,#000_20px,#000_calc(100%-36px),transparent)]">
             {groups.map(([g]) => {
               const I = HUB_ICON[g] ?? LayoutGrid;
               return (

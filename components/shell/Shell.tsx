@@ -141,7 +141,7 @@ function ShellInner({ nav, perms, user, children, signOut, sheet }: ShellProps) 
         <Sidebar nav={nav} collapsed={collapsed} onToggle={toggle} mobileOpen={mobile} onClose={() => setMobile(false)} />
         <div data-app-shell className="min-h-screen lg:pl-[var(--sbw)]"
           style={{ "--sbw": `${sbw + 24}px` } as React.CSSProperties}>
-          <header className={clsx("sticky top-0 z-30 px-3 pt-3 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] lg:pr-3 lg:pl-0 print:hidden", hidden && "-translate-y-[calc(100%+4px)]")}>
+          <header className={clsx("sticky top-0 z-30 px-3 pt-3 transition-transform before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-6 before:bg-[linear-gradient(to_bottom,var(--bg-1)_45%,transparent)] before:content-[''] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] lg:pr-3 lg:pl-0 print:hidden", hidden && "-translate-y-[calc(100%+4px)]")}>
             <div className="glass flex h-14 items-center gap-2 rounded-[22px] px-2.5">
               {/* phones: ☰ (root pages) or back · a wide search pill that gives way to the page title once it scrolls away */}
               <div className="flex min-w-0 flex-1 items-center gap-1.5 md:hidden">

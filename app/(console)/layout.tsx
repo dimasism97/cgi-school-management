@@ -16,6 +16,8 @@ export default async function ConsoleLayout({ children, sheet }: { children: Rea
   const { profile, perms } = await getMe();
   const h = await headers();
   const path = h.get("x-pathname") ?? "";
+  // portal roles have no console pages yet
+  if (profile.role === "pendidik" || profile.role === "orang_tua") redirect("/portal");
   if (profile.must_change_password && !path.startsWith("/pengaturan")) redirect("/pengaturan?wajib=1");
   const groups = buildNav();
   const nav = NAV_GROUPS.map((g) => [g, groups[g].filter((it) => perms[it.module]?.read)] as [string, typeof groups[string]]).filter(([, items]) => items.length);

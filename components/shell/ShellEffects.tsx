@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useMotionValue, useTransform, animate } from "motion/react";
-import { RotateCw, WifiOff, Plus, Hand, MoveHorizontal, Menu as MenuIcon, ArrowDown } from "lucide-react";
+import { RotateCw, WifiOff, Plus, Hand, MoveHorizontal, Menu as MenuIcon, ArrowDown, Palette } from "lucide-react";
 import { useToast } from "@/components/glass/Toast";
 import { haptic, usePrefs, useMediaNow } from "@/lib/prefs";
 import { registerServiceWorker } from "@/lib/pwa";
@@ -133,11 +133,12 @@ function OfflineBanner() {
 }
 
 const TOUR = [
+  { icon: MenuIcon, title: "Menu & tab bawah", body: "☰ di kiri atas membuka semua menu. Tab kedua di bawah berisi menu bagian Anda (mis. Keuangan); To Do dan Akun ada di kanan." },
   { icon: Plus, title: "Tambah cepat", body: "Ketuk + di bawah untuk menambah data. Tahan + untuk favorit Anda." },
   { icon: Hand, title: "Ketuk & tahan", body: "Tahan tombol atau kartu untuk pilihan lain — salin, duplikat, WhatsApp, hapus." },
   { icon: MoveHorizontal, title: "Geser kartu", body: "Geser kartu ke kiri untuk Edit / Hapus. Geser dari tepi kiri untuk kembali." },
-  { icon: ArrowDown, title: "Tarik untuk muat ulang", body: "Tarik halaman ke bawah dari paling atas untuk memuat data terbaru." },
-  { icon: MenuIcon, title: "Atur sesuai Anda", body: "Pengaturan → Tampilan: ukuran teks, efek kaca, bilah yang menyembunyi saat menggulir." },
+  { icon: ArrowDown, title: "Tarik untuk muat ulang", body: "Tarik halaman ke bawah dari paling atas untuk memuat data terbaru. Saat menggulir, judul halaman menempel di atas." },
+  { icon: Palette, title: "Atur sesuai Anda", body: "Akun → Tampilan: ukuran teks, efek kaca, tab bagian di navigasi bawah, bilah yang menyembunyi saat menggulir." },
 ];
 /** One-time phone walkthrough (Pengaturan → Tampilan → Ulangi tur). */
 function PhoneTour() {
