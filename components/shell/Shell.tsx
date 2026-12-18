@@ -1,4 +1,5 @@
 "use client";
+import { Avatar } from "@/components/files/Avatar";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
@@ -21,7 +22,7 @@ import { ShellEffects } from "./ShellEffects";
 import type { NavItem } from "@/lib/resources";
 
 const spring = { type: "spring" as const, stiffness: 340, damping: 34 };
-type ShellProps = { nav: [string, NavItem[]][]; perms: Record<string, { read: boolean; write: boolean }>; user: { name: string; role: string; roleKey: string; title: string | null }; children: React.ReactNode; signOut: () => Promise<void>; sheet?: React.ReactNode };
+type ShellProps = { nav: [string, NavItem[]][]; perms: Record<string, { read: boolean; write: boolean }>; user: { name: string; role: string; roleKey: string; title: string | null; avatar?: string | null }; children: React.ReactNode; signOut: () => Promise<void>; sheet?: React.ReactNode };
 
 export function Shell(props: ShellProps) {
   return <PrefsProvider><ShellInner {...props} /></PrefsProvider>;
@@ -120,7 +121,6 @@ function ShellInner({ nav, perms, user, children, signOut, sheet }: ShellProps) 
     return () => { el.removeAttribute("data-drawer"); document.body.style.overflow = prev; window.removeEventListener("keydown", k); };
   }, [mobile]);
   useEffect(() => setMobile(false), [path]);
-  const initials = user.name.split(" ").map((x) => x[0]).slice(0, 2).join("");
   const isRoot = crumbs.length <= 1;
   const title = crumbs.at(-1)?.label ?? "";
   const sbw = collapsed ? 76 : prefs.sidebarWidth;
@@ -177,7 +177,7 @@ function ShellInner({ nav, perms, user, children, signOut, sheet }: ShellProps) 
               <button className="btn btn-icon btn-sm hidden lg:inline-flex" onClick={toggleTheme} aria-label="Ganti tema">{dark ? <Sun size={16} /> : <Moon size={16} />}</button>
               <div className="relative hidden lg:block" ref={menuRef}>
                 <button onClick={() => setMenu((m) => !m)} className="flex items-center gap-2 rounded-full py-1 pr-1 pl-1 transition hover:bg-white/40 sm:pr-3 dark:hover:bg-white/10" aria-haspopup="menu" aria-expanded={menu} aria-label="Menu akun">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-navy)] text-xs font-bold text-white">{initials}</span>
+                  <Avatar path={user.avatar} name={user.name} size={32} tint={false} />
                   <span className="hidden text-left leading-tight lg:block">
                     <span className="block text-[13px] font-semibold">{user.name}</span>
                     <span className="block text-[11px] text-[var(--ink-2)]">{user.title ?? user.role}</span>

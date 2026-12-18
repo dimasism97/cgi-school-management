@@ -9,6 +9,7 @@ import { AnimatePresence } from "motion/react";
 import { moreRows, bulkUpdate, bulkSoftDelete, bulkRestore } from "@/app/(console)/list-actions";
 import { useContextMenu } from "@/components/shell/ContextMenu";
 import clsx from "clsx";
+import { Avatar } from "@/components/files/Avatar";
 import { RES, optionLabel } from "@/lib/resources";
 import { exportRows, countRows } from "@/app/(console)/import-actions";
 import { writeXlsx } from "@/lib/office/sheetio";
@@ -97,6 +98,7 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
   const moneyCol = cols.find((c) => c.type === "money" || MONEY.has(c.name));
   const phoneCol = cols.find((c) => c.type === "tel");
   const metaCols = cols.filter((c) => c !== titleCol && c !== chipCol && c !== moneyCol && c !== phoneCol && c.name !== "stifin_type").slice(0, 3);
+  const photos = res.key === "siswa" || res.key === "pendidik";
   const titleOf = (r: Row) => display(titleCol, r[titleCol.name], refsOf(titleCol.name));
   // month group headers for ledgers (rows come sorted by date desc)
   const monthField = ({ kas: "entry_date", pembayaran: "paid_on" } as Record<string, string>)[res.key];
@@ -370,6 +372,7 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
                   initial={firstPaint.current ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 10) * 0.02, duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
                   data-href={`/${res.key}/${r.id}`} data-ctx-title={titleOf(r) || res.singular}
                   onClick={(e) => go(r, e.currentTarget)} className="flex min-h-16 cursor-pointer items-center gap-3 px-4 py-3 active:bg-black/5 dark:active:bg-white/5">
+                  {photos && <Avatar path={r.photo_path as string | null} name={String(r.full_name ?? titleOf(r) ?? "")} size={40} />}
                   <div className="min-w-0 flex-1">
                     <p data-morph-title className="truncate text-[15px] font-semibold">{titleOf(r) || "—"}</p>
                     <p className="truncate text-xs text-[var(--ink-2)]">{metaOf(r) || "\u00a0"}</p>
@@ -434,6 +437,7 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
                     if (c.name === "stifin_type" && val) content = <StifinBadge type={String(val)} drive={r.stifin_drive as string | null} who={String(r.full_name ?? r.child_name ?? "")} />;
                     if (c.type === "tel" && val) content = <span data-ctx-phone={String(val)} className="inline-flex items-center gap-1.5">{txt}<WaButton phone={String(val)} /></span>;
                     if (res.key === "tagihan" && c.name === "paid" && Number(r.total) > 0) content = <span className="inline-flex flex-col items-end gap-1">{txt}<PayBar paid={Number(val ?? 0)} total={Number(r.total)} className="w-20" /></span>;
+                    if (photos && c.name === titleCol.name) content = <span className="inline-flex max-w-full items-center gap-2.5"><Avatar path={r.photo_path as string | null} name={String(r.full_name ?? txt)} size={28} /><span className="truncate">{txt}</span></span>;
                     if (c.name === "score" && val !== null) content = <span className={clsx("font-semibold", Number(val) >= 70 ? "text-emerald-700 dark:text-emerald-300" : "text-red-600")}>{txt}</span>;
                     return <td key={c.name} className={clsx(ci === 0 && "sticky z-[1]", ci === 0 && (selectable ? "left-10" : "left-0"), ci === 1 && "font-medium", c.type === "money" || ["total", "paid", "gross", "net", "amount"].includes(c.name) ? "text-right tabular-nums" : "", "max-w-[280px] truncate")}>{content}</td>;
                   })}

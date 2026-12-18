@@ -31,7 +31,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
           <p><b>Ganti password sementara Anda dulu.</b> Setelah password baru disimpan, semua menu aplikasi terbuka.</p>
         </div>
       )}
-      <AccountForms fullName={profile.full_name} title={profile.title ?? ""} username={profile.username} />
+      <AccountForms fullName={profile.full_name} title={profile.title ?? ""} username={profile.username} avatar={profile.avatar_path ?? null} />
       <DisplayPrefs />
       {isBoss && <UserAdmin users={(users ?? []) as U[]} roles={roleList} me={profile.id} />}
       <PermMatrix roles={roleList} modules={MODULES} matrix={(matrix ?? []) as { role: string; module: string; can_read: boolean; can_write: boolean }[]}

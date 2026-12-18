@@ -15,6 +15,8 @@ import { ContactCard, WaButton } from "@/components/contact/Contact";
 import { pairingTip } from "@/lib/stifin";
 import { DetailBar, DetailTabs } from "@/components/data/DetailBar";
 import { PrevNext, RefHover } from "@/components/data/RecordExtras";
+import { PhotoEdit } from "@/components/files/PhotoEdit";
+import { ProofCard } from "@/components/files/ProofCard";
 
 export async function generateMetadata({ params }: { params: Promise<{ res: string; id: string }> }) {
   const { res: key, id } = await params;
@@ -44,13 +46,14 @@ export default async function DetailPage({ params }: { params: Promise<{ res: st
   const statusVal = (row.status ?? row.stage) as string | undefined;
   const canWrite = !!perms[res.module]?.write;
   const slug = (t: string) => "sec-" + t.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-  const tabs = [...sections.map((s) => ({ id: slug(s), label: s })), ...children.map(({ c, count }) => ({ id: slug("c-" + c.res), label: c.title, count })), { id: "sec-riwayat", label: "Riwayat" }];
+  const tabs = [...(key === "pembayaran" ? [{ id: "sec-bukti", label: "Bukti" }] : []), ...sections.map((s) => ({ id: slug(s), label: s })), ...children.map(({ c, count }) => ({ id: slug("c-" + c.res), label: c.title, count })), { id: "sec-riwayat", label: "Riwayat" }];
   const phone = (row.guardian_phone ?? row.phone ?? null) as string | null;
   const printHref = key === "tagihan" ? `/cetak/invoice/${id}` : key === "pembayaran" ? `/cetak/kuitansi/${id}` : key === "laporan" ? `/cetak/laporan/${id}` : undefined;
   return (
     <div className="mx-auto max-w-6xl">
       <Crumb path={`/${key}/${id}`} label={label} />
-      <PageHeader morphId={id} title={label} subtitle={`${res.singular}${res.subtitle ? " · " + res.subtitle(row) : ""}`} icon={res.icon}>
+      <PageHeader morphId={id} title={label} subtitle={`${res.singular}${res.subtitle ? " · " + res.subtitle(row) : ""}`} icon={res.icon}
+        media={key === "siswa" || key === "pendidik" ? <PhotoEdit kind={key} id={id} path={(row.photo_path as string) ?? null} name={String(row.full_name || label)} canWrite={canWrite} size={56} /> : undefined}>
         <RecordActions resKey={key} id={id} flags={{ canWrite, isPimpinan: profile.role === "pimpinan", row }} />
       </PageHeader>
       <DetailBar resKey={key} id={id} row={row} canWrite={canWrite} phone={phone} printHref={printHref} />
@@ -69,6 +72,7 @@ export default async function DetailPage({ params }: { params: Promise<{ res: st
           <PayBar paid={Number(row.paid ?? 0)} total={Number(row.total)} className="!h-2.5" />
         </div>
       )}
+      {key === "pembayaran" && <ProofCard id={id} path={(row.proof_path as string) ?? null} canWrite={canWrite} />}
       <Extras resKey={key} row={row} />
       {key === "jadwal" && <div className="mb-4"><AttendanceBar id={id} value={(row.attendance as string) ?? null} canWrite={!!perms.jadwal?.write} /></div>}
       <DetailTabs tabs={tabs} />
@@ -174,6 +178,7 @@ async function Extras({ resKey, row }: { resKey: string; row: R }) {
 }
 
 const SKIP = new Set(["updated_at", "created_at", "updated_by", "created_by", "search", "fts", "deleted_at"]);
+const FILE_COLS: Record<string, string> = { photo_path: "Foto", proof_path: "Bukti bayar", avatar_path: "Foto profil" };
 const ACT: Record<string, string> = { insert: "membuat data", update: "mengubah", delete: "menghapus permanen" };
 
 /** Change timeline from audit_log (who changed what, newest first). */
@@ -202,6 +207,7 @@ async function History({ resKey, id }: { resKey: string; id: string }) {
                     {ch.slice(0, 8).map(([k, v]) => {
                       const f = fieldOf(k);
                       const pair = (v ?? {}) as { dari?: unknown; ke?: unknown };
+                      if (FILE_COLS[k]) return <li key={k}><span className="font-semibold text-[var(--ink)]">{FILE_COLS[k]}</span>: {pair.ke ? (pair.dari ? "diganti" : "ditambahkan") : "dihapus"}</li>;
                       const show = (x: unknown) => (x === null || x === undefined || x === "" ? "—" : f && f.type !== "ref" ? display(f, x) : String(x).length > 60 ? String(x).slice(0, 60) + "…" : String(x));
                       return <li key={k}><span className="font-semibold text-[var(--ink)]">{f?.label ?? k}</span>: <span className="line-through opacity-70">{show(pair.dari)}</span> → {show(pair.ke)}</li>;
                     })}

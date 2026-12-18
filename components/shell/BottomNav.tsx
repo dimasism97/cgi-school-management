@@ -1,4 +1,5 @@
 "use client";
+import { Avatar } from "@/components/files/Avatar";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -56,7 +57,7 @@ function TabIcon({ I, on, badge }: { I: LucideIcon; on: boolean; badge?: number 
   );
 }
 
-type User = { name: string; role: string; roleKey: string; title: string | null };
+type User = { name: string; role: string; roleKey: string; title: string | null; avatar?: string | null };
 
 /** Phone/tablet bottom bar: Beranda · role group (sheet) · + · To Do · Akun. */
 export function BottomNav({ nav, perms, hidden, user, dark, onToggleTheme, signOut, onMenu, onSearch }:
@@ -120,7 +121,6 @@ export function BottomNav({ nav, perms, hidden, user, dark, onToggleTheme, signO
   const hasActions = bar.count > 0;
   const compact = prefs.navSize === "compact";
   const HubI = HUB_ICON[hubGroup] ?? LayoutGrid;
-  const initials = user.name.split(" ").map((x) => x[0]).slice(0, 2).join("");
 
   const plus = useHold(() => { if (favs.length) setFan(true); }, 450);
   const openAdd = () => { haptic(); setAdd(true); };
@@ -155,7 +155,7 @@ export function BottomNav({ nav, perms, hidden, user, dark, onToggleTheme, signO
             </Link>
             <button onClick={() => { haptic(6); setAcct(true); }} className={tabCls(active("/pengaturan"))} aria-haspopup="dialog" aria-label="Akun">
               <Pill on={active("/pengaturan")} />
-              <span className="relative flex h-5 w-5 items-center justify-center rounded-full bg-[var(--color-navy)] text-[8.5px] font-bold text-white ring-1 ring-white/70 dark:bg-white/20">{initials || <UserRound size={13} />}</span>
+              <span className="relative flex rounded-full ring-1 ring-white/70">{user.name ? <Avatar path={user.avatar} name={user.name} size={20} tint={false} /> : <UserRound size={13} />}</span>
               <span className="nav-label relative">Akun</span>
             </button>
           </div>
@@ -195,7 +195,7 @@ export function BottomNav({ nav, perms, hidden, user, dark, onToggleTheme, signO
       {/* account tab */}
       <BottomSheet open={acct} onClose={() => setAcct(false)}>
         <div className="mb-2 flex items-center gap-3 px-1 pt-1">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--color-navy)] text-base font-bold text-white">{initials}</span>
+          <Avatar path={user.avatar} name={user.name} size={48} tint={false} />
           <div className="min-w-0">
             <p className="truncate text-base font-extrabold text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>{user.name}</p>
             <p className="truncate text-xs text-[var(--ink-2)]">{user.title ?? user.role}</p>

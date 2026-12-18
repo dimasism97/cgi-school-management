@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { RES, type Resource } from "@/lib/resources";
 import { tgl } from "@/lib/format";
 
-export type Profile = { id: string; username: string; full_name: string; role: string; title: string | null; must_change_password: boolean };
+export type Profile = { id: string; username: string; full_name: string; role: string; title: string | null; must_change_password: boolean; avatar_path?: string | null };
 export type Perms = Record<string, { read: boolean; write: boolean }>;
 
 export const getMe = cache(async () => {
