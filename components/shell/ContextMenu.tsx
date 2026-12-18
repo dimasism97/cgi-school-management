@@ -16,7 +16,7 @@ export type CtxItem =
   | { sep: true }
   | { label: string; icon?: LucideIcon; onSelect?: () => void | Promise<unknown>; href?: string; newTab?: boolean; danger?: boolean; confirm?: string; hint?: string; children?: CtxItem[] };
 
-type Ctx = { open: (e: React.MouseEvent | MouseEvent, items: CtxItem[], title?: string) => void };
+type Ctx = { open: (e: React.MouseEvent | MouseEvent, items: CtxItem[], title?: string, opts?: { only?: boolean }) => void };
 const C = createContext<Ctx>({ open: () => {} });
 /** Element menus: call open(e, items) from onContextMenu. Page-level items are appended automatically. */
 export const useContextMenu = () => useContext(C);
@@ -88,11 +88,13 @@ export function ContextMenuProvider({ children, onToggleSidebar, onToggleTheme }
     return { items, title };
   }, [copy, path, router, undoDelete]);
 
-  const open = useCallback((e: React.MouseEvent | MouseEvent, extra: CtxItem[], title?: string) => {
+  const openedAt = useRef(0);
+  const open = useCallback((e: React.MouseEvent | MouseEvent, extra: CtxItem[], title?: string, opts?: { only?: boolean }) => {
     e.preventDefault(); e.stopPropagation();
-    const fromEl = elementItems(e.target as HTMLElement);
-    const items = [...extra, ...(extra.length && fromEl.items.length ? [{ sep: true } as CtxItem] : []), ...fromEl.items, { sep: true } as CtxItem, ...pageItems()];
+    const fromEl = opts?.only ? { items: [] as CtxItem[], title: undefined } : elementItems(e.target as HTMLElement);
+    const items = opts?.only ? extra : [...extra, ...(extra.length && fromEl.items.length ? [{ sep: true } as CtxItem] : []), ...fromEl.items, { sep: true } as CtxItem, ...pageItems()];
     setArmed(null); setSub(null);
+    openedAt.current = Date.now();
     setMenu({ x: e.clientX, y: e.clientY, items, title: title ?? fromEl.title });
   }, [elementItems, pageItems]);
 
@@ -106,10 +108,12 @@ export function ContextMenuProvider({ children, onToggleSidebar, onToggleTheme }
       open(e, []);
     };
     const close = () => setMenu(null);
+    // focusing the clicked element can nudge a scroll container; ignore scrolls right after opening
+    const onScroll = (e: Event) => { if (Date.now() - openedAt.current < 300 || ref.current?.contains(e.target as Node)) return; setMenu(null); };
     document.addEventListener("contextmenu", h);
     window.addEventListener("resize", close);
-    window.addEventListener("scroll", close, true);
-    return () => { document.removeEventListener("contextmenu", h); window.removeEventListener("resize", close); window.removeEventListener("scroll", close, true); };
+    window.addEventListener("scroll", onScroll, true);
+    return () => { document.removeEventListener("contextmenu", h); window.removeEventListener("resize", close); window.removeEventListener("scroll", onScroll, true); };
   }, [open]);
   useEffect(() => { setMenu(null); }, [path]);
   useEffect(() => {

@@ -225,3 +225,12 @@ body { overscroll-behavior-y: contain; } /* our pull-to-refresh replaces the bro
 
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* list tables: sticky first column, selection, split-view peek */
+.tbl-sticky td.sticky { background: var(--th-bg); }
+.tbl tbody tr:hover td.sticky { background: linear-gradient(rgba(207,157,70,.08), rgba(207,157,70,.08)), var(--th-bg); }
+.tbl tbody tr.row-selected, .tbl tbody tr.row-selected:hover { background: rgba(207,157,70,.16); }
+.tbl tbody tr.row-selected td.sticky { background: linear-gradient(rgba(207,157,70,.16), rgba(207,157,70,.16)), var(--th-bg); }
+.tbl tbody tr.row-peek { background: rgba(109,145,172,.14); }
+.tbl tbody tr.row-peek td:first-child { box-shadow: inset 3px 0 0 var(--color-gold); }
+.tbl tbody tr.row-peek td.sticky { background: linear-gradient(rgba(109,145,172,.14), rgba(109,145,172,.14)), var(--th-bg); }

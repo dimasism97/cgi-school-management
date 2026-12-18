@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import clsx from "clsx";
 import {
-  Search, Loader2, Plus, Upload, MoonStar, PanelLeft, Keyboard, Bell, RotateCw, LogOut, History, CornerDownLeft, X, Mic,
+  Search, Loader2, Plus, Upload, MoonStar, PanelLeft, Keyboard, Bell, RotateCw, LogOut, History, CornerDownLeft, X, Mic, Pencil, Link2,
   GraduationCap, Presentation, UserPlus, ReceiptText, FileText, Sheet,
 } from "lucide-react";
 import { Icon } from "@/components/glass/Icon";
@@ -18,7 +18,7 @@ import { haptic } from "@/lib/prefs";
 type Perms = Record<string, { read: boolean; write: boolean }>;
 type Item = {
   id: string; group: string; label: string; sub?: string; icon: React.ReactNode; keywords?: string;
-  href?: string; run?: () => void; hint?: string; recent?: Recent;
+  href?: string; run?: () => void; hint?: string; recent?: Recent; editHref?: string;
 };
 type Recent = { href: string; title: string; sub: string; kind: string };
 
@@ -260,6 +260,7 @@ function Palette({ voice, nav, perms, currentRes, onClose, onToggleTheme, onTogg
     if (!term) {
       const rec: Item[] = recents.map((r) => ({
         id: `r:${r.href}`, group: "Terakhir dibuka", label: r.title, sub: r.sub, href: r.href, recent: r,
+        editHref: RES[r.kind] && perms[RES[r.kind].module]?.write ? `${r.href}/edit` : undefined,
         icon: r.kind === "page" ? <History size={16} /> : HIT_ICON[r.kind as SearchHit["kind"]] ?? <History size={16} />,
       }));
       const quick = actions.filter((a) => (a.hint && !touch) || (a.id === "a:help" && !touch));
@@ -272,15 +273,26 @@ function Palette({ voice, nav, perms, currentRes, onClose, onToggleTheme, onTogg
       id: `d:${h.kind}:${h.id}`, group: HIT_GROUP[h.kind], label: h.title, sub: h.subtitle, href: h.href,
       icon: h.kind === "dokumen" && h.subtitle.startsWith("Spreadsheet") ? <Sheet size={16} /> : HIT_ICON[h.kind],
       recent: { href: h.href, title: h.title, sub: h.subtitle, kind: h.kind },
+      editHref: RES[h.kind] && perms[RES[h.kind].module]?.write ? `${h.href}/edit` : undefined,
     }));
     return [...rank(pages, 6), ...data, ...rank(touch ? actions.filter((a) => a.id !== "a:help") : actions, 6)];
-  }, [q, hits, pages, actions, recents, touch]);
+  }, [q, hits, pages, actions, recents, touch, perms]);
 
   useEffect(() => setActive(0), [q, hits]);
   useEffect(() => {
     listRef.current?.querySelector<HTMLElement>(`[data-idx="${active}"]`)?.scrollIntoView({ block: "nearest" });
   }, [active]);
 
+  const toastP = useToast();
+  const copyLink = (it: Item) => {
+    if (!it.href) return;
+    void navigator.clipboard?.writeText(location.origin + it.href).then(() => toastP("Tautan disalin"), () => toastP("Gagal menyalin", "err"));
+  };
+  const edit = (it: Item) => {
+    if (!it.editHref) return;
+    pushRecent(it.recent ?? { href: it.href!, title: it.label, sub: it.sub ?? "", kind: "page" });
+    onClose(); router.push(it.editHref);
+  };
   const choose = (it: Item | undefined, newTab = false) => {
     if (!it) return;
     if (it.href) {
@@ -299,7 +311,9 @@ function Palette({ voice, nav, perms, currentRes, onClose, onToggleTheme, onTogg
     else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
     else if (e.key === "Home" && !q) { e.preventDefault(); setActive(0); }
     else if (e.key === "End" && !q) { e.preventDefault(); setActive(items.length - 1); }
+    else if (e.key === "Enter" && e.shiftKey && items[active]?.editHref) { e.preventDefault(); edit(items[active]); }
     else if (e.key === "Enter") { e.preventDefault(); choose(items[active], e.ctrlKey || e.metaKey); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c" && !window.getSelection()?.toString() && (e.currentTarget as HTMLInputElement).selectionStart === (e.currentTarget as HTMLInputElement).selectionEnd && items[active]?.href) { e.preventDefault(); copyLink(items[active]); }
     else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); onClose(); }
   };
 
@@ -344,6 +358,16 @@ function Palette({ voice, nav, perms, currentRes, onClose, onToggleTheme, onTogg
                     {it.sub && <span className="block truncate text-[11.5px] text-[var(--ink-2)]">{it.sub}</span>}
                   </span>
                   {it.hint && !touch && <Kbd>{it.hint}</Kbd>}
+                  {i === active && (it.editHref || it.recent) && (
+                    <span className="flex shrink-0 items-center gap-1">
+                      {it.editHref && (
+                        <span role="button" tabIndex={-1} onClick={(e) => { e.stopPropagation(); edit(it); }} title="Edit (Shift+Enter)"
+                          className="inline-flex h-7 items-center gap-1 rounded-lg border border-[var(--line)] bg-white/60 px-2 text-[11px] font-semibold hover:bg-white dark:bg-white/10"><Pencil size={12} /> Edit</span>
+                      )}
+                      <span role="button" tabIndex={-1} onClick={(e) => { e.stopPropagation(); copyLink(it); }} title={`Salin tautan`} aria-label="Salin tautan"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--line)] bg-white/60 hover:bg-white dark:bg-white/10"><Link2 size={12} /></span>
+                    </span>
+                  )}
                   {i === active && <CornerDownLeft size={14} className="shrink-0 text-[var(--ink-2)]" />}
                 </button>
               </div>
@@ -358,6 +382,7 @@ function Palette({ voice, nav, perms, currentRes, onClose, onToggleTheme, onTogg
           <span className="flex items-center gap-1"><Kbd>↑</Kbd><Kbd>↓</Kbd> pilih</span>
           <span className="flex items-center gap-1"><Kbd>Enter</Kbd> buka</span>
           <span className="flex items-center gap-1"><Kbd>{mod}</Kbd><Kbd>Enter</Kbd> tab baru</span>
+          <span className="flex items-center gap-1"><Kbd>⇧</Kbd><Kbd>Enter</Kbd> edit</span>
           <span className="ml-auto flex items-center gap-1"><Kbd>?</Kbd> semua pintasan</span>
         </div>
       </motion.div>

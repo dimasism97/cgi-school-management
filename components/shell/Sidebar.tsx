@@ -2,7 +2,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
-import { ChevronsLeft } from "lucide-react";
+import { ChevronsLeft, Star } from "lucide-react";
+import { useRef, useState } from "react";
+import { usePrefs, haptic } from "@/lib/prefs";
 import clsx from "clsx";
 import { Icon } from "@/components/glass/Icon";
 import type { NavItem } from "@/lib/resources";
@@ -13,6 +15,31 @@ export function Sidebar({ nav, collapsed, onToggle, mobileOpen, onClose }:
   { nav: [string, NavItem[]][]; collapsed: boolean; onToggle: () => void; mobileOpen: boolean; onClose: () => void }) {
   const path = usePathname();
   const active = (href: string) => path === href || path.startsWith(href + "/");
+  const { prefs, set } = usePrefs();
+  const width = Math.min(360, Math.max(220, prefs.sidebarWidth || 264));
+  const [resizing, setResizing] = useState(false);
+  const raf = useRef(0);
+  const startResize = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const x0 = e.clientX, w0 = width;
+    setResizing(true);
+    document.body.style.cursor = "col-resize"; document.body.style.userSelect = "none";
+    const mv = (ev: PointerEvent) => {
+      cancelAnimationFrame(raf.current);
+      raf.current = requestAnimationFrame(() => set("sidebarWidth", Math.round(Math.min(360, Math.max(220, w0 + ev.clientX - x0)))));
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up);
+      document.body.style.cursor = ""; document.body.style.userSelect = ""; setResizing(false);
+    };
+    window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
+  };
+  const favs = prefs.favorites ?? [];
+  const toggleFav = (href: string) => { haptic(6); set("favorites", favs.includes(href) ? favs.filter((h) => h !== href) : [...favs, href].slice(-8)); };
+  const allItems = nav.flatMap(([, items]) => items);
+  const favItems = favs.map((h) => allItems.find((it) => it.href === h)).filter((x): x is NavItem => !!x);
+  const groups: [string, NavItem[]][] = favItems.length ? [["Favorit", favItems], ...nav] : nav;
   const body = (isMobile: boolean) => {
     const mini = collapsed && !isMobile;
     return (
@@ -30,7 +57,7 @@ export function Sidebar({ nav, collapsed, onToggle, mobileOpen, onClose }:
           </AnimatePresence>
         </div>
         <nav className="scroll-thin flex-1 space-y-4 overflow-y-auto px-2.5 pb-4">
-          {nav.map(([group, items]) => (
+          {groups.map(([group, items]) => (
             <div key={group}>
               {!mini ? (
                 <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--ink-2)]/80" style={{ fontFamily: "var(--font-display)" }}>{group}</p>
@@ -38,18 +65,26 @@ export function Sidebar({ nav, collapsed, onToggle, mobileOpen, onClose }:
               <ul className="space-y-0.5">
                 {items.map((it) => {
                   const on = active(it.href);
+                  const fav = favs.includes(it.href);
                   return (
-                    <li key={it.href}>
+                    <li key={it.href} className="group/item relative">
                       <Link href={it.href} onClick={isMobile ? onClose : undefined} title={mini ? it.label : undefined}
                         className={clsx("group relative flex h-9 items-center gap-3 rounded-xl px-3 text-[13.5px] transition-colors",
-                          mini && "justify-center px-0", on ? "font-semibold text-[var(--color-navy)] dark:text-white" : "text-[var(--ink-2)] hover:text-[var(--ink)]")}>
+                          mini && "justify-center px-0", !mini && !isMobile && "pr-8", on ? "font-semibold text-[var(--color-navy)] dark:text-white" : "text-[var(--ink-2)] hover:text-[var(--ink)]")}>
                         {on && (
-                          <motion.span layoutId={isMobile ? "nav-pill-m" : "nav-pill"} transition={spring}
+                          <motion.span layoutId={group === "Favorit" ? undefined : isMobile ? "nav-pill-m" : "nav-pill"} transition={spring}
                             className="absolute inset-0 rounded-xl border border-white/70 bg-white/70 shadow-[0_6px_18px_-10px_rgba(21,59,89,.45)] dark:border-white/15 dark:bg-white/12" />
                         )}
                         <Icon name={it.icon} size={18} className={clsx("relative shrink-0", on && "text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]")} />
                         {!mini && <span className="relative truncate">{it.label}</span>}
                       </Link>
+                      {!mini && !isMobile && (
+                        <button type="button" onClick={() => toggleFav(it.href)} aria-label={fav ? `Lepas ${it.label} dari favorit` : `Sematkan ${it.label} ke favorit`} title={fav ? "Lepas dari favorit" : "Sematkan ke favorit"}
+                          className={clsx("absolute top-1/2 right-1.5 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-lg transition-opacity hover:bg-white/60 dark:hover:bg-white/10",
+                            fav && group === "Favorit" ? "opacity-0 group-hover/item:opacity-100" : fav ? "opacity-50 group-hover/item:opacity-100" : "opacity-0 group-hover/item:opacity-70 focus-visible:opacity-100")}>
+                          <Star size={13} className={fav ? "fill-[var(--color-gold)] text-[var(--color-gold)]" : ""} />
+                        </button>
+                      )}
                     </li>
                   );
                 })}
@@ -68,9 +103,16 @@ export function Sidebar({ nav, collapsed, onToggle, mobileOpen, onClose }:
   };
   return (
     <>
-      <motion.aside animate={{ width: collapsed ? 76 : 264 }} transition={spring}
+      <motion.aside animate={{ width: collapsed ? 76 : width }} transition={resizing ? { duration: 0 } : spring}
         className="glass fixed inset-y-3 left-3 z-40 hidden overflow-hidden rounded-[26px] lg:block">
         {body(false)}
+        {!collapsed && (
+          <div role="separator" aria-orientation="vertical" aria-label="Ubah lebar sidebar" aria-valuenow={width} aria-valuemin={220} aria-valuemax={360} tabIndex={0}
+            onPointerDown={startResize} onDoubleClick={() => set("sidebarWidth", 264)}
+            onKeyDown={(e) => { if (e.key === "ArrowLeft") set("sidebarWidth", Math.max(220, width - 16)); if (e.key === "ArrowRight") set("sidebarWidth", Math.min(360, width + 16)); }}
+            title="Seret untuk mengubah lebar · klik dua kali untuk bawaan"
+            className={clsx("absolute inset-y-6 right-0 w-1.5 cursor-col-resize rounded-full transition-colors hover:bg-[var(--color-gold)]/50 focus-visible:bg-[var(--color-gold)]/60", resizing && "bg-[var(--color-gold)]/60")} />
+        )}
       </motion.aside>
       <AnimatePresence>
         {mobileOpen && (
