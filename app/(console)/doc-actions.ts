@@ -1,0 +1,72 @@
+"use server";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { getMe } from "@/lib/data";
+
+const LOCK_MINUTES = 10;
+const friendly = (m: string) => (/permission denied|row-level/i.test(m) ? "Anda tidak punya hak untuk mengubah dokumen." : m);
+
+export async function createDocument(kind: "doc" | "sheet", title: string, folder: string, initial?: { html?: string; content?: unknown }) {
+  const { supabase } = await getMe();
+  const { data, error } = await supabase.from("documents").insert({
+    kind, title: title.trim() || (kind === "doc" ? "Dokumen tanpa judul" : "Spreadsheet tanpa judul"), folder: folder.trim() || "Umum",
+    html: kind === "doc" ? initial?.html ?? "<p></p>" : null,
+    content: kind === "sheet" ? initial?.content ?? [{ name: "Sheet1", celldata: [] }] : null,
+  }).select("id").single();
+  if (error) return { error: friendly(error.message) };
+  revalidatePath("/dokumen");
+  redirect(`/dokumen/${data.id}`);
+}
+
+/** Take or refresh the edit lock. Returns who holds it if someone else does. */
+export async function acquireLock(id: string) {
+  const { supabase, user } = await getMe();
+  const { data: d } = await supabase.from("documents").select("locked_by, locked_at").eq("id", id).single();
+  if (!d) return { error: "Dokumen tidak ditemukan" };
+  const fresh = d.locked_at && Date.now() - new Date(d.locked_at).getTime() < LOCK_MINUTES * 60e3;
+  if (d.locked_by && d.locked_by !== user.id && fresh) {
+    const { data: p } = await supabase.from("profiles").select("full_name").eq("id", d.locked_by).single();
+    return { lockedBy: p?.full_name ?? "pengguna lain" };
+  }
+  const { error } = await supabase.from("documents").update({ locked_by: user.id, locked_at: new Date().toISOString() }).eq("id", id);
+  if (error) return { error: friendly(error.message) };
+  return { ok: true };
+}
+
+export async function releaseLock(id: string) {
+  const { supabase, user } = await getMe();
+  await supabase.from("documents").update({ locked_by: null, locked_at: null }).eq("id", id).eq("locked_by", user.id);
+}
+
+export async function saveDocument(id: string, patch: { title?: string; folder?: string; html?: string; content?: unknown }, snapshot = false) {
+  const { supabase, user } = await getMe();
+  const { data: d } = await supabase.from("documents").select("locked_by, locked_at, html, content").eq("id", id).single();
+  if (!d) return { error: "Dokumen tidak ditemukan" };
+  const fresh = d.locked_at && Date.now() - new Date(d.locked_at).getTime() < LOCK_MINUTES * 60e3;
+  if (d.locked_by && d.locked_by !== user.id && fresh) return { error: "Dokumen sedang diedit pengguna lain." };
+  if (snapshot) await supabase.from("document_versions").insert({ document_id: id, html: d.html, content: d.content });
+  const { error } = await supabase.from("documents").update({ ...patch, locked_by: user.id, locked_at: new Date().toISOString() }).eq("id", id);
+  if (error) return { error: friendly(error.message) };
+  revalidatePath("/dokumen");
+  return { ok: true, at: new Date().toISOString() };
+}
+
+export async function restoreVersion(docId: string, versionId: number) {
+  const { supabase } = await getMe();
+  const { data: v } = await supabase.from("document_versions").select("html, content").eq("id", versionId).single();
+  if (!v) return { error: "Versi tidak ditemukan" };
+  const { data: cur } = await supabase.from("documents").select("html, content").eq("id", docId).single();
+  if (cur) await supabase.from("document_versions").insert({ document_id: docId, html: cur.html, content: cur.content });
+  const { error } = await supabase.from("documents").update({ html: v.html, content: v.content }).eq("id", docId);
+  if (error) return { error: friendly(error.message) };
+  revalidatePath(`/dokumen/${docId}`);
+  return { ok: "Versi dipulihkan." };
+}
+
+export async function deleteDocument(id: string) {
+  const { supabase } = await getMe();
+  const { error } = await supabase.from("documents").update({ deleted_at: new Date().toISOString() }).eq("id", id);
+  if (error) return { error: friendly(error.message) };
+  revalidatePath("/dokumen");
+  redirect("/dokumen");
+}

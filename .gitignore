@@ -1,0 +1,7 @@
+node_modules
+.next
+.env*.local
+.initial_passwords
+.deploy
+*.tsbuildinfo
+next-env.d.ts

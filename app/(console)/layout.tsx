@@ -1,0 +1,27 @@
+import { redirect } from "next/navigation";
+import { Shell } from "@/components/shell/Shell";
+import { getMe, ROLE_LABEL } from "@/lib/data";
+import { buildNav, NAV_GROUPS } from "@/lib/resources";
+import { createClient } from "@/lib/supabase/server";
+import { headers } from "next/headers";
+
+async function signOut() {
+  "use server";
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  redirect("/login");
+}
+
+export default async function ConsoleLayout({ children }: { children: React.ReactNode }) {
+  const { profile, perms } = await getMe();
+  const h = await headers();
+  const path = h.get("x-pathname") ?? "";
+  if (profile.must_change_password && !path.startsWith("/pengaturan")) redirect("/pengaturan?wajib=1");
+  const groups = buildNav();
+  const nav = NAV_GROUPS.map((g) => [g, groups[g].filter((it) => perms[it.module]?.read)] as [string, typeof groups[string]]).filter(([, items]) => items.length);
+  return (
+    <Shell nav={nav} user={{ name: profile.full_name, role: ROLE_LABEL[profile.role] ?? profile.role, title: profile.title }} signOut={signOut}>
+      {children}
+    </Shell>
+  );
+}
