@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useMotionValue, useTransform, animate } from "
 import { RotateCw, WifiOff, Plus, Hand, MoveHorizontal, Menu as MenuIcon, ArrowDown } from "lucide-react";
 import { useToast } from "@/components/glass/Toast";
 import { haptic, usePrefs, useMediaNow } from "@/lib/prefs";
+import { registerServiceWorker } from "@/lib/pwa";
 
 /** Toast queued before a redirect (e.g. "Siswa tersimpan") shows once the new page is on screen. */
 function useFlash() {
@@ -173,8 +174,17 @@ function PhoneTour() {
   );
 }
 
+/** Service worker (offline page + asset cache); toast with reload once a new deploy has taken over. */
+function useServiceWorker() {
+  const toast = useToast();
+  useEffect(() => registerServiceWorker(() => {
+    toast("Versi baru aplikasi sudah siap", "ok", { duration: 15000, action: { label: "Muat ulang", onClick: () => location.reload() } });
+  }), [toast]);
+}
+
 export function ShellEffects() {
   useFlash();
   useLongPressMenu();
+  useServiceWorker();
   return <><PullToRefresh /><OfflineBanner /><PhoneTour /></>;
 }

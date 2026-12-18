@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import { MonitorSmartphone, RotateCcw } from "lucide-react";
 import clsx from "clsx";
 import { DEFAULT_PREFS, usePrefs, type Prefs } from "@/lib/prefs";
+import { useInstall } from "@/lib/pwa";
 
 function Seg<T extends string | number>({ value, options, onChange, label }: { value: T; options: { v: T; l: string }[]; onChange: (v: T) => void; label: string }) {
   return (
@@ -71,9 +72,23 @@ export function DisplayPrefs() {
       <Row title="Tampilan terbagi" hint="Layar lebar: daftar dan detail berdampingan.">
         <Toggle on={prefs.splitView} onChange={(v) => set("splitView", v)} label="Tampilan terbagi" />
       </Row>
+      <InstallRow />
       <Row title="Tur pengenalan" hint="Tampilkan lagi panduan singkat di ponsel.">
         <button type="button" className="btn btn-sm" onClick={() => set("tourDone", false)} disabled={!prefs.tourDone}>Ulangi tur</button>
       </Row>
     </motion.section>
   );
+}
+
+/** "Pasang aplikasi": install dialog on Chrome/Edge/Android, steps for iPhone/iPad, status once installed. */
+function InstallRow() {
+  const { standalone, ios, canPrompt, install } = useInstall();
+  if (standalone) return <Row title="Aplikasi" hint="Anda sedang memakai aplikasi yang terpasang."><span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Terpasang</span></Row>;
+  if (canPrompt) return (
+    <Row title="Pasang aplikasi" hint="Buka CGI SMS dari layar utama atau desktop, tanpa bilah browser.">
+      <button type="button" className="btn btn-sm btn-primary" onClick={() => install()}>Pasang</button>
+    </Row>
+  );
+  if (ios) return <Row title="Pasang aplikasi" hint="Di Safari: ketuk tombol Bagikan, lalu pilih “Tambah ke Layar Utama”."><span /></Row>;
+  return null;
 }

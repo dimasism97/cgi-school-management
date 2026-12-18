@@ -36,5 +36,6 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.png|brand/|api/health).*)"],
+  // PWA files must load signed out (the browser fetches the manifest without cookies)
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.png|brand/|pwa/|manifest.webmanifest|sw.js|offline|api/health).*)"],
 };

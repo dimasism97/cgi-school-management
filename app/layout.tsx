@@ -10,7 +10,10 @@ const dmSerif = localFont({ src: "../node_modules/@fontsource/dm-serif-display/f
 export const metadata: Metadata = {
   title: { default: "CGI School Management System", template: "%s · CGI SMS" },
   description: "CGI School Management System — Cendekia Global Intrapersona",
-  icons: { icon: "/icon.png" },
+  icons: { icon: "/icon.png", apple: "/pwa/apple-touch-icon.png" },
+  applicationName: "CGI SMS",
+  appleWebApp: { capable: true, title: "CGI SMS", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
   robots: { index: false, follow: false },
 };
 export const viewport: Viewport = { themeColor: "#153b59", width: "device-width", initialScale: 1, viewportFit: "cover" };
