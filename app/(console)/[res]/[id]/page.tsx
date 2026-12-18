@@ -10,6 +10,9 @@ import { RecordActions, AttendanceBar } from "@/components/data/RecordActions";
 import { NoAccess } from "@/components/data/NoAccess";
 import { Crumb } from "@/components/shell/Crumbs";
 import { Chip } from "@/components/glass/Chip";
+import { StifinBadge } from "@/components/stifin/StifinBadge";
+import { ContactCard, WaButton } from "@/components/contact/Contact";
+import { pairingTip } from "@/lib/stifin";
 
 export async function generateMetadata({ params }: { params: Promise<{ res: string; id: string }> }) {
   const { res: key, id } = await params;
@@ -48,6 +51,7 @@ export default async function DetailPage({ params }: { params: Promise<{ res: st
         {row.is_demo === true && <span className="chip chip-violet">DATA CONTOH</span>}
         {key === "tagihan" && <span className="chip chip-blue">Sisa {rupiah(Number(row.total) - Number(row.paid))}</span>}
       </div>
+      <Extras resKey={key} row={row} />
       {key === "jadwal" && <div className="mb-4"><AttendanceBar id={id} value={(row.attendance as string) ?? null} canWrite={!!perms.jadwal?.write} /></div>}
       <div className="grid gap-4 lg:grid-cols-2">
         {sections.map((sec) => {
@@ -65,7 +69,10 @@ export default async function DetailPage({ params }: { params: Promise<{ res: st
                     <div key={f.name} className={f.type === "textarea" || f.wide ? "sm:col-span-2" : ""}>
                       <dt className="text-[11px] font-semibold tracking-wider text-[var(--ink-2)] uppercase" style={{ fontFamily: "var(--font-display)" }}>{f.label}</dt>
                       <dd className="mt-0.5 text-[14px] whitespace-pre-wrap">
-                        {target ? <Link className="font-medium text-[var(--color-navy-2)] underline decoration-[var(--color-gold)]/50 underline-offset-4 dark:text-[var(--color-academic)]" href={target}>{txt || "—"}</Link>
+                        {f.name.endsWith("stifin_type") && v ? <StifinBadge type={String(v)} drive={row[f.name.replace("type", "drive")] as string | null} who={f.label} />
+                          : f.type === "tel" && v ? <span className="inline-flex items-center gap-2">{txt}<WaButton phone={String(v)} label="Chat" /></span>
+                          : f.type === "email" && v ? <a href={`mailto:${v}`} className="text-[var(--color-navy-2)] underline dark:text-[var(--color-academic)]">{txt}</a>
+                          : target ? <Link className="font-medium text-[var(--color-navy-2)] underline decoration-[var(--color-gold)]/50 underline-offset-4 dark:text-[var(--color-academic)]" href={target}>{txt || "—"}</Link>
                           : f.type === "url" && v ? <a href={String(v)} target="_blank" rel="noreferrer" className="text-[var(--color-navy-2)] underline">{String(v)}</a>
                           : txt || <span className="text-[var(--ink-2)]/60">—</span>}
                       </dd>
@@ -89,4 +96,59 @@ export default async function DetailPage({ params }: { params: Promise<{ res: st
       <p className="mt-6 px-1 text-xs text-[var(--ink-2)]">Dibuat {display({ name: "x", label: "", type: "datetime" }, row.created_at)} · diperbarui {display({ name: "x", label: "", type: "datetime" }, row.updated_at)}</p>
     </div>
   );
+}
+
+type R = Record<string, unknown>;
+const str = (v: unknown) => (v === null || v === undefined || v === "" ? null : String(v));
+
+/** Contact + STIFIn cards on top of student / teacher / lead / invoice pages */
+async function Extras({ resKey, row }: { resKey: string; row: R }) {
+  if (resKey === "siswa") {
+    const { supabase } = await getMe();
+    const { data: t } = row.homeroom_teacher_id
+      ? await supabase.from("teachers").select("full_name, phone, stifin_type, stifin_drive").eq("id", row.homeroom_teacher_id as string).maybeSingle()
+      : { data: null };
+    const name = String(row.nickname || row.full_name);
+    const tip = pairingTip(t?.stifin_type, str(row.stifin_type));
+    return (
+      <div className="mb-4 grid gap-4 lg:grid-cols-2">
+        <section className="glass rounded-[24px] p-5">
+          <h2 className="mb-3 text-sm font-bold tracking-wide text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>Profil STIFIn keluarga</h2>
+          <ul className="space-y-2.5 text-sm">
+            {[
+              { who: `Siswa · ${name}`, t: str(row.stifin_type), d: str(row.stifin_drive) },
+              { who: `${str(row.guardian_relation) ?? "Wali"} · ${str(row.guardian_name) ?? "—"}`, t: str(row.guardian_stifin_type), d: str(row.guardian_stifin_drive) },
+              ...(row.guardian2_name ? [{ who: `${str(row.guardian2_relation) ?? "Wali kedua"} · ${str(row.guardian2_name)}`, t: str(row.guardian2_stifin_type), d: str(row.guardian2_stifin_drive) }] : []),
+              ...(t ? [{ who: `Wali belajar · ${t.full_name}`, t: str(t.stifin_type), d: str(t.stifin_drive) }] : []),
+            ].map((p) => (
+              <li key={p.who} className="flex items-center justify-between gap-3"><span className="min-w-0 truncate">{p.who}</span><StifinBadge type={p.t} drive={p.d} who={p.who} /></li>
+            ))}
+          </ul>
+          {tip && <p className="mt-3 rounded-2xl bg-[var(--color-gold)]/10 p-3 text-xs">💡 {tip}</p>}
+          {!row.stifin_type && <p className="mt-3 text-xs text-[var(--ink-2)]">Belum ada hasil tes STIFIn siswa. Isi lewat tombol Edit.</p>}
+        </section>
+        <ContactCard siswa={name} title="Hubungi orang tua" people={[
+          { role: str(row.guardian_relation) ?? "Wali utama", name: str(row.guardian_name), phone: str(row.guardian_phone), email: str(row.guardian_email) },
+          { role: str(row.guardian2_relation) ?? "Wali kedua", name: str(row.guardian2_name), phone: str(row.guardian2_phone) },
+          ...(row.emergency_contact ? [{ role: "Kontak darurat", name: str(row.emergency_contact) }] : []),
+          ...(t?.phone ? [{ role: "Wali belajar (pendidik)", name: t.full_name, phone: t.phone }] : []),
+        ]} />
+      </div>
+    );
+  }
+  if (resKey === "pendidik") {
+    return <div className="mb-4"><ContactCard title="Hubungi pendidik" people={[{ role: str(row.code) ?? "Pendidik", name: str(row.full_name), phone: str(row.phone), email: str(row.email), stifin: str(row.stifin_type), drive: str(row.stifin_drive) }]} /></div>;
+  }
+  if (resKey === "ppdb") {
+    return <div className="mb-4"><ContactCard title="Hubungi orang tua calon siswa" siswa={str(row.child_name) ?? undefined} people={[{ role: "Orang tua", name: str(row.parent_name), phone: str(row.phone), email: str(row.email), stifin: null }]} /></div>;
+  }
+  if (resKey === "tagihan" && row.student_id) {
+    const { supabase } = await getMe();
+    const { data: s } = await supabase.from("students").select("full_name, nickname, guardian_name, guardian_phone").eq("id", row.student_id as string).maybeSingle();
+    if (!s?.guardian_phone) return null;
+    const sisa = Number(row.total ?? 0) - Number(row.paid ?? 0);
+    const text = `Halo ${s.guardian_name ?? "Bapak/Ibu"}, kami dari CGI Homeschool menginformasikan tagihan ${row.description ?? "SPP"} ${s.nickname || s.full_name} nomor ${row.number ?? ""} sebesar Rp${sisa.toLocaleString("id-ID")} dengan jatuh tempo ${String(row.due_date ?? "").split("-").reverse().join("/")}. Terima kasih 🙏`;
+    return sisa > 0 ? <div className="mb-4 flex flex-wrap items-center gap-2"><span className="text-sm text-[var(--ink-2)]">Kirim pengingat ke {s.guardian_name ?? "wali"}:</span><WaButton phone={s.guardian_phone} text={text} label="Pengingat via WhatsApp" /></div> : null;
+  }
+  return null;
 }

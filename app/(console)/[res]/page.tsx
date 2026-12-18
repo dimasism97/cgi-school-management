@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { Plus } from "lucide-react";
+import { Plus, Upload } from "lucide-react";
 import { getRes } from "@/lib/resources";
 import { getMe, listRows, resolveRefs, PAGE_SIZE } from "@/lib/data";
 import { PageHeader } from "@/components/data/PageHeader";
@@ -33,6 +33,7 @@ export default async function ListPage({ params, searchParams }: { params: Promi
     <div>
       <PageHeader title={res.title} subtitle={`${count} ${res.singular.toLowerCase()}`} icon={res.icon}>
         {EXTRA[key]?.map((x) => <GlassLink key={x.href} href={x.href}>{x.label}</GlassLink>)}
+        {perms[res.module]?.write && <GlassLink href={`/${key}/impor`}><Upload size={16} /> Impor</GlassLink>}
         {perms[res.module]?.write && <GlassLink href={`/${key}/new`} variant="primary"><Plus size={16} /> Tambah {res.singular.toLowerCase()}</GlassLink>}
       </PageHeader>
       {error && <p className="mb-3 rounded-2xl bg-red-500/10 px-4 py-3 text-sm text-red-700">{error}</p>}

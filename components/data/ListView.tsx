@@ -4,9 +4,15 @@ import { useEffect, useState, useTransition } from "react";
 import { motion } from "motion/react";
 import { Search, ChevronLeft, ChevronRight, Download, Inbox } from "lucide-react";
 import clsx from "clsx";
-import { RES } from "@/lib/resources";
+import { RES, optionLabel } from "@/lib/resources";
+import { exportRows } from "@/app/(console)/import-actions";
+import { writeXlsx } from "@/lib/office/sheetio";
+import { download } from "@/lib/office/xlsx";
 import { display } from "@/lib/format";
 import { Chip } from "@/components/glass/Chip";
+import { useToast } from "@/components/glass/Toast";
+import { StifinBadge } from "@/components/stifin/StifinBadge";
+import { WaButton } from "@/components/contact/Contact";
 
 type Row = Record<string, unknown>;
 const CHIP_FIELDS = new Set(["status", "stage", "attendance", "fee_status", "entry_status", "direction", "condition", "severity", "kind", "period", "approved", "is_active"]);
@@ -15,6 +21,8 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
   { resKey: string; rows: Row[]; refs: Record<string, Record<string, string>>; count: number; page: number; pageSize: number; compact?: boolean; hideSearch?: boolean; basePath?: string; hideCols?: string[] }) {
   const res = RES[resKey];
   const router = useRouter();
+  const toast = useToast();
+  const alertErr = (m: string) => toast(m, "err");
   const pathname = usePathname();
   const sp = useSearchParams();
   const [q, setQ] = useState(sp.get("q") ?? "");
@@ -40,6 +48,29 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
     const blob = new Blob(["\ufeff" + [head.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${res.key}.csv`; a.click();
   };
+  const [exporting, setExporting] = useState(false);
+  const exportXlsx = async () => {
+    setExporting(true);
+    try {
+      const filters = Object.fromEntries([...sp.entries()].filter(([k]) => k.startsWith("f_")).map(([k, v]) => [k.slice(2), v]));
+      const r = await exportRows(res.key, filters, sp.get("q") ?? undefined);
+      if ("error" in r && r.error) throw new Error(r.error);
+      const fs = res.fields.filter((f) => !f.hideInForm || f.type === "readonly");
+      const out = (r.rows ?? []).map((row) => [String(row.id), ...fs.map((f) => {
+        const v = row[f.name];
+        if (v === null || v === undefined || v === "") return null;
+        if (f.type === "ref") return r.refs?.[f.name]?.[String(v)] ?? "";
+        if (f.type === "select") return optionLabel(f, v);
+        if (f.type === "bool") return v ? "Ya" : "Tidak";
+        if (f.type === "date") return new Date(`${String(v).slice(0, 10)}T00:00:00Z`);
+        if (f.type === "datetime") return display(f, v);
+        return typeof v === "number" ? v : String(v);
+      })]);
+      const blob = await writeXlsx([{ name: res.title, header: ["ID", ...fs.map((f) => f.label)], rows: out, note: "Jangan ubah kolom ID bila ingin memperbarui lewat Impor" }]);
+      download(blob, `${res.title} ${new Date().toISOString().slice(0, 10)}.xlsx`);
+    } catch (e) { alertErr((e as Error).message); }
+    setExporting(false);
+  };
   return (
     <div className={clsx("glass overflow-hidden", compact ? "rounded-[22px]" : "rounded-[26px]")}>
       {!compact && (
@@ -60,7 +91,8 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
               </select>
             );
           })}
-          <button onClick={exportCsv} className="btn btn-sm" title="Ekspor CSV"><Download size={14} /> CSV</button>
+          <button onClick={exportXlsx} disabled={exporting} className="btn btn-sm" title="Ekspor semua data (sesuai filter) ke Excel"><Download size={14} /> {exporting ? "Mengekspor…" : ".xlsx"}</button>
+          <button onClick={exportCsv} className="btn btn-sm" title="Ekspor halaman ini ke CSV">.csv</button>
         </div>
       )}
       <div className={clsx("scroll-thin overflow-x-auto transition-opacity", pending && "opacity-60")}>
@@ -75,12 +107,15 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
             <tbody>
               {rows.map((r, i) => (
                 <motion.tr key={String(r.id)} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 14) * 0.018, duration: 0.35, ease: [0.32, 0.72, 0, 1] }}
+                  data-href={`/${res.key}/${r.id}`} data-ctx-title={display(cols[1] ?? cols[0], r[(cols[1] ?? cols[0]).name], refs[(cols[1] ?? cols[0]).name]) || res.singular}
                   onClick={() => router.push(`${basePath ?? ""}/${res.key}/${r.id}`)} tabIndex={0} onKeyDown={(e) => e.key === "Enter" && router.push(`/${res.key}/${r.id}`)}>
                   {cols.map((c, ci) => {
                     const val = r[c.name];
                     const txt = display(c, val, refs[c.name]);
                     let content: React.ReactNode = txt;
                     if (CHIP_FIELDS.has(c.name) && val !== null && val !== undefined && val !== "") content = <Chip value={c.type === "bool" ? (val ? "aktif" : "batal") : c.name === "direction" && val === "keluar" ? "keluar_" : String(val)} label={txt} />;
+                    if (c.name === "stifin_type" && val) content = <StifinBadge type={String(val)} drive={r.stifin_drive as string | null} who={String(r.full_name ?? r.child_name ?? "")} />;
+                    if (c.type === "tel" && val) content = <span data-ctx-phone={String(val)} className="inline-flex items-center gap-1.5">{txt}<WaButton phone={String(val)} /></span>;
                     if (c.name === "score" && val !== null) content = <span className={clsx("font-semibold", Number(val) >= 70 ? "text-emerald-700 dark:text-emerald-300" : "text-red-600")}>{txt}</span>;
                     return <td key={c.name} className={clsx(ci === 1 && "font-medium", c.type === "money" || ["total", "paid", "gross", "net", "amount"].includes(c.name) ? "text-right tabular-nums" : "", "max-w-[280px] truncate")}>{content}</td>;
                   })}

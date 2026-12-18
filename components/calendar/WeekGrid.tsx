@@ -2,7 +2,11 @@
 import Link from "next/link";
 import { motion } from "motion/react";
 import clsx from "clsx";
-import { AlertTriangle, Video, MapPin } from "lucide-react";
+import { AlertTriangle, Video, MapPin, CheckCheck, CircleSlash } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useContextMenu } from "@/components/shell/ContextMenu";
+import { quickUpdate } from "@/app/(console)/actions";
+import { useToast } from "@/components/glass/Toast";
 
 export type Sess = {
   id: string; subject: string | null; kind: string; mode: string; status: string; attendance: string | null;
@@ -23,6 +27,13 @@ function pos(iso: string, monday: string) {
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}.${String(m % 60).padStart(2, "0")}`;
 
 export function WeekGrid({ monday, sessions, clash }: { monday: string; sessions: Sess[]; clash: Record<string, string[]> }) {
+  const ctx = useContextMenu();
+  const router = useRouter();
+  const toast = useToast();
+  const mark = async (id: string, patch: Record<string, unknown>) => {
+    const r = await quickUpdate("jadwal", id, patch);
+    if (r?.error) toast(r.error, "err"); else { toast("Absensi disimpan"); router.refresh(); }
+  };
   const todayJkt = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
   const items = sessions.map((s) => {
     const a = pos(s.starts_at, monday), b = pos(s.ends_at, monday);
@@ -51,7 +62,10 @@ export function WeekGrid({ monday, sessions, clash }: { monday: string; sessions
     const s = it.s; const bad = clash[s.id];
     const tone = s.status === "batal" ? "bg-slate-400/25 line-through opacity-70" : s.mode === "online" ? "bg-sky-500/20" : "bg-amber-400/25";
     return (
-      <motion.div key={s.id} initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.4, ease: [0.32, 0.72, 0, 1], delay: Math.min(i * 0.015, 0.4) }}
+      <motion.div key={s.id} onContextMenu={(e) => ctx.open(e, [
+          { label: "Tandai absensi", icon: CheckCheck, children: [["hadir", "Hadir"], ["izin", "Izin"], ["sakit", "Sakit"], ["alpa", "Alpa"], ["batal_pendidik", "Batal (pendidik)"]].map(([v, l]) => ({ label: l, onSelect: () => mark(s.id, { attendance: v, status: v === "batal_pendidik" ? "batal" : "selesai" }) })) },
+          { label: "Batalkan sesi", icon: CircleSlash, danger: true, confirm: "Klik lagi untuk membatalkan", onSelect: () => mark(s.id, { status: "batal" }) },
+        ], `${s.subject ?? "Sesi"} · ${s.student?.nickname || s.student?.full_name || ""}`)} initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.4, ease: [0.32, 0.72, 0, 1], delay: Math.min(i * 0.015, 0.4) }}
         style={absolute ? { top: (it.start / 60 - minH) * HOUR_PX, height: Math.max(26, ((it.end - it.start) / 60) * HOUR_PX - 3), left: `calc(${(it.lane / it.lanes) * 100}% + 2px)`, width: `calc(${100 / it.lanes}% - 4px)` } : undefined}
         className={clsx(absolute && "absolute", "group overflow-hidden rounded-xl border border-white/40 backdrop-blur-md dark:border-white/10", tone, bad && "ring-2 ring-red-500")}>
         <Link href={`/jadwal/${s.id}`} className="block h-full px-2 py-1 text-[11px] leading-tight transition group-hover:bg-white/30 dark:group-hover:bg-white/5" title={bad?.join("; ")}>

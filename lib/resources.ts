@@ -56,6 +56,7 @@ export const MODE = o(["online", "Full Online"], ["hybrid", "Hybrid"], ["onsite"
 export const VENUE = o(["learning_center", "Learning Center"], ["home", "Home Learning"], ["flexible", "Flexible Venue"], ["online", "Online"]);
 export const PHASE = o("Fondasi", "Primary", "Lower Secondary", "Upper Secondary", "Pre-University");
 export const STIFIN = o("Sensing", "Thinking", "Intuiting", "Feeling", "Insting");
+export const DRIVE = o("introvert", "extrovert");
 export const GENDER = o(["L", "Laki-laki"], ["P", "Perempuan"]);
 export const SUBJECTS = o("English", "Mathematics", "Science", "Bahasa Indonesia", "Pendidikan Pancasila", "Pendidikan Agama", "IPS", "Computing", "Global Citizenship", "Character Lab", "Future Skills", "Talent Development");
 export const STAGES = o(["lead", "Lead"], ["konsultasi", "Konsultasi"], ["tes_stifin", "Tes STIFIn"], ["asesmen", "Asesmen"], ["plp", "Penyusunan PLP"], ["aktif", "Aktif"], ["batal", "Tidak lanjut"]);
@@ -68,7 +69,7 @@ export const RESOURCES: Resource[] = [
   {
     key: "ppdb", table: "leads", module: "ppdb", title: "Pendaftaran (PPDB)", singular: "Calon siswa", group: "Utama", icon: "UserPlus",
     titleField: "child_name", subtitle: (r) => `Orang tua: ${r.parent_name ?? "-"}`,
-    columns: ["received_at", "child_name", "parent_name", "phone", "phase_interest", "mode_interest", "city", "stage", "next_followup"],
+    columns: ["received_at", "child_name", "parent_name", "phone", "phase_interest", "mode_interest", "stifin_type", "stage", "next_followup"],
     search: ["child_name", "parent_name", "phone", "city"], filters: ["stage", "mode_interest"],
     order: { column: "received_at", ascending: false },
     fields: [
@@ -77,6 +78,8 @@ export const RESOURCES: Resource[] = [
       { name: "child_age", label: "Usia anak", type: "number", section: "Calon siswa" },
       { name: "phase_interest", label: "Jenjang diminati", type: "select", options: PHASE, section: "Calon siswa" },
       { name: "mode_interest", label: "Mode belajar", type: "select", options: MODE, section: "Calon siswa" },
+      { name: "stifin_type", label: "Hasil tes STIFIn anak", type: "select", options: STIFIN, section: "Calon siswa" },
+      { name: "stifin_drive", label: "Kemudi", type: "select", options: DRIVE, section: "Calon siswa" },
       { name: "city", label: "Kota", type: "text", section: "Calon siswa" },
       { name: "parent_name", label: "Nama orang tua", type: "text", required: true, section: "Kontak" },
       { name: "phone", label: "HP / WhatsApp", type: "tel", section: "Kontak" },
@@ -127,15 +130,21 @@ export const RESOURCES: Resource[] = [
       { name: "city", label: "Kota", type: "text", section: "Program" },
       { name: "address", label: "Alamat", type: "textarea", wide: true, section: "Program" },
       { name: "stifin_type", label: "Mesin kecerdasan (STIFIn)", type: "select", options: STIFIN, section: "Self Discovery" },
-      { name: "stifin_drive", label: "Kemudi", type: "select", options: o("introvert", "extrovert"), section: "Self Discovery" },
+      { name: "stifin_drive", label: "Kemudi", type: "select", options: DRIVE, section: "Self Discovery" },
+      { name: "stifin_test_date", label: "Tanggal tes STIFIn", type: "date", section: "Self Discovery" },
       { name: "interests", label: "Minat & bakat", type: "textarea", wide: true, section: "Self Discovery" },
       { name: "special_needs", label: "Kebutuhan khusus / akomodasi", type: "textarea", wide: true, section: "Self Discovery" },
       { name: "guardian_name", label: "Nama wali", type: "text", section: "Keluarga" },
       { name: "guardian_relation", label: "Hubungan", type: "select", options: o("Ayah", "Ibu", "Wali"), section: "Keluarga" },
       { name: "guardian_phone", label: "HP wali", type: "tel", section: "Keluarga" },
       { name: "guardian_email", label: "Email wali", type: "email", section: "Keluarga" },
+      { name: "guardian_stifin_type", label: "STIFIn wali", type: "select", options: STIFIN, section: "Keluarga" },
+      { name: "guardian_stifin_drive", label: "Kemudi wali", type: "select", options: DRIVE, section: "Keluarga" },
       { name: "guardian2_name", label: "Wali kedua", type: "text", section: "Keluarga" },
+      { name: "guardian2_relation", label: "Hubungan wali kedua", type: "select", options: o("Ayah", "Ibu", "Wali"), section: "Keluarga" },
       { name: "guardian2_phone", label: "HP wali kedua", type: "tel", section: "Keluarga" },
+      { name: "guardian2_stifin_type", label: "STIFIn wali kedua", type: "select", options: STIFIN, section: "Keluarga" },
+      { name: "guardian2_stifin_drive", label: "Kemudi wali kedua", type: "select", options: DRIVE, section: "Keluarga" },
       { name: "emergency_contact", label: "Kontak darurat", type: "text", section: "Keselamatan" },
       { name: "allergies", label: "Alergi / kondisi", type: "text", section: "Keselamatan" },
       { name: "pickup_code", label: "Kode jemput", type: "text", section: "Keselamatan" },
@@ -145,7 +154,7 @@ export const RESOURCES: Resource[] = [
   {
     key: "pendidik", table: "teachers", module: "pendidik", title: "Pendidik", singular: "Pendidik", group: "Utama", icon: "Presentation",
     titleField: "full_name", subtitle: (r) => `${r.code ?? ""} · ${r.subjects ?? ""}`,
-    columns: ["code", "full_name", "subjects", "levels", "city", "teaching_modes", "rate_per_hour", "status"],
+    columns: ["code", "full_name", "subjects", "levels", "city", "stifin_type", "rate_per_hour", "status"],
     search: ["full_name", "code", "subjects", "city"], filters: ["status"],
     order: { column: "full_name", ascending: true },
     children: [{ res: "jadwal", fk: "teacher_id", title: "Jadwal mengajar" }, { res: "honor", fk: "teacher_id", title: "Honor" }],
@@ -162,6 +171,8 @@ export const RESOURCES: Resource[] = [
       { name: "levels", label: "Jenjang", type: "text", section: "Kompetensi" },
       { name: "teaching_modes", label: "Mode mengajar", type: "text", section: "Kompetensi", help: "online / onsite / keduanya" },
       { name: "stifin_type", label: "STIFIn pendidik", type: "select", options: STIFIN, section: "Kompetensi" },
+      { name: "stifin_drive", label: "Kemudi", type: "select", options: DRIVE, section: "Kompetensi" },
+      { name: "stifin_test_date", label: "Tanggal tes STIFIn", type: "date", section: "Kompetensi" },
       { name: "microteaching_score", label: "Skor microteaching", type: "number", section: "Kompetensi" },
       { name: "background_check", label: "Cek latar belakang selesai", type: "bool", section: "Kompetensi" },
       { name: "availability", label: "Ketersediaan mingguan", type: "textarea", wide: true, section: "Kompetensi" },

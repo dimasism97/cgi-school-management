@@ -12,7 +12,7 @@ async function signOut() {
   redirect("/login");
 }
 
-export default async function ConsoleLayout({ children }: { children: React.ReactNode }) {
+export default async function ConsoleLayout({ children, sheet }: { children: React.ReactNode; sheet: React.ReactNode }) {
   const { profile, perms } = await getMe();
   const h = await headers();
   const path = h.get("x-pathname") ?? "";
@@ -20,7 +20,7 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
   const groups = buildNav();
   const nav = NAV_GROUPS.map((g) => [g, groups[g].filter((it) => perms[it.module]?.read)] as [string, typeof groups[string]]).filter(([, items]) => items.length);
   return (
-    <Shell nav={nav} user={{ name: profile.full_name, role: ROLE_LABEL[profile.role] ?? profile.role, title: profile.title }} signOut={signOut}>
+    <Shell nav={nav} user={{ name: profile.full_name, role: ROLE_LABEL[profile.role] ?? profile.role, title: profile.title }} signOut={signOut} sheet={sheet}>
       {children}
     </Shell>
   );

@@ -8,12 +8,13 @@ import { Breadcrumbs } from "./Breadcrumbs";
 import { StackView } from "./StackView";
 import { CrumbProvider } from "./Crumbs";
 import { ToastProvider } from "@/components/glass/Toast";
+import { ContextMenuProvider } from "./ContextMenu";
 import type { NavItem } from "@/lib/resources";
 
 const spring = { type: "spring" as const, stiffness: 340, damping: 34 };
 
-export function Shell({ nav, user, children, signOut }:
-  { nav: [string, NavItem[]][]; user: { name: string; role: string; title: string | null }; children: React.ReactNode; signOut: () => Promise<void> }) {
+export function Shell({ nav, user, children, signOut, sheet }:
+  { nav: [string, NavItem[]][]; user: { name: string; role: string; title: string | null }; children: React.ReactNode; signOut: () => Promise<void>; sheet?: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [dark, setDark] = useState(false);
@@ -31,9 +32,10 @@ export function Shell({ nav, user, children, signOut }:
   const initials = user.name.split(" ").map((x) => x[0]).slice(0, 2).join("");
   return (
     <ToastProvider>
+      <ContextMenuProvider onToggleSidebar={toggle} onToggleTheme={toggleTheme}>
       <CrumbProvider>
         <Sidebar nav={nav} collapsed={collapsed} onToggle={toggle} mobileOpen={mobile} onClose={() => setMobile(false)} />
-        <div className={`min-h-screen transition-[padding] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${collapsed ? "lg:pl-[100px]" : "lg:pl-[288px]"}`}>
+        <div data-app-shell className={`min-h-screen transition-[padding] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${collapsed ? "lg:pl-[100px]" : "lg:pl-[288px]"}`}>
           <header className="sticky top-0 z-30 px-3 pt-3 lg:pr-3 lg:pl-0">
             <div className="glass flex h-14 items-center gap-2 rounded-[22px] px-2.5">
               <button className="btn btn-icon btn-sm lg:hidden" onClick={() => setMobile(true)} aria-label="Menu"><Menu size={16} /></button>
@@ -61,7 +63,9 @@ export function Shell({ nav, user, children, signOut }:
             <StackView>{children}</StackView>
           </main>
         </div>
+        {sheet}
       </CrumbProvider>
+      </ContextMenuProvider>
     </ToastProvider>
   );
 }

@@ -9,11 +9,16 @@ import { tgl } from "@/lib/format";
 import { quickUpdate, convertLead } from "@/app/(console)/actions";
 import { useToast } from "@/components/glass/Toast";
 import { ConfirmMorph } from "@/components/glass/ConfirmMorph";
+import { StifinBadge } from "@/components/stifin/StifinBadge";
+import { useContextMenu } from "@/components/shell/ContextMenu";
+import { waLink } from "@/components/contact/Contact";
+import { ArrowRightLeft, MessageCircle, UserCheck as UserCheckIcon } from "lucide-react";
 
 export type Lead = {
   id: string; child_name: string | null; parent_name: string | null; phone: string | null; child_age: number | null;
   phase_interest: string | null; mode_interest: string | null; city: string | null; source: string | null; stage: string;
   pic: string | null; next_followup: string | null; received_at: string | null; student_id: string | null;
+  stifin_type?: string | null; stifin_drive?: string | null;
 };
 
 const TINT: Record<string, string> = {
@@ -28,6 +33,7 @@ export function Board({ leads, canWrite }: { leads: Lead[]; canWrite: boolean })
   const [over, setOver] = useState<string | null>(null);
   const [, start] = useTransition();
   const toast = useToast();
+  const ctx = useContextMenu();
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
 
   const move = (id: string, stage: string) => {
@@ -69,6 +75,12 @@ export function Board({ leads, canWrite }: { leads: Lead[]; canWrite: boolean })
                         draggable={canWrite}
                         onDragStartCapture={(e: React.DragEvent) => { e.dataTransfer.setData("text/plain", l.id); e.dataTransfer.effectAllowed = "move"; setDrag(l.id); }}
                         onDragEndCapture={() => { setDrag(null); setOver(null); }}
+                        data-href={`/ppdb/${l.id}`} data-ctx-title={l.child_name ?? "Calon siswa"}
+                        onContextMenu={(e: React.MouseEvent) => ctx.open(e, [
+                          ...(canWrite ? [{ label: "Pindah ke tahap", icon: ArrowRightLeft, children: STAGES.filter((st) => st.value !== l.stage).map((st) => ({ label: st.label, onSelect: () => move(l.id, st.value) })) }] : []),
+                          ...(l.phone ? [{ label: "Chat WhatsApp orang tua", icon: MessageCircle, href: waLink(l.phone, `Halo ${l.parent_name ?? "Bapak/Ibu"}, kami dari CGI Homeschool. `), newTab: true }] : []),
+                          ...(canWrite && l.stage === "aktif" && !l.student_id ? [{ label: "Jadikan siswa", icon: UserCheckIcon, confirm: "Klik lagi untuk membuat data siswa", onSelect: async () => { const r = await convertLead(l.id); if (r?.error) toast(r.error, "err"); } }] : []),
+                        ], l.child_name ?? "Calon siswa")}
                         className={clsx("glass group rounded-2xl p-3 text-sm", canWrite && "cursor-grab active:cursor-grabbing")}>
                         <div className="flex items-start justify-between gap-2">
                           <Link href={`/ppdb/${l.id}`} className="min-w-0 font-semibold leading-tight hover:underline">
@@ -81,6 +93,7 @@ export function Board({ leads, canWrite }: { leads: Lead[]; canWrite: boolean })
                           {l.mode_interest && <span className="chip chip-blue">{MODE.find((m) => m.value === l.mode_interest)?.label}</span>}
                           {l.phase_interest && <span className="chip chip-gray">{l.phase_interest}</span>}
                           {l.city && <span className="chip chip-gray"><MapPin size={10} /> {l.city}</span>}
+                          {l.stifin_type && <StifinBadge type={l.stifin_type} drive={l.stifin_drive} who={l.child_name ?? ""} compact />}
                         </div>
                         <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[var(--ink-2)]">
                           {l.next_followup ? (

@@ -6,6 +6,7 @@ import clsx from "clsx";
 import { RES, type Field } from "@/lib/resources";
 import { saveRecord } from "@/app/(console)/actions";
 import { GlassLink } from "@/components/glass/GlassButton";
+import { useSheetClose } from "@/components/shell/SideSheet";
 
 type Row = Record<string, unknown>;
 
@@ -65,9 +66,11 @@ export function FieldInput({ f, value, options }: { f: Field; value: string; opt
   }
 }
 
-export function RecordForm({ resKey, id, row, options, prefill, returnTo }:
-  { resKey: string; id: string | null; row: Row | null; options: Record<string, { value: string; label: string }[]>; prefill?: Record<string, string>; returnTo?: string }) {
+export function RecordForm({ resKey, id, row, options, prefill, returnTo, variant = "page" }:
+  { resKey: string; id: string | null; row: Row | null; options: Record<string, { value: string; label: string }[]>; prefill?: Record<string, string>; returnTo?: string; variant?: "page" | "sheet" }) {
   const res = RES[resKey];
+  const closeSheet = useSheetClose();
+  const sheet = variant === "sheet";
   const [state, action, pending] = useActionState(saveRecord.bind(null, resKey, id), null);
   const sections = [...new Set(res.fields.map((f) => f.section ?? "Data"))];
   const val = (f: Field) => {
@@ -80,7 +83,7 @@ export function RecordForm({ resKey, id, row, options, prefill, returnTo }:
       {returnTo && <input type="hidden" name="_return" value={returnTo} />}
       {sections.map((sec, si) => (
         <motion.section key={sec} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 + si * 0.05, duration: 0.5, ease: [0.32, 0.72, 0, 1] }}
-          className="glass rounded-[24px] p-5 sm:p-6">
+          className={sheet ? "border-b border-[var(--line)] pb-5 last:border-0" : "glass rounded-[24px] p-5 sm:p-6"}>
           <h2 className="mb-4 text-sm font-bold tracking-wide text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>{sec}</h2>
           <div className="grid grid-cols-1 gap-x-5 gap-y-4 md:grid-cols-2">
             {res.fields.filter((f) => (f.section ?? "Data") === sec && !f.hideInForm && !(f.type === "readonly" && !id)).map((f) => (
@@ -101,8 +104,10 @@ export function RecordForm({ resKey, id, row, options, prefill, returnTo }:
         </motion.section>
       ))}
       {state?.error && <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">{state.error}</motion.p>}
-      <div className="glass sticky bottom-3 z-20 flex items-center justify-end gap-2 rounded-full p-2">
-        <GlassLink href={returnTo ?? (id ? `/${resKey}/${id}` : `/${resKey}`)}>Batal</GlassLink>
+      <div className={clsx("sticky z-20 flex items-center justify-end gap-2", sheet ? "-mx-5 bottom-0 border-t border-[var(--line)] bg-[var(--th-bg)] px-5 py-3" : "glass bottom-3 rounded-full p-2")}>
+        {sheet && <span className="mr-auto text-xs text-[var(--ink-2)]">Esc untuk menutup</span>}
+        {sheet && closeSheet ? <button type="button" className="btn" onClick={closeSheet}>Batal</button>
+          : <GlassLink href={returnTo ?? (id ? `/${resKey}/${id}` : `/${resKey}`)}>Batal</GlassLink>}
         <motion.button whileTap={{ scale: 0.94 }} disabled={pending} className="btn btn-primary"><Save size={16} /> {pending ? "Menyimpan…" : "Simpan"}</motion.button>
       </div>
     </form>

@@ -1,5 +1,5 @@
 "use client";
-import { usePathname } from "next/navigation";
+import { useSelectedLayoutSegments } from "next/navigation";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
 import { useContext, useEffect, useRef } from "react";
 import { LayoutRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
@@ -18,7 +18,8 @@ const EASE = [0.32, 0.72, 0, 1] as const;
 
 /** Stack navigation: deeper routes push in from the right, going back pops out to the right. */
 export function StackView({ children }: { children: React.ReactNode }) {
-  const path = usePathname();
+  // key on the main slot's segments (not the URL) so an add/edit side sheet doesn't re-animate the page underneath
+  const path = "/" + useSelectedLayoutSegments().filter((s) => !s.startsWith("(")).join("/");
   const reduce = useReducedMotion();
   const prev = useRef({ path, depth: path.split("/").filter(Boolean).length, dir: 0 });
   const depth = path.split("/").filter(Boolean).length;

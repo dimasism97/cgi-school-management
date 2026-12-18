@@ -99,6 +99,7 @@ export async function convertLead(id: string) {
   const { data: s, error } = await supabase.from("students").insert({
     full_name: l.child_name || "Calon siswa", phase: l.phase_interest, learning_mode: l.mode_interest, city: l.city,
     guardian_name: l.parent_name, guardian_phone: l.phone, guardian_email: l.email, status: "aktif",
+    stifin_type: l.stifin_type, stifin_drive: l.stifin_drive,
   }).select("id").single();
   if (error) return { error: friendly(error.message) };
   await supabase.from("leads").update({ stage: "aktif", student_id: s.id }).eq("id", id);
