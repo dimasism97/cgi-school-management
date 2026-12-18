@@ -1,11 +1,11 @@
 "use client";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { motion } from "motion/react";
-import { Search, ChevronLeft, ChevronRight, Download, Inbox } from "lucide-react";
+import { Search, ChevronLeft, ChevronRight, Download, Inbox, SlidersHorizontal, ChevronRight as Chev } from "lucide-react";
 import clsx from "clsx";
 import { RES, optionLabel } from "@/lib/resources";
-import { exportRows } from "@/app/(console)/import-actions";
+import { exportRows, countRows } from "@/app/(console)/import-actions";
 import { writeXlsx } from "@/lib/office/sheetio";
 import { download } from "@/lib/office/xlsx";
 import { display } from "@/lib/format";
@@ -13,9 +13,23 @@ import { Chip } from "@/components/glass/Chip";
 import { useToast } from "@/components/glass/Toast";
 import { StifinBadge } from "@/components/stifin/StifinBadge";
 import { WaButton } from "@/components/contact/Contact";
+import { BottomSheet } from "@/components/shell/BottomSheet";
+import { setMorphOrigin } from "@/lib/morph";
 
 type Row = Record<string, unknown>;
 const CHIP_FIELDS = new Set(["status", "stage", "attendance", "fee_status", "entry_status", "direction", "condition", "severity", "kind", "period", "approved", "is_active"]);
+const TITLE_FIELDS = ["full_name", "child_name", "name", "title", "subject", "number", "process", "description", "student_id", "teacher_id"];
+const MONEY = new Set(["total", "paid", "gross", "net", "amount", "fee", "price_per_month", "rate_per_hour"]);
+
+/** 1 … 4 5 [6] 7 8 … 20 */
+function pageList(page: number, pages: number): (number | "…")[] {
+  const out: (number | "…")[] = [];
+  for (let i = 1; i <= pages; i++) {
+    if (i === 1 || i === pages || Math.abs(i - page) <= 1) out.push(i);
+    else if (out[out.length - 1] !== "…") out.push("…");
+  }
+  return out;
+}
 
 export function ListView({ resKey, rows, refs, count, page, pageSize, compact, hideSearch, basePath, hideCols }:
   { resKey: string; rows: Row[]; refs: Record<string, Record<string, string>>; count: number; page: number; pageSize: number; compact?: boolean; hideSearch?: boolean; basePath?: string; hideCols?: string[] }) {
@@ -42,6 +56,43 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
   };
   const cols = res.columns.filter((c) => !hideCols?.includes(c)).map((c) => res.fields.find((f) => f.name === c) ?? { name: c, label: c, type: "text" as const });
   const pages = Math.max(1, Math.ceil(count / pageSize));
+  const firstPaint = useRef(true);
+  useEffect(() => { firstPaint.current = false; }, []);
+  const titleCol = cols.find((c) => TITLE_FIELDS.includes(c.name) && !(c.name.endsWith("_id") && cols.some((x) => ["full_name", "child_name", "name", "title"].includes(x.name)))) ?? cols[1] ?? cols[0];
+  const chipCol = cols.find((c) => c.name !== titleCol.name && CHIP_FIELDS.has(c.name) && ["status", "stage", "attendance", "approved", "is_active", "entry_status", "condition", "severity", "direction"].includes(c.name));
+  const moneyCol = cols.find((c) => c.type === "money" || MONEY.has(c.name));
+  const phoneCol = cols.find((c) => c.type === "tel");
+  const metaCols = cols.filter((c) => c !== titleCol && c !== chipCol && c !== moneyCol && c !== phoneCol && c.name !== "stifin_type").slice(0, 3);
+  const titleOf = (r: Row) => display(titleCol, r[titleCol.name], refs[titleCol.name]);
+  const metaOf = (r: Row) => metaCols.map((c) => display(c, r[c.name], refs[c.name])).filter(Boolean).join(" · ");
+  const go = (r: Row, el: HTMLElement) => {
+    const t = (el.querySelector("[data-morph-title]") as HTMLElement | null) ?? el;
+    setMorphOrigin(t.getBoundingClientRect(), { id: String(r.id), title: titleOf(r) });
+    router.push(`${basePath ?? ""}/${res.key}/${r.id}`);
+  };
+  // phone filter sheet
+  const filterFields = (res.filters ?? []).map((n) => res.fields.find((f) => f.name === n)).filter((f): f is NonNullable<typeof f> => !!f?.options);
+  const activeFilters = filterFields.filter((f) => sp.get(`f_${f.name}`)).length;
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  const [liveCount, setLiveCount] = useState<number | null>(null);
+  useEffect(() => {
+    if (!filterOpen) return;
+    setDraft(Object.fromEntries(filterFields.map((f) => [f.name, sp.get(`f_${f.name}`) ?? ""])));
+  }, [filterOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!filterOpen) return;
+    let alive = true;
+    const t = setTimeout(() => countRows(res.key, draft, sp.get("q") ?? undefined).then((r) => alive && setLiveCount(r.count)).catch(() => {}), 180);
+    return () => { alive = false; clearTimeout(t); };
+  }, [draft, filterOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+  const applyFilters = () => {
+    const p = new URLSearchParams(sp.toString());
+    for (const f of filterFields) { const v = draft[f.name]; if (v) p.set(`f_${f.name}`, v); else p.delete(`f_${f.name}`); }
+    p.delete("page");
+    setFilterOpen(false);
+    start(() => router.replace(`${pathname}?${p.toString()}`));
+  };
   const exportCsv = () => {
     const head = cols.map((c) => c.label);
     const lines = rows.map((r) => cols.map((c) => `"${display(c, r[c.name], refs[c.name]).replace(/"/g, '""')}"`).join(","));
@@ -76,23 +127,29 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
       {!compact && (
         <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line)] p-3">
           {!hideSearch && (
-            <label className="relative min-w-[220px] flex-1">
+            <label className="relative min-w-[160px] flex-1 sm:min-w-[220px]">
               <Search size={16} className="absolute top-1/2 left-3.5 -translate-y-1/2 text-[var(--ink-2)]" />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Cari ${res.title.toLowerCase()}…`} className="field h-10 rounded-full pl-10" />
             </label>
+          )}
+          {filterFields.length > 0 && (
+            <button onClick={() => setFilterOpen(true)} className="btn btn-sm relative md:hidden" aria-label="Filter">
+              <SlidersHorizontal size={15} /> Filter
+              {activeFilters > 0 && <span className="ml-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--color-gold)] px-1 text-[11px] font-bold text-[var(--color-navy)]">{activeFilters}</span>}
+            </button>
           )}
           {res.filters?.map((fname) => {
             const f = res.fields.find((x) => x.name === fname);
             if (!f?.options) return null;
             return (
-              <select key={fname} value={sp.get(`f_${fname}`) ?? ""} onChange={(e) => setParam(`f_${fname}`, e.target.value || null)} className="field h-10 w-auto rounded-full pr-8 text-[13px]" aria-label={f.label}>
+              <select key={fname} value={sp.get(`f_${fname}`) ?? ""} onChange={(e) => setParam(`f_${fname}`, e.target.value || null)} className="field hidden h-10 w-auto rounded-full pr-8 text-[13px] md:block" aria-label={f.label}>
                 <option value="">{f.label}: semua</option>
                 {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
             );
           })}
           <button onClick={exportXlsx} disabled={exporting} className="btn btn-sm" title="Ekspor semua data (sesuai filter) ke Excel"><Download size={14} /> {exporting ? "Mengekspor…" : ".xlsx"}</button>
-          <button onClick={exportCsv} className="btn btn-sm" title="Ekspor halaman ini ke CSV">.csv</button>
+          <button onClick={exportCsv} className="btn btn-sm hidden sm:inline-flex" title="Ekspor halaman ini ke CSV">.csv</button>
         </div>
       )}
       <div className={clsx("scroll-thin overflow-x-auto transition-opacity", pending && "opacity-60")}>
@@ -102,13 +159,38 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
             <p className="text-sm">Belum ada data{sp.get("q") ? " yang cocok" : ""}.</p>
           </div>
         ) : (
-          <table className="tbl">
+          <>
+          {/* phones: cards */}
+          <ul className="divide-y divide-[var(--line)] md:hidden">
+            {rows.map((r, i) => {
+              const chipVal = chipCol ? r[chipCol.name] : null;
+              const money = moneyCol ? r[moneyCol.name] : null;
+              return (
+                <motion.li key={String(r.id)} initial={firstPaint.current ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 10) * 0.02, duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
+                  data-href={`/${res.key}/${r.id}`} data-ctx-title={titleOf(r) || res.singular}
+                  onClick={(e) => go(r, e.currentTarget)} className="flex min-h-16 cursor-pointer items-center gap-3 px-4 py-3 active:bg-black/5 dark:active:bg-white/5">
+                  <div className="min-w-0 flex-1">
+                    <p data-morph-title className="truncate text-[15px] font-semibold">{titleOf(r) || "—"}</p>
+                    <p className="truncate text-xs text-[var(--ink-2)]">{metaOf(r) || "\u00a0"}</p>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    {chipCol && chipVal !== null && chipVal !== undefined && chipVal !== "" && (
+                      <Chip value={chipCol.type === "bool" ? (chipVal ? "aktif" : "batal") : chipCol.name === "direction" && chipVal === "keluar" ? "keluar_" : String(chipVal)} label={display(chipCol, chipVal, refs[chipCol.name])} />
+                    )}
+                    {moneyCol && money !== null && money !== undefined && <span className="text-xs font-semibold tabular-nums">{display(moneyCol, money, refs[moneyCol.name])}</span>}
+                  </div>
+                  {phoneCol && r[phoneCol.name] ? <span onClick={(e) => e.stopPropagation()} data-ctx-phone={String(r[phoneCol.name])}><WaButton phone={String(r[phoneCol.name])} /></span> : <Chev size={16} className="shrink-0 text-[var(--ink-2)]/60" />}
+                </motion.li>
+              );
+            })}
+          </ul>
+          <table className="tbl hidden md:table">
             <thead><tr>{cols.map((c) => <th key={c.name}>{c.label}</th>)}</tr></thead>
             <tbody>
               {rows.map((r, i) => (
-                <motion.tr key={String(r.id)} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 14) * 0.018, duration: 0.35, ease: [0.32, 0.72, 0, 1] }}
-                  data-href={`/${res.key}/${r.id}`} data-ctx-title={display(cols[1] ?? cols[0], r[(cols[1] ?? cols[0]).name], refs[(cols[1] ?? cols[0]).name]) || res.singular}
-                  onClick={() => router.push(`${basePath ?? ""}/${res.key}/${r.id}`)} tabIndex={0} onKeyDown={(e) => e.key === "Enter" && router.push(`/${res.key}/${r.id}`)}>
+                <motion.tr key={String(r.id)} initial={firstPaint.current ? { opacity: 0, y: 6 } : false} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 14) * 0.018, duration: 0.35, ease: [0.32, 0.72, 0, 1] }}
+                  data-href={`/${res.key}/${r.id}`} data-ctx-title={titleOf(r) || res.singular}
+                  onClick={(e) => go(r, e.currentTarget)} tabIndex={0} onKeyDown={(e) => e.key === "Enter" && go(r, e.currentTarget)}>
                   {cols.map((c, ci) => {
                     const val = r[c.name];
                     const txt = display(c, val, refs[c.name]);
@@ -123,18 +205,52 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
               ))}
             </tbody>
           </table>
+          </>
         )}
       </div>
       {!compact && pages > 1 && (
-        <div className="flex items-center justify-between border-t border-[var(--line)] px-4 py-2.5 text-sm text-[var(--ink-2)]">
-          <span>{count} data · halaman {page} dari {pages}</span>
-          <div className="flex gap-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] px-4 py-2.5 text-sm text-[var(--ink-2)]">
+          <span>{count} data · hal. {page}/{pages}</span>
+          <nav className="flex items-center gap-1" aria-label="Halaman">
             <button className="btn btn-sm btn-icon" disabled={page <= 1} onClick={() => setParam("page", String(page - 1))} aria-label="Sebelumnya"><ChevronLeft size={15} /></button>
+            {pageList(page, pages).map((p, i) => p === "…"
+              ? <span key={`e${i}`} className="hidden px-1 sm:inline">…</span>
+              : <button key={p} onClick={() => setParam("page", String(p))} aria-current={p === page ? "page" : undefined}
+                  className={clsx("btn btn-sm min-w-9 px-2 tabular-nums", p === page ? "btn-primary" : "hidden sm:inline-flex")}>{p}</button>)}
             <button className="btn btn-sm btn-icon" disabled={page >= pages} onClick={() => setParam("page", String(page + 1))} aria-label="Berikutnya"><ChevronRight size={15} /></button>
-          </div>
+          </nav>
         </div>
       )}
       {!compact && pages <= 1 && rows.length > 0 && <div className="border-t border-[var(--line)] px-4 py-2.5 text-xs text-[var(--ink-2)]">{count} data</div>}
+      {!compact && filterFields.length > 0 && (
+        <BottomSheet open={filterOpen} onClose={() => setFilterOpen(false)} title={`Filter ${res.title.toLowerCase()}`}
+          footer={
+            <div className="flex gap-2">
+              <button className="btn flex-1" onClick={() => setDraft({})}>Reset</button>
+              <button className="btn btn-primary flex-[2]" onClick={applyFilters}>Terapkan{liveCount !== null ? ` (${liveCount} data)` : ""}</button>
+            </div>
+          }>
+          <div className="space-y-4">
+            {filterFields.map((f) => (
+              <fieldset key={f.name}>
+                <legend className="label mb-1.5">{f.label}</legend>
+                <div className="flex flex-wrap gap-1.5">
+                  {[{ value: "", label: "Semua" }, ...f.options!].map((o) => {
+                    const on = (draft[f.name] ?? "") === o.value;
+                    return (
+                      <button key={o.value || "_all"} type="button" aria-pressed={on} onClick={() => setDraft((d) => ({ ...d, [f.name]: o.value }))}
+                        className={clsx("h-10 rounded-full border px-3.5 text-[13px] font-medium transition-colors",
+                          on ? "border-transparent bg-[var(--color-navy)] text-white dark:bg-[var(--color-gold)] dark:text-[var(--color-navy)]" : "border-[var(--line)] bg-white/40 dark:bg-white/5")}>
+                        {o.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            ))}
+          </div>
+        </BottomSheet>
+      )}
     </div>
   );
 }

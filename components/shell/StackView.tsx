@@ -1,6 +1,6 @@
 "use client";
-import { useSelectedLayoutSegments } from "next/navigation";
-import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
+import { useRouter, useSelectedLayoutSegments } from "next/navigation";
+import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useContext, useEffect, useRef } from "react";
 import { LayoutRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 
@@ -16,6 +16,39 @@ function FrozenRouter({ children }: { children: React.ReactNode }) {
 
 const EASE = [0.32, 0.72, 0, 1] as const;
 
+/** iOS-style edge swipe to go back. Only in the installed app (display-mode: standalone), where the browser offers none. */
+function useEdgeSwipeBack(enabled: boolean) {
+  const router = useRouter();
+  const x = useMotionValue(0);
+  useEffect(() => {
+    if (!enabled || !matchMedia("(display-mode: standalone)").matches) return;
+    let sx = 0, sy = 0, active = false, locked = false;
+    const down = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (t.clientX > 24 || document.querySelector("[role='dialog']")) return;
+      sx = t.clientX; sy = t.clientY; active = true; locked = false;
+    };
+    const move = (e: TouchEvent) => {
+      if (!active) return;
+      const t = e.touches[0]; const dx = t.clientX - sx; const dy = t.clientY - sy;
+      if (!locked) { if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 8) { active = false; return; } if (dx > 8) locked = true; }
+      if (locked) x.set(Math.max(0, dx));
+    };
+    const up = () => {
+      if (!active) return; active = false;
+      if (x.get() > Math.min(120, window.innerWidth * 0.3)) {
+        animate(x, window.innerWidth, { duration: 0.22, ease: EASE }).then(() => { router.back(); x.set(0); });
+      } else animate(x, 0, { duration: 0.25, ease: EASE });
+    };
+    window.addEventListener("touchstart", down, { passive: true });
+    window.addEventListener("touchmove", move, { passive: true });
+    window.addEventListener("touchend", up);
+    window.addEventListener("touchcancel", up);
+    return () => { window.removeEventListener("touchstart", down); window.removeEventListener("touchmove", move); window.removeEventListener("touchend", up); window.removeEventListener("touchcancel", up); };
+  }, [enabled, router, x]);
+  return x;
+}
+
 /** Stack navigation: deeper routes push in from the right, going back pops out to the right. */
 export function StackView({ children }: { children: React.ReactNode }) {
   // key on the main slot's segments (not the URL) so an add/edit side sheet doesn't re-animate the page underneath
@@ -30,6 +63,8 @@ export function StackView({ children }: { children: React.ReactNode }) {
     prev.current.depth = depth; prev.current.path = path;
   }
   const dir = prev.current.dir;
+  const swipeX = useEdgeSwipeBack(depth > 1);
+  const shadow = useTransform(swipeX, (v) => (v > 0 ? `-18px 0 30px -12px rgba(11,23,36,${Math.min(0.18, v / 2000)})` : "none"));
   // start every new page at the top (browser back/forward keeps its own restoration)
   useEffect(() => { if (dir !== -1) window.scrollTo({ top: 0 }); }, [path, dir]);
   const variants = {
@@ -38,7 +73,7 @@ export function StackView({ children }: { children: React.ReactNode }) {
     exit: (d: number) => (reduce ? { opacity: 0 } : d === 1 ? { x: "-28%", opacity: 0.5, scale: 0.98 } : d === -1 ? { x: "100%", opacity: 1, scale: 1 } : { opacity: 0 }),
   };
   return (
-    <div className="relative min-h-[calc(100vh-5rem)] overflow-x-clip">
+    <motion.div className="relative min-h-[calc(100vh-5rem)] overflow-x-clip" style={{ x: swipeX, boxShadow: shadow }}>
       <AnimatePresence mode="popLayout" custom={dir} initial={false}>
         <motion.div key={path} custom={dir} variants={variants} initial="enter" animate="center" exit="exit"
           transition={{ x: { duration: 0.42, ease: EASE }, default: { duration: 0.26, ease: EASE } }}
@@ -46,6 +81,6 @@ export function StackView({ children }: { children: React.ReactNode }) {
           <FrozenRouter>{children}</FrozenRouter>
         </motion.div>
       </AnimatePresence>
-    </div>
+    </motion.div>
   );
 }

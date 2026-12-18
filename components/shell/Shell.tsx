@@ -1,33 +1,101 @@
 "use client";
-import { useEffect, useState } from "react";
-import { motion } from "motion/react";
-import { Menu, Moon, Sun, LogOut, KeyRound, Search, Keyboard } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
+import clsx from "clsx";
+import { Moon, Sun, LogOut, KeyRound, Search, Keyboard, ChevronLeft, Palette } from "lucide-react";
 import Link from "next/link";
 import { Sidebar } from "./Sidebar";
-import { Breadcrumbs } from "./Breadcrumbs";
+import { Breadcrumbs, useCrumbs } from "./Breadcrumbs";
 import { StackView } from "./StackView";
 import { CrumbProvider } from "./Crumbs";
 import { ToastProvider } from "@/components/glass/Toast";
 import { ContextMenuProvider } from "./ContextMenu";
 import { NotificationBell } from "./Notifications";
 import { CommandProvider, Kbd, isMac } from "./CommandPalette";
-import { BottomNav } from "./BottomNav";
+import { BottomNav, BottomBarProvider } from "./BottomNav";
+import { PrefsProvider, usePrefs } from "@/lib/prefs";
 import type { NavItem } from "@/lib/resources";
 
 const spring = { type: "spring" as const, stiffness: 340, damping: 34 };
+type ShellProps = { nav: [string, NavItem[]][]; perms: Record<string, { read: boolean; write: boolean }>; user: { name: string; role: string; title: string | null }; children: React.ReactNode; signOut: () => Promise<void>; sheet?: React.ReactNode };
 
-export function Shell({ nav, perms, user, children, signOut, sheet }:
-  { nav: [string, NavItem[]][]; perms: Record<string, { read: boolean; write: boolean }>; user: { name: string; role: string; title: string | null }; children: React.ReactNode; signOut: () => Promise<void>; sheet?: React.ReactNode }) {
+export function Shell(props: ShellProps) {
+  return <PrefsProvider><ShellInner {...props} /></PrefsProvider>;
+}
+
+/** Hides header and bottom nav while scrolling down, brings them back on a small scroll up. */
+function useScrollBars(enabled: boolean) {
+  const [hidden, setHidden] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const last = useRef(0);
+  useEffect(() => {
+    let raf = 0;
+    const on = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const y = window.scrollY;
+        const d = y - last.current;
+        setScrolled(y > 56);
+        // locked page (sheet / dialog open) or near the top: always show
+        if (!enabled || y < 96 || document.body.style.overflow === "hidden") setHidden(false);
+        else if (d > 8) setHidden(true);
+        else if (d < -6) setHidden(false);
+        if (Math.abs(d) > 6 || y < 96) last.current = y;
+      });
+    };
+    window.addEventListener("scroll", on, { passive: true });
+    on();
+    return () => { window.removeEventListener("scroll", on); cancelAnimationFrame(raf); };
+  }, [enabled]);
+  useEffect(() => { document.documentElement.style.setProperty("--hdr", hidden ? "0px" : "68px"); }, [hidden]);
+  return { hidden, scrolled };
+}
+
+/** Back: browser history when we navigated inside the app, otherwise the parent page. */
+const hist = { depth: 0, goingBack: false };
+function useBack() {
+  const router = useRouter();
+  const path = usePathname();
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    if (hist.goingBack) { hist.depth = Math.max(0, hist.depth - 1); hist.goingBack = false; } else hist.depth++;
+  }, [path]);
+  return () => {
+    if (hist.depth > 0) { hist.goingBack = true; router.back(); return; }
+    const segs = path.split("/").filter(Boolean);
+    router.push(segs.length > 1 ? "/" + segs.slice(0, -1).join("/") : "/dashboard");
+  };
+}
+
+function ShellInner({ nav, perms, user, children, signOut, sheet }: ShellProps) {
+  const { prefs } = usePrefs();
   const [collapsed, setCollapsed] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [dark, setDark] = useState(false);
   const [menu, setMenu] = useState(false);
   const [mod, setMod] = useState("Ctrl");
+  const menuRef = useRef<HTMLDivElement>(null);
+  const path = usePathname();
+  const crumbs = useCrumbs();
+  const back = useBack();
+  const { hidden, scrolled } = useScrollBars(prefs.collapseBars);
   useEffect(() => {
     setMod(isMac() ? "⌘" : "Ctrl");
     setCollapsed(localStorage.getItem("cgi-sidebar") === "1");
     setDark(document.documentElement.classList.contains("dark"));
   }, []);
+  // avatar menu: close on outside tap / Esc / navigation (it used to close only on mouse leave)
+  useEffect(() => {
+    if (!menu) return;
+    const down = (e: PointerEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenu(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(false); };
+    document.addEventListener("pointerdown", down); window.addEventListener("keydown", key);
+    return () => { document.removeEventListener("pointerdown", down); window.removeEventListener("keydown", key); };
+  }, [menu]);
+  useEffect(() => setMenu(false), [path]);
+
   const toggle = () => setCollapsed((c) => { localStorage.setItem("cgi-sidebar", c ? "0" : "1"); return !c; });
   const toggleTheme = () => {
     const d = !dark; setDark(d);
@@ -35,40 +103,58 @@ export function Shell({ nav, perms, user, children, signOut, sheet }:
     localStorage.setItem("cgi-theme", d ? "dark" : "light");
   };
   const initials = user.name.split(" ").map((x) => x[0]).slice(0, 2).join("");
+  const isRoot = crumbs.length <= 1;
+  const title = crumbs.at(-1)?.label ?? "";
+  const sbw = collapsed ? 76 : prefs.sidebarWidth;
+
   return (
     <ToastProvider>
       <ContextMenuProvider onToggleSidebar={toggle} onToggleTheme={toggleTheme}>
       <CommandProvider nav={nav} perms={perms} onToggleTheme={toggleTheme} onToggleSidebar={toggle} signOut={signOut}>
       <CrumbProvider>
+      <BottomBarProvider>
         <Sidebar nav={nav} collapsed={collapsed} onToggle={toggle} mobileOpen={mobile} onClose={() => setMobile(false)} />
-        <div data-app-shell className={`min-h-screen transition-[padding] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${collapsed ? "lg:pl-[100px]" : "lg:pl-[288px]"}`}>
-          <header className="sticky top-0 z-30 px-3 pt-3 lg:pr-3 lg:pl-0">
+        <div data-app-shell className="min-h-screen transition-[padding] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] lg:pl-[var(--sbw)]"
+          style={{ "--sbw": `${sbw + 24}px` } as React.CSSProperties}>
+          <header className={clsx("sticky top-0 z-30 px-3 pt-3 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] lg:pr-3 lg:pl-0 print:hidden", hidden && "-translate-y-[calc(100%+4px)]")}>
             <div className="glass flex h-14 items-center gap-2 rounded-[22px] px-2.5">
-              <button className="btn btn-icon btn-sm lg:hidden" onClick={() => setMobile(true)} aria-label="Menu"><Menu size={16} /></button>
-              <div className="min-w-0 flex-1"><Breadcrumbs /></div>
-              <button onClick={() => window.dispatchEvent(new Event("cgi:search"))} aria-label="Cari (Ctrl K)" title={`Cari & perintah (${mod} K)`}
+              {/* phones: back button + page title (appears once the big title has scrolled away) */}
+              <div className="flex min-w-0 flex-1 items-center gap-1 md:hidden">
+                {isRoot
+                  ? <Link href="/dashboard" aria-label="Dashboard" className="flex h-9 w-9 shrink-0 items-center justify-center"><img src="/brand/icon_color.png" alt="" className="h-7 w-auto dark:hidden" /><img src="/brand/icon_white.png" alt="" className="hidden h-7 w-auto dark:block" /></Link>
+                  : <button onClick={back} className="btn btn-icon btn-sm shrink-0" aria-label="Kembali"><ChevronLeft size={18} /></button>}
+                <motion.span initial={false} animate={{ opacity: scrolled ? 1 : 0, y: scrolled ? 0 : 6 }} transition={{ duration: 0.22 }} aria-hidden={!scrolled}
+                  className="truncate px-1 text-[15px] font-bold text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>{title}</motion.span>
+              </div>
+              <div className="hidden min-w-0 flex-1 md:block"><Breadcrumbs /></div>
+              <button onClick={() => window.dispatchEvent(new Event("cgi:search"))} aria-label="Cari (Ctrl K)" title={`Cari & perintah (${mod} K)`} data-search-btn data-hold
                 className="btn btn-icon btn-sm md:!w-auto md:min-w-52 md:justify-start md:gap-2 md:!px-3 md:!font-normal md:text-[var(--ink-2)]">
                 <Search size={16} /><span className="hidden flex-1 text-left md:inline">Cari…</span>
                 <span className="hidden items-center gap-0.5 md:flex"><Kbd>{mod}</Kbd><Kbd>K</Kbd></span>
               </button>
               <NotificationBell />
-              <button className="btn btn-icon btn-sm" onClick={toggleTheme} aria-label="Ganti tema">{dark ? <Sun size={16} /> : <Moon size={16} />}</button>
-              <div className="relative">
-                <button onClick={() => setMenu((m) => !m)} className="flex items-center gap-2 rounded-full py-1 pr-3 pl-1 transition hover:bg-white/40 dark:hover:bg-white/10" aria-haspopup="menu" aria-expanded={menu}>
+              <button className="btn btn-icon btn-sm hidden sm:inline-flex" onClick={toggleTheme} aria-label="Ganti tema">{dark ? <Sun size={16} /> : <Moon size={16} />}</button>
+              <div className="relative" ref={menuRef}>
+                <button onClick={() => setMenu((m) => !m)} className="flex items-center gap-2 rounded-full py-1 pr-1 pl-1 transition hover:bg-white/40 sm:pr-3 dark:hover:bg-white/10" aria-haspopup="menu" aria-expanded={menu} aria-label="Menu akun">
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-navy)] text-xs font-bold text-white">{initials}</span>
-                  <span className="hidden text-left leading-tight sm:block">
+                  <span className="hidden text-left leading-tight lg:block">
                     <span className="block text-[13px] font-semibold">{user.name}</span>
                     <span className="block text-[11px] text-[var(--ink-2)]">{user.title ?? user.role}</span>
                   </span>
                 </button>
-                {menu && (
-                  <motion.div initial={{ opacity: 0, y: -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={spring}
-                    className="glass absolute right-0 mt-2 w-56 rounded-2xl p-1.5 text-sm" role="menu" onMouseLeave={() => setMenu(false)}>
-                    <Link href="/pengaturan" onClick={() => setMenu(false)} className="flex items-center gap-2 rounded-xl px-3 py-2 hover:bg-white/50 dark:hover:bg-white/10"><KeyRound size={15} /> Profil & password</Link>
-                    <button onClick={() => { setMenu(false); window.dispatchEvent(new Event("cgi:shortcuts")); }} className="hidden w-full items-center gap-2 rounded-xl px-3 py-2 text-left hover:bg-white/50 sm:flex dark:hover:bg-white/10"><Keyboard size={15} /> Pintasan keyboard <span className="ml-auto"><Kbd>?</Kbd></span></button>
-                    <form action={signOut}><button className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-red-600 hover:bg-white/50 dark:hover:bg-white/10"><LogOut size={15} /> Keluar</button></form>
-                  </motion.div>
-                )}
+                <AnimatePresence>
+                  {menu && (
+                    <motion.div initial={{ opacity: 0, y: -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98 }} transition={spring}
+                      style={{ transformOrigin: "top right" }} className="glass absolute right-0 mt-2 w-60 rounded-2xl p-1.5 text-sm" role="menu">
+                      <div className="px-3 pt-1.5 pb-2 lg:hidden"><p className="truncate font-semibold">{user.name}</p><p className="truncate text-xs text-[var(--ink-2)]">{user.title ?? user.role}</p></div>
+                      <Link href="/pengaturan" role="menuitem" className="flex items-center gap-2 rounded-xl px-3 py-2.5 hover:bg-white/50 dark:hover:bg-white/10"><KeyRound size={15} /> Profil & password</Link>
+                      <Link href="/pengaturan#tampilan" role="menuitem" className="flex items-center gap-2 rounded-xl px-3 py-2.5 hover:bg-white/50 dark:hover:bg-white/10"><Palette size={15} /> Tampilan</Link>
+                      <button role="menuitem" onClick={() => { setMenu(false); toggleTheme(); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left hover:bg-white/50 sm:hidden dark:hover:bg-white/10">{dark ? <Sun size={15} /> : <Moon size={15} />} Tema {dark ? "terang" : "gelap"}</button>
+                      <button role="menuitem" onClick={() => { setMenu(false); window.dispatchEvent(new Event("cgi:shortcuts")); }} className="hidden w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left hover:bg-white/50 sm:flex dark:hover:bg-white/10"><Keyboard size={15} /> Pintasan keyboard <span className="ml-auto"><Kbd>?</Kbd></span></button>
+                      <form action={signOut}><button role="menuitem" className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-red-600 hover:bg-white/50 dark:hover:bg-white/10"><LogOut size={15} /> Keluar</button></form>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             </div>
           </header>
@@ -76,8 +162,9 @@ export function Shell({ nav, perms, user, children, signOut, sheet }:
             <StackView>{children}</StackView>
           </main>
         </div>
-        <BottomNav nav={nav} perms={perms} onMenu={() => setMobile(true)} onSearch={() => window.dispatchEvent(new Event("cgi:search"))} />
+        <BottomNav nav={nav} perms={perms} hidden={hidden} onMenu={() => setMobile(true)} onSearch={() => window.dispatchEvent(new Event("cgi:search"))} />
         {sheet}
+      </BottomBarProvider>
       </CrumbProvider>
       </CommandProvider>
       </ContextMenuProvider>

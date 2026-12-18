@@ -110,3 +110,18 @@ export async function exportRows(resKey: string, filters: Record<string, string>
   const refs = await resolveRefs(res, rows);
   return { rows, refs };
 }
+
+/** Live count for the mobile filter sheet ("Terapkan (n data)"). Only the module's declared filters are applied. */
+export async function countRows(resKey: string, filters: Record<string, string>, q?: string) {
+  const res = RES[resKey];
+  const { supabase, perms } = await getMe();
+  if (!res || !perms[res.module]?.read) return { count: 0 };
+  let query = supabase.from(res.table).select("id", { count: "exact", head: true }).is("deleted_at", null);
+  if (q && res.search?.length) {
+    const term = q.replace(/[%,()]/g, " ").trim();
+    if (term) query = query.or(res.search.map((c) => `${c}.ilike.%${term}%`).join(","));
+  }
+  for (const [k, v] of Object.entries(filters)) if (v && res.filters?.includes(k)) query = query.eq(k, v);
+  const { count } = await query;
+  return { count: count ?? 0 };
+}

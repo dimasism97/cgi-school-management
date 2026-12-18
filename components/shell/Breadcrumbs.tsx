@@ -8,15 +8,20 @@ import { useCrumbLabels } from "./Crumbs";
 
 const SPECIAL: Record<string, string> = { new: "Baru", edit: "Edit", cetak: "Cetak", doc: "Dokumen", sheet: "Spreadsheet" };
 
-export function Breadcrumbs() {
+/** Breadcrumb trail for the current path; the last item is the page title. */
+export function useCrumbs() {
   const path = usePathname();
   const { labels } = useCrumbLabels();
   const segs = path.split("/").filter(Boolean);
-  const items = segs.map((s, i) => {
+  return segs.map((s, i) => {
     const href = "/" + segs.slice(0, i + 1).join("/");
     const label = labels[href] ?? (i === 0 ? (RES[s]?.title ?? STATIC_PAGES[s]?.label ?? s) : SPECIAL[s] ?? (s.length > 30 ? "…" : decodeURIComponent(s)));
     return { href, label };
   });
+}
+
+export function Breadcrumbs() {
+  const items = useCrumbs();
   return (
     <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-sm">
       <Link href="/dashboard" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--ink-2)] transition hover:bg-white/50 dark:hover:bg-white/10" aria-label="Dashboard"><Home size={16} /></Link>

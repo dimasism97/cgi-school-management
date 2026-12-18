@@ -4,6 +4,7 @@ import { AccountForms } from "@/components/settings/AccountForms";
 import { UserAdmin, type U } from "@/components/settings/UserAdmin";
 import { PermMatrix } from "@/components/settings/PermMatrix";
 import { DataTools } from "@/components/settings/DataTools";
+import { DisplayPrefs } from "@/components/settings/DisplayPrefs";
 import { ShieldAlert } from "lucide-react";
 
 export const metadata = { title: "Pengaturan" };
@@ -31,6 +32,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
         </div>
       )}
       <AccountForms fullName={profile.full_name} title={profile.title ?? ""} username={profile.username} />
+      <DisplayPrefs />
       {isBoss && <UserAdmin users={(users ?? []) as U[]} roles={roleList} me={profile.id} />}
       <PermMatrix roles={roleList} modules={MODULES} matrix={(matrix ?? []) as { role: string; module: string; can_read: boolean; can_write: boolean }[]}
         editable={isBoss} myRole={profile.role} />

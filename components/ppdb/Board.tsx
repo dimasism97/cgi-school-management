@@ -81,7 +81,7 @@ export function Board({ leads, canWrite }: { leads: Lead[]; canWrite: boolean })
                           ...(l.phone ? [{ label: "Chat WhatsApp orang tua", icon: MessageCircle, href: waLink(l.phone, `Halo ${l.parent_name ?? "Bapak/Ibu"}, kami dari CGI Homeschool. `), newTab: true }] : []),
                           ...(canWrite && l.stage === "aktif" && !l.student_id ? [{ label: "Jadikan siswa", icon: UserCheckIcon, confirm: "Klik lagi untuk membuat data siswa", onSelect: async () => { const r = await convertLead(l.id); if (r?.error) toast(r.error, "err"); } }] : []),
                         ], l.child_name ?? "Calon siswa")}
-                        className={clsx("glass group rounded-2xl p-3 text-sm", canWrite && "cursor-grab active:cursor-grabbing")}>
+                        className={clsx("pane group rounded-2xl p-3 text-sm", canWrite && "cursor-grab active:cursor-grabbing")}>
                         <div className="flex items-start justify-between gap-2">
                           <Link href={`/ppdb/${l.id}`} className="min-w-0 font-semibold leading-tight hover:underline">
                             {l.child_name ?? "(tanpa nama)"}{l.child_age ? <span className="font-normal text-[var(--ink-2)]"> · {l.child_age} th</span> : null}

@@ -87,7 +87,7 @@ export function OfficeShell({ doc, versions, canWrite }: { doc: Doc; versions: V
 
   return (
     <div>
-      <div className="glass sticky top-[76px] z-20 mb-3 flex flex-wrap items-center gap-2 rounded-[22px] p-2.5">
+      <div className="glass sticky top-[calc(var(--hdr)+8px)] z-20 mb-3 transition-[top] duration-300 flex flex-wrap items-center gap-2 rounded-[22px] p-2.5">
         <input value={title} readOnly={!editable} onChange={(e) => { setTitle(e.target.value); queue({ title: e.target.value }); }}
           className="min-w-0 flex-1 bg-transparent px-2 text-lg font-bold outline-none" style={{ fontFamily: "var(--font-display)" }} aria-label="Judul" />
         <input value={folder} readOnly={!editable} onChange={(e) => { setFolder(e.target.value); queue({ folder: e.target.value }); }} className="field !h-9 !w-32 !text-xs" aria-label="Folder" />
@@ -103,7 +103,7 @@ export function OfficeShell({ doc, versions, canWrite }: { doc: Doc; versions: V
       <AnimatePresence>
         {showVer && (
           <motion.aside initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 40 }} transition={{ type: "spring", stiffness: 380, damping: 34 }}
-            className="glass fixed right-4 top-28 z-40 w-80 max-w-[calc(100vw-2rem)] rounded-[24px] p-4">
+            className="glass fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-40 rounded-[24px] p-4 sm:inset-x-auto sm:right-4 sm:bottom-auto sm:top-28 sm:w-80">
             <div className="mb-2 flex items-center justify-between"><h3 className="font-bold">Riwayat versi</h3><button className="btn btn-icon btn-sm" onClick={() => setShowVer(false)} aria-label="Tutup"><X size={14} /></button></div>
             <p className="mb-2 text-xs text-[var(--ink-2)]">Versi otomatis disimpan setiap 10 menit saat ada perubahan.</p>
             <ul className="max-h-[60vh] space-y-1 overflow-y-auto text-sm">

@@ -190,3 +190,35 @@ select.field { appearance: none; background-image: url("data:image/svg+xml,%3Csv
   .ambient { display: none !important; }
   .print-sheet { box-shadow: none !important; margin: 0 !important; width: auto !important; }
 }
+
+/* ---------- shell: collapsing bars, comfort settings (Pengaturan → Tampilan) ---------- */
+:root { --hdr: 68px; }                 /* visible header height; 0px while collapsed (sticky toolbars use it) */
+html { -webkit-tap-highlight-color: transparent; }
+body { overscroll-behavior-y: contain; } /* our pull-to-refresh replaces the browser's */
+[data-app-shell] a, [data-href], [data-hold] { -webkit-touch-callout: none; } /* long-press opens our menu, not the iOS preview */
+
+@layer components {
+  /* opaque-ish card for use INSIDE a glass panel: no second backdrop-filter */
+  .pane {
+    position: relative;
+    background: linear-gradient(150deg, rgba(255,255,255,.78), rgba(255,255,255,.55));
+    border: 1px solid rgba(255,255,255,.8);
+    box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 8px 22px -14px rgba(21,59,89,.45);
+  }
+  .dark .pane { background: linear-gradient(150deg, rgba(255,255,255,.10), rgba(255,255,255,.05)); border-color: rgba(255,255,255,.14); box-shadow: 0 10px 24px -16px rgba(0,0,0,.7); }
+
+  /* fingers need ≥ 40px targets */
+  @media (pointer: coarse) {
+    .btn-sm { height: 2.5rem; }
+    .btn-sm.btn-icon { width: 2.5rem; }
+  }
+  :where(a, button, [role="button"], [tabindex], summary):focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; border-radius: 10px; }
+}
+
+/* glass switched off (setting, low battery or reduced motion): solid surfaces, no blur cost */
+.no-glass .glass, .no-glass .glass-thin, .no-glass .btn { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.no-glass .glass, .no-glass .glass-thin { background: rgba(250, 251, 250, .97); }
+.dark.no-glass .glass, .dark.no-glass .glass-thin { background: rgba(19, 34, 50, .98); }
+.no-glass .glass::before { display: none; }
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+.nav-compact .nav-label { display: none; }

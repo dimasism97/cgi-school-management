@@ -67,7 +67,7 @@ export function WeekGrid({ monday, sessions, clash }: { monday: string; sessions
           { label: "Batalkan sesi", icon: CircleSlash, danger: true, confirm: "Klik lagi untuk membatalkan", onSelect: () => mark(s.id, { status: "batal" }) },
         ], `${s.subject ?? "Sesi"} · ${s.student?.nickname || s.student?.full_name || ""}`)} initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.4, ease: [0.32, 0.72, 0, 1], delay: Math.min(i * 0.015, 0.4) }}
         style={absolute ? { top: (it.start / 60 - minH) * HOUR_PX, height: Math.max(26, ((it.end - it.start) / 60) * HOUR_PX - 3), left: `calc(${(it.lane / it.lanes) * 100}% + 2px)`, width: `calc(${100 / it.lanes}% - 4px)` } : undefined}
-        className={clsx(absolute && "absolute", "group overflow-hidden rounded-xl border border-white/40 backdrop-blur-md dark:border-white/10", tone, bad && "ring-2 ring-red-500")}>
+        className={clsx(absolute && "absolute", "group overflow-hidden rounded-xl border border-white/40 dark:border-white/10", tone, bad && "ring-2 ring-red-500")}>
         <Link href={`/jadwal/${s.id}`} className="block h-full px-2 py-1 text-[11px] leading-tight transition group-hover:bg-white/30 dark:group-hover:bg-white/5" title={bad?.join("; ")}>
           <div className="flex items-center gap-1 font-semibold">
             {bad && <AlertTriangle size={11} className="shrink-0 text-red-600" />}
