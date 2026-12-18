@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   icons: { icon: "/icon.png" },
   robots: { index: false, follow: false },
 };
-export const viewport: Viewport = { themeColor: "#153b59", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#153b59", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 const themeScript = `try{var t=localStorage.getItem('cgi-theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark');if(/Chrome\\//.test(navigator.userAgent)&&!/Edg\\/|OPR\\//.test('x'))document.documentElement.classList.add('refract')}catch(e){}`;
 

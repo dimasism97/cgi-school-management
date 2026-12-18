@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import clsx from "clsx";
 import {
   ArrowLeft, ArrowRight, RotateCw, Plus, Upload, Link2, Printer, MoonStar, PanelLeft, ExternalLink, Copy, Pencil, Trash2,
-  MessageCircle, Phone, FileDown, ChevronRight, type LucideIcon,
+  MessageCircle, Phone, FileDown, ChevronRight, Search, type LucideIcon,
 } from "lucide-react";
 import { RES } from "@/lib/resources";
 import { deleteRecord } from "@/app/(console)/actions";
@@ -43,8 +43,9 @@ export function ContextMenuProvider({ children, onToggleSidebar, onToggleTheme }
       { label: "Maju", icon: ArrowRight, onSelect: () => router.forward() },
       { label: "Muat ulang data", icon: RotateCw, onSelect: () => router.refresh() },
     ];
-    if (r) items.push({ sep: true }, { label: `Tambah ${r.singular.toLowerCase()}`, icon: Plus, href: `/${r.key}/new` }, { label: `Impor ${r.title.toLowerCase()}`, icon: Upload, href: `/${r.key}/impor` });
+    if (r) items.push({ sep: true }, { label: `Tambah ${r.singular.toLowerCase()}`, icon: Plus, href: `/${r.key}/new`, hint: "N" }, { label: `Impor ${r.title.toLowerCase()}`, icon: Upload, href: `/${r.key}/impor`, hint: "I" });
     items.push({ sep: true },
+      { label: "Cari & perintah", icon: Search, onSelect: () => { window.dispatchEvent(new Event("cgi:search")); }, hint: "Ctrl K" },
       { label: "Salin tautan halaman", icon: Link2, onSelect: () => copy(location.href, "Tautan disalin") },
       { label: "Cetak halaman", icon: Printer, onSelect: () => window.print(), hint: "Ctrl P" },
       { label: "Ganti tema terang/gelap", icon: MoonStar, onSelect: onToggleTheme },
