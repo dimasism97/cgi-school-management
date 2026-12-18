@@ -58,7 +58,7 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
         {perms.jadwal.write && <GlassLink href="/jadwal/new?_return=/kalender" variant="primary"><Plus size={16} /> Sesi</GlassLink>}
       </PageHeader>
       <CalFilters teachers={teachers ?? []} students={students ?? []} locations={locations ?? []} />
-      <WeekGrid monday={ymd(mon)} sessions={(sessions ?? []) as unknown as Sess[]} clash={clash} />
+      <WeekGrid monday={ymd(mon)} sessions={(sessions ?? []) as unknown as Sess[]} clash={clash} canWrite={!!perms.jadwal.write} />
     </div>
   );
 }

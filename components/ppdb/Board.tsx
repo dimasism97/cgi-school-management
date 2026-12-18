@@ -12,7 +12,9 @@ import { ConfirmMorph } from "@/components/glass/ConfirmMorph";
 import { StifinBadge } from "@/components/stifin/StifinBadge";
 import { useContextMenu } from "@/components/shell/ContextMenu";
 import { waLink } from "@/components/contact/Contact";
-import { ArrowRightLeft, MessageCircle, UserCheck as UserCheckIcon } from "lucide-react";
+import { ArrowRightLeft, MessageCircle, UserCheck as UserCheckIcon, Check, BellRing } from "lucide-react";
+import { BottomSheet } from "@/components/shell/BottomSheet";
+import { haptic, useMediaNow } from "@/lib/prefs";
 
 export type Lead = {
   id: string; child_name: string | null; parent_name: string | null; phone: string | null; child_age: number | null;
@@ -35,6 +37,12 @@ export function Board({ leads, canWrite }: { leads: Lead[]; canWrite: boolean })
   const toast = useToast();
   const ctx = useContextMenu();
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
+  const phone = useMediaNow("(max-width: 767px)");
+  const [tab, setTab] = useState(STAGES[0].value);
+  const [mover, setMover] = useState<Lead | null>(null);
+  const isDue = (l: Lead) => !!l.next_followup && l.next_followup <= today && !["aktif", "batal"].includes(l.stage);
+  const stIdx = STAGES.findIndex((s) => s.value === tab);
+  const goTab = (i: number) => { const st = STAGES[i]; if (st) { setTab(st.value); haptic(6); } };
 
   const move = (id: string, stage: string) => {
     const prev = items;
@@ -50,8 +58,27 @@ export function Board({ leads, canWrite }: { leads: Lead[]; canWrite: boolean })
 
   return (
     <LayoutGroup>
-      <div className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-4">
-        {STAGES.map((st, ci) => {
+      {phone && (
+        <div className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Tahap PPDB">
+          {STAGES.map((st) => {
+            const n = items.filter((x) => x.stage === st.value).length;
+            const d = items.filter((x) => x.stage === st.value && isDue(x)).length;
+            return (
+              <button key={st.value} role="tab" aria-selected={tab === st.value} onClick={() => { setTab(st.value); haptic(6); }}
+                className={clsx("relative flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold", tab === st.value ? "text-white" : "pane")}>
+                {tab === st.value && <motion.span layoutId="ppdb-tab" className="absolute inset-0 rounded-full bg-[var(--color-navy)]" transition={spring} />}
+                <span className="relative">{st.label}</span>
+                <span className={clsx("relative rounded-full px-1.5 text-[11px] tabular-nums", tab === st.value ? "bg-white/20" : "bg-[var(--line)]")}>{n}</span>
+                {d > 0 && <span className="absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white" title={`${d} follow-up jatuh tempo`}>{d}</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <motion.div className={clsx(phone ? "pb-4 touch-pan-y" : "-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-4")}
+        drag={phone ? "x" : false} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.2} dragDirectionLock
+        onDragEnd={(_, i) => { if (!phone) return; if (i.offset.x < -70) goTab(stIdx + 1); else if (i.offset.x > 70) goTab(stIdx - 1); }}>
+        {STAGES.filter((st) => !phone || st.value === tab).map((st, ci) => {
           const col = items.filter((x) => x.stage === st.value);
           return (
             <motion.section key={st.value}
@@ -59,20 +86,22 @@ export function Board({ leads, canWrite }: { leads: Lead[]; canWrite: boolean })
               onDragOver={(e) => { if (!canWrite) return; e.preventDefault(); setOver(st.value); }}
               onDragLeave={() => setOver((o) => (o === st.value ? null : o))}
               onDrop={(e) => { e.preventDefault(); const id = e.dataTransfer.getData("text/plain"); setOver(null); setDrag(null); if (id) move(id, st.value); }}
-              className={clsx("glass-thin relative flex w-[272px] shrink-0 snap-start flex-col rounded-[22px] bg-gradient-to-b to-transparent p-2.5 transition-shadow", TINT[st.value],
+              className={clsx("glass-thin relative flex shrink-0 snap-start flex-col", phone ? "w-full" : "w-[272px]", " rounded-[22px] bg-gradient-to-b to-transparent p-2.5 transition-shadow", TINT[st.value],
                 over === st.value && "ring-2 ring-[var(--color-gold)]/70")}>
               <header className="flex items-center justify-between px-2 pb-2 pt-1">
-                <h2 className="text-sm font-bold">{st.label}</h2>
+                <h2 className="flex items-center gap-1.5 text-sm font-bold">{st.label}
+                  {col.some(isDue) && <span className="chip chip-red !px-1.5 text-[10px]" title="Follow-up jatuh tempo"><BellRing size={10} /> {col.filter(isDue).length}</span>}
+                </h2>
                 <motion.span key={col.length} initial={{ scale: 1.4 }} animate={{ scale: 1 }} className="chip chip-gray tabular-nums">{col.length}</motion.span>
               </header>
               <div className="flex min-h-24 flex-col gap-2">
                 <AnimatePresence initial={false}>
                   {col.map((l) => {
-                    const due = l.next_followup && l.next_followup <= today && !["aktif", "batal"].includes(l.stage);
+                    const due = isDue(l);
                     return (
                       <motion.article key={l.id} layout layoutId={l.id} transition={spring}
                         initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: drag === l.id ? 0.45 : 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
-                        draggable={canWrite}
+                        draggable={canWrite && !phone}
                         onDragStartCapture={(e: React.DragEvent) => { e.dataTransfer.setData("text/plain", l.id); e.dataTransfer.effectAllowed = "move"; setDrag(l.id); }}
                         onDragEndCapture={() => { setDrag(null); setOver(null); }}
                         data-href={`/ppdb/${l.id}`} data-ctx-title={l.child_name ?? "Calon siswa"}
@@ -81,7 +110,8 @@ export function Board({ leads, canWrite }: { leads: Lead[]; canWrite: boolean })
                           ...(l.phone ? [{ label: "Chat WhatsApp orang tua", icon: MessageCircle, href: waLink(l.phone, `Halo ${l.parent_name ?? "Bapak/Ibu"}, kami dari CGI Homeschool. `), newTab: true }] : []),
                           ...(canWrite && l.stage === "aktif" && !l.student_id ? [{ label: "Jadikan siswa", icon: UserCheckIcon, confirm: "Klik lagi untuk membuat data siswa", onSelect: async () => { const r = await convertLead(l.id); if (r?.error) toast(r.error, "err"); } }] : []),
                         ], l.child_name ?? "Calon siswa")}
-                        className={clsx("pane group rounded-2xl p-3 text-sm", canWrite && "cursor-grab active:cursor-grabbing")}>
+                        className={clsx("pane group relative rounded-2xl p-3 text-sm", canWrite && !phone && "cursor-grab active:cursor-grabbing", due && "ring-1 ring-red-400/60")}>
+                        {due && <span className="absolute top-2 right-2 h-2 w-2 animate-pulse rounded-full bg-red-500" aria-label="Follow-up jatuh tempo" />}
                         <div className="flex items-start justify-between gap-2">
                           <Link href={`/ppdb/${l.id}`} className="min-w-0 font-semibold leading-tight hover:underline">
                             {l.child_name ?? "(tanpa nama)"}{l.child_age ? <span className="font-normal text-[var(--ink-2)]"> · {l.child_age} th</span> : null}
@@ -110,10 +140,7 @@ export function Board({ leads, canWrite }: { leads: Lead[]; canWrite: boolean })
                             </a>
                           )}
                           {canWrite && (
-                            <select aria-label="Pindah tahap" value={l.stage} onChange={(e) => move(l.id, e.target.value)}
-                              className="field !h-8 !min-h-0 flex-1 !rounded-xl !py-0 !text-xs md:hidden">
-                              {STAGES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-                            </select>
+                            <button type="button" onClick={() => { setMover(l); haptic(8); }} className="btn btn-sm flex-1 md:hidden"><ArrowRightLeft size={13} /> Pindah tahap</button>
                           )}
                           {canWrite && l.stage === "aktif" && !l.student_id && (
                             <ConfirmMorph variant="gold" size="sm" confirmText="Jadikan siswa?" onConfirm={async () => { const r = await convertLead(l.id); if (r?.error) toast(r.error, "err"); }}>
@@ -131,7 +158,19 @@ export function Board({ leads, canWrite }: { leads: Lead[]; canWrite: boolean })
             </motion.section>
           );
         })}
-      </div>
+      </motion.div>
+      <BottomSheet open={!!mover} onClose={() => setMover(null)} title={mover ? `Pindahkan ${mover.child_name ?? "calon siswa"}` : ""}>
+        <div className="flex flex-col gap-1.5 pb-2">
+          {STAGES.map((st) => (
+            <button key={st.value} type="button" disabled={mover?.stage === st.value}
+              onClick={() => { if (mover) { move(mover.id, st.value); haptic(10); setTab(st.value); } setMover(null); }}
+              className={clsx("pane flex min-h-12 items-center justify-between rounded-2xl px-4 text-left text-sm font-semibold bg-gradient-to-r to-transparent", TINT[st.value], mover?.stage === st.value && "opacity-60")}>
+              {st.label}
+              {mover?.stage === st.value ? <span className="flex items-center gap-1 text-xs font-normal"><Check size={14} /> Tahap saat ini</span> : <ChevronRight size={16} className="opacity-50" />}
+            </button>
+          ))}
+        </div>
+      </BottomSheet>
     </LayoutGroup>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { Fragment, useEffect, useRef, useState, useTransition } from "react";
 import { animate, motion, useMotionValue, useTransform } from "motion/react";
 import { Search, ChevronLeft, ChevronRight, Download, Inbox, SlidersHorizontal, ChevronRight as Chev, Pencil, Trash2 } from "lucide-react";
 import clsx from "clsx";
@@ -8,7 +8,7 @@ import { RES, optionLabel } from "@/lib/resources";
 import { exportRows, countRows } from "@/app/(console)/import-actions";
 import { writeXlsx } from "@/lib/office/sheetio";
 import { download } from "@/lib/office/xlsx";
-import { display } from "@/lib/format";
+import { display, rupiah } from "@/lib/format";
 import { Chip } from "@/components/glass/Chip";
 import { useToast } from "@/components/glass/Toast";
 import { StifinBadge } from "@/components/stifin/StifinBadge";
@@ -92,6 +92,22 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
   const phoneCol = cols.find((c) => c.type === "tel");
   const metaCols = cols.filter((c) => c !== titleCol && c !== chipCol && c !== moneyCol && c !== phoneCol && c.name !== "stifin_type").slice(0, 3);
   const titleOf = (r: Row) => display(titleCol, r[titleCol.name], refs[titleCol.name]);
+  // month group headers for ledgers (rows come sorted by date desc)
+  const monthField = ({ kas: "entry_date", pembayaran: "paid_on" } as Record<string, string>)[res.key];
+  const monthKey = (r: Row) => (monthField && r[monthField] ? String(r[monthField]).slice(0, 7) : "");
+  const monthHead = (i: number): { label: string; sum: React.ReactNode } | null => {
+    if (!monthField) return null;
+    const k = monthKey(rows[i]);
+    if (!k || (i > 0 && monthKey(rows[i - 1]) === k)) return null;
+    const inMonth = rows.filter((x) => monthKey(x) === k);
+    const label = new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${k}-01T00:00:00Z`));
+    if (res.key === "kas") {
+      const masuk = inMonth.filter((x) => x.direction === "masuk").reduce((a, x) => a + Number(x.amount ?? 0), 0);
+      const keluar = inMonth.filter((x) => x.direction === "keluar").reduce((a, x) => a + Number(x.amount ?? 0), 0);
+      return { label, sum: <span className="flex flex-wrap justify-end gap-x-2 text-[11px] whitespace-nowrap font-semibold normal-case sm:text-xs tracking-normal tabular-nums"><span className="text-emerald-700 dark:text-emerald-300">+{rupiah(masuk)}</span><span className="text-red-600 dark:text-red-400">−{rupiah(keluar)}</span><span>= {masuk < keluar ? "−" : ""}{rupiah(Math.abs(masuk - keluar))}</span></span> };
+    }
+    return { label, sum: <span className="font-semibold normal-case tracking-normal tabular-nums">{rupiah(inMonth.reduce((a, x) => a + Number(x.amount ?? 0), 0))}</span> };
+  };
   const metaOf = (r: Row) => metaCols.map((c) => display(c, r[c.name], refs[c.name])).filter(Boolean).join(" · ");
   const [swiped, setSwiped] = useState<string | null>(null);
   const undoDelete = useUndoDelete();
@@ -195,7 +211,10 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
             {rows.map((r, i) => {
               const chipVal = chipCol ? r[chipCol.name] : null;
               const money = moneyCol ? r[moneyCol.name] : null;
+              const mh = monthHead(i);
               return (
+                <Fragment key={String(r.id)}>
+                {mh && <li className="sticky top-[calc(var(--hdr)+0px)] z-[1] flex items-center justify-between gap-3 whitespace-nowrap bg-[var(--th-bg)] px-4 py-2 text-xs font-bold tracking-wide text-[var(--ink-2)] uppercase">{mh.label}{mh.sum}</li>}
                 <SwipeCard key={String(r.id)} enabled={!!canWrite && !compact} open={swiped === String(r.id)} onOpen={(o) => setSwiped(o ? String(r.id) : null)}
                   onEdit={() => { setSwiped(null); router.push(`/${res.key}/${r.id}/edit`); }}
                   onDelete={() => { setSwiped(null); undoDelete(res.key, String(r.id), () => router.refresh()); }}
@@ -205,6 +224,7 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
                   <div className="min-w-0 flex-1">
                     <p data-morph-title className="truncate text-[15px] font-semibold">{titleOf(r) || "—"}</p>
                     <p className="truncate text-xs text-[var(--ink-2)]">{metaOf(r) || "\u00a0"}</p>
+                    {res.key === "tagihan" && Number(r.total) > 0 && <PayBar paid={Number(r.paid ?? 0)} total={Number(r.total)} className="mt-1.5 max-w-48" />}
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     {chipCol && chipVal !== null && chipVal !== undefined && chipVal !== "" && (
@@ -214,14 +234,17 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
                   </div>
                   {phoneCol && r[phoneCol.name] ? <span onClick={(e) => e.stopPropagation()} data-ctx-phone={String(r[phoneCol.name])}><WaButton phone={String(r[phoneCol.name])} /></span> : <Chev size={16} className="shrink-0 text-[var(--ink-2)]/60" />}
                 </SwipeCard>
+                </Fragment>
               );
             })}
           </ul>
           <table className="tbl hidden md:table">
             <thead><tr>{cols.map((c) => <th key={c.name}>{c.label}</th>)}</tr></thead>
             <tbody>
-              {rows.map((r, i) => (
-                <motion.tr key={String(r.id)} initial={firstPaint.current ? { opacity: 0, y: 6 } : false} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 14) * 0.018, duration: 0.35, ease: [0.32, 0.72, 0, 1] }}
+              {rows.map((r, i) => { const mh = monthHead(i); return (
+                <Fragment key={String(r.id)}>
+                {mh && <tr className="pointer-events-none"><td colSpan={cols.length} className="!bg-[var(--color-navy)]/[.04] !py-2 text-xs font-bold tracking-wide text-[var(--ink-2)] uppercase"><span className="flex items-baseline justify-between gap-3">{mh.label}{mh.sum}</span></td></tr>}
+                <motion.tr initial={firstPaint.current ? { opacity: 0, y: 6 } : false} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 14) * 0.018, duration: 0.35, ease: [0.32, 0.72, 0, 1] }}
                   data-href={`/${res.key}/${r.id}`} data-ctx-title={titleOf(r) || res.singular}
                   onClick={(e) => go(r, e.currentTarget)} tabIndex={0} onKeyDown={(e) => e.key === "Enter" && go(r, e.currentTarget)}>
                   {cols.map((c, ci) => {
@@ -231,11 +254,13 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
                     if (CHIP_FIELDS.has(c.name) && val !== null && val !== undefined && val !== "") content = <Chip value={c.type === "bool" ? (val ? "aktif" : "batal") : c.name === "direction" && val === "keluar" ? "keluar_" : String(val)} label={txt} />;
                     if (c.name === "stifin_type" && val) content = <StifinBadge type={String(val)} drive={r.stifin_drive as string | null} who={String(r.full_name ?? r.child_name ?? "")} />;
                     if (c.type === "tel" && val) content = <span data-ctx-phone={String(val)} className="inline-flex items-center gap-1.5">{txt}<WaButton phone={String(val)} /></span>;
+                    if (res.key === "tagihan" && c.name === "paid" && Number(r.total) > 0) content = <span className="inline-flex flex-col items-end gap-1">{txt}<PayBar paid={Number(val ?? 0)} total={Number(r.total)} className="w-20" /></span>;
                     if (c.name === "score" && val !== null) content = <span className={clsx("font-semibold", Number(val) >= 70 ? "text-emerald-700 dark:text-emerald-300" : "text-red-600")}>{txt}</span>;
                     return <td key={c.name} className={clsx(ci === 1 && "font-medium", c.type === "money" || ["total", "paid", "gross", "net", "amount"].includes(c.name) ? "text-right tabular-nums" : "", "max-w-[280px] truncate")}>{content}</td>;
                   })}
                 </motion.tr>
-              ))}
+                </Fragment>
+              ); })}
             </tbody>
           </table>
           </>
@@ -285,5 +310,16 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
         </BottomSheet>
       )}
     </div>
+  );
+}
+
+/** paid/total progress for invoices */
+export function PayBar({ paid, total, className }: { paid: number; total: number; className?: string }) {
+  const pct = Math.max(0, Math.min(100, Math.round((paid / total) * 100)));
+  return (
+    <span role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Terbayar ${pct}%`}
+      className={clsx("block h-1.5 overflow-hidden rounded-full bg-[var(--line)]", className)}>
+      <span className={clsx("block h-full rounded-full", pct >= 100 ? "bg-emerald-500" : pct > 0 ? "bg-[var(--color-gold)]" : "bg-transparent")} style={{ width: `${pct}%` }} />
+    </span>
   );
 }

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getMe } from "@/lib/data";
 import { jam, tgl } from "@/lib/format";
 import { PageHeader } from "@/components/data/PageHeader";
-import { Kpi, Bars, Split } from "@/components/dash/Widgets";
+import { Kpi, Bars, Split, NextUp } from "@/components/dash/Widgets";
 import { Chip } from "@/components/glass/Chip";
 
 export const metadata = { title: "Dashboard" };
@@ -34,18 +34,38 @@ export default async function Dashboard() {
   const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", hour: "2-digit", hour12: false }).format(now));
   const greet = hour < 11 ? "Selamat pagi" : hour < 15 ? "Selamat siang" : hour < 18 ? "Selamat sore" : "Selamat malam";
   const first = profile.full_name.split(" ")[0].replace(",", "");
+  // KPI order follows the role: finance people see money first, academics see sessions first
+  type K = { key: string; props: Parameters<typeof Kpi>[0] };
+  const kpis: K[] = [];
+  if (s.students_active !== undefined) kpis.push({ key: "siswa", props: { label: "Siswa aktif", value: s.students_active, icon: "GraduationCap", href: "/siswa?f_status=aktif" } });
+  if (s.leads_open !== undefined) kpis.push({ key: "ppdb", props: { label: "Calon siswa", value: s.leads_open, icon: "UserPlus", href: "/papan-ppdb", hint: `${s.followups_due ?? 0} perlu follow-up`, tone: "gold" } });
+  if (s.sessions_week !== undefined) kpis.push({ key: "sesi", props: { label: "Sesi minggu ini", value: s.sessions_week, icon: "CalendarClock", href: "/kalender", hint: s.conflicts_week ? `${s.conflicts_week} bentrok jadwal!` : "Tidak ada bentrok", tone: s.conflicts_week ? "red" : "navy" } });
+  if (s.attendance_rate_30d !== undefined) kpis.push({ key: "hadir", props: { label: "Kehadiran 30 hari", value: Number(s.attendance_rate_30d ?? 0), icon: "CheckCheck", href: "/jadwal?f_attendance=alpa", hint: "% sesi hadir · lihat yang alpa", tone: "green" } });
+  if (s.receivable !== undefined) kpis.push({ key: "piutang", props: { label: "Piutang", value: Number(s.receivable), money: true, icon: "ReceiptText", href: "/tagihan?f_status=belum", hint: `Jatuh tempo: Rp${Number(s.overdue ?? 0).toLocaleString("id-ID")}`, tone: Number(s.overdue) > 0 ? "red" : "navy" } });
+  if (s.cash_balance !== undefined) kpis.push({ key: "kas", props: { label: "Saldo kas & bank", value: Number(s.cash_balance), money: true, icon: "Landmark", href: "/kas", tone: "gold" } });
+  if (s.complaints_open !== undefined && s.receivable === undefined) kpis.push({ key: "keluhan", props: { label: "Keluhan terbuka", value: s.complaints_open, icon: "MessageSquareWarning", href: "/keluhan", tone: s.complaints_open ? "red" : "green" } });
+  const ROLE_ORDER: Record<string, string[]> = {
+    admin_keuangan: ["piutang", "kas", "siswa", "ppdb", "sesi", "hadir"],
+    manager: ["piutang", "kas", "siswa", "ppdb", "sesi", "hadir"],
+    akademik: ["sesi", "hadir", "siswa", "keluhan", "ppdb"],
+    admin_akademik: ["sesi", "hadir", "siswa", "ppdb", "keluhan"],
+    operasional: ["ppdb", "sesi", "siswa", "keluhan", "hadir"],
+  };
+  const ro = ROLE_ORDER[profile.role] ?? [];
+  const order = (k: string) => (ro.includes(k) ? ro.indexOf(k) : 50);
   const modeLabel = { online: "Full Online", hybrid: "Hybrid", onsite: "Full Onsite", "-": "Belum diisi" };
   return (
     <div>
       <PageHeader title={`${greet}, ${first}`} subtitle={`${tgl(todayIso)} · CGI School Management System`} icon="LayoutDashboard" />
+      {/* Hari ini: what needs attention right now */}
+      <div className="scroll-thin -mx-3 mb-4 flex snap-x gap-2 overflow-x-auto px-3 pb-1">
+        {perms.jadwal?.read && <div className="glass flex min-w-[85%] shrink-0 snap-start items-center rounded-full px-4 py-2.5 sm:min-w-0 sm:flex-1"><NextUp sessions={(today ?? []) as never} /></div>}
+        {!!s.followups_due && <Link href="/papan-ppdb" className="glass shrink-0 snap-start rounded-full px-4 py-2.5 text-sm"><b>{s.followups_due}</b> follow-up PPDB jatuh tempo</Link>}
+        {Number(s.overdue) > 0 && <Link href="/tagihan?f_status=belum" className="glass shrink-0 snap-start rounded-full px-4 py-2.5 text-sm text-red-600"><b>Rp{Number(s.overdue).toLocaleString("id-ID")}</b> tagihan lewat jatuh tempo</Link>}
+        {!!s.conflicts_week && <Link href="/kalender" className="glass shrink-0 snap-start rounded-full px-4 py-2.5 text-sm text-red-600"><b>{s.conflicts_week}</b> jadwal bentrok minggu ini</Link>}
+      </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        {s.students_active !== undefined && <Kpi i={0} label="Siswa aktif" value={s.students_active} icon="GraduationCap" href="/siswa" />}
-        {s.leads_open !== undefined && <Kpi i={1} label="Calon siswa" value={s.leads_open} icon="UserPlus" href="/papan-ppdb" hint={`${s.followups_due ?? 0} perlu follow-up`} tone="gold" />}
-        {s.sessions_week !== undefined && <Kpi i={2} label="Sesi minggu ini" value={s.sessions_week} icon="CalendarClock" href="/kalender" hint={s.conflicts_week ? `${s.conflicts_week} bentrok jadwal!` : "Tidak ada bentrok"} tone={s.conflicts_week ? "red" : "navy"} />}
-        {s.attendance_rate_30d !== undefined && <Kpi i={3} label="Kehadiran 30 hari" value={Number(s.attendance_rate_30d ?? 0)} icon="CheckCheck" hint="% sesi hadir" tone="green" />}
-        {s.receivable !== undefined && <Kpi i={4} label="Piutang" value={Number(s.receivable)} money icon="ReceiptText" href="/tagihan?f_status=belum" hint={`Jatuh tempo: Rp${Number(s.overdue ?? 0).toLocaleString("id-ID")}`} tone={Number(s.overdue) > 0 ? "red" : "navy"} />}
-        {s.cash_balance !== undefined && <Kpi i={5} label="Saldo kas & bank" value={Number(s.cash_balance)} money icon="Landmark" href="/kas" tone="gold" />}
-        {s.complaints_open !== undefined && s.receivable === undefined && <Kpi i={5} label="Keluhan terbuka" value={s.complaints_open} icon="MessageSquareWarning" href="/keluhan" tone={s.complaints_open ? "red" : "green"} />}
+        {kpis.sort((a, b) => order(a.key) - order(b.key)).map((k, i) => <Kpi key={k.key} i={i} {...k.props} />)}
       </div>
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <section className="glass rounded-[24px] p-5 lg:col-span-2">

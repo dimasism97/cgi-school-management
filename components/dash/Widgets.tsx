@@ -1,6 +1,6 @@
 "use client";
 import { animate, motion, useInView, useMotionValue, useTransform } from "motion/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/glass/Icon";
 
@@ -73,4 +73,31 @@ export function Split({ data, labels }: { data: Record<string, number>; labels?:
       </ul>
     </div>
   );
+}
+
+type Sess = { id: string; subject: string | null; starts_at: string; ends_at: string; student: { full_name: string } | null };
+const mins = (ms: number) => Math.round(ms / 6e4);
+const human = (m: number) => (m < 60 ? `${m} menit` : `${Math.floor(m / 60)} jam${m % 60 ? ` ${m % 60} menit` : ""}`);
+
+/** "Berlangsung: …" / "Berikutnya 14:00 · 35 menit lagi", refreshed every 30 s. */
+export function NextUp({ sessions }: { sessions: Sess[] }) {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => { setNow(Date.now()); const t = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(t); }, []);
+  if (now === null) return <span className="text-sm text-[var(--ink-2)]">Memuat jadwal…</span>;
+  const live = sessions.find((s) => +new Date(s.starts_at) <= now && +new Date(s.ends_at) > now);
+  const next = sessions.find((s) => +new Date(s.starts_at) > now);
+  const hhmm = (iso: string) => new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+  if (live) return (
+    <Link href={`/jadwal/${live.id}`} className="flex items-center gap-2 text-sm">
+      <span className="relative flex h-2.5 w-2.5"><span className="absolute inset-0 animate-ping rounded-full bg-emerald-500/60" /><span className="relative h-2.5 w-2.5 rounded-full bg-emerald-500" /></span>
+      <span className="truncate"><b>Berlangsung</b> · {live.subject ?? "Sesi"} · {live.student?.full_name ?? ""} <span className="text-[var(--ink-2)]">sampai {hhmm(live.ends_at)}</span></span>
+    </Link>
+  );
+  if (next) return (
+    <Link href={`/jadwal/${next.id}`} className="flex items-center gap-2 text-sm">
+      <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--color-gold)]" />
+      <span className="truncate"><b>Berikutnya {hhmm(next.starts_at)}</b> · {next.subject ?? "Sesi"} · {next.student?.full_name ?? ""} <span className="text-[var(--ink-2)]">{human(mins(+new Date(next.starts_at) - now))} lagi</span></span>
+    </Link>
+  );
+  return <span className="text-sm text-[var(--ink-2)]">{sessions.length ? "Semua sesi hari ini sudah selesai ✓" : "Tidak ada sesi hari ini"}</span>;
 }

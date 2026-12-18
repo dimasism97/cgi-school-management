@@ -5,7 +5,7 @@ import { getRes, RES } from "@/lib/resources";
 import { getMe, getRow, labelOf, listRows, resolveRefs } from "@/lib/data";
 import { display, rupiah } from "@/lib/format";
 import { PageHeader } from "@/components/data/PageHeader";
-import { ListView } from "@/components/data/ListView";
+import { ListView, PayBar } from "@/components/data/ListView";
 import { RecordActions, AttendanceBar } from "@/components/data/RecordActions";
 import { NoAccess } from "@/components/data/NoAccess";
 import { Crumb } from "@/components/shell/Crumbs";
@@ -13,6 +13,7 @@ import { Chip } from "@/components/glass/Chip";
 import { StifinBadge } from "@/components/stifin/StifinBadge";
 import { ContactCard, WaButton } from "@/components/contact/Contact";
 import { pairingTip } from "@/lib/stifin";
+import { DetailBar, DetailTabs } from "@/components/data/DetailBar";
 
 export async function generateMetadata({ params }: { params: Promise<{ res: string; id: string }> }) {
   const { res: key, id } = await params;
@@ -40,25 +41,41 @@ export default async function DetailPage({ params }: { params: Promise<{ res: st
     return { c, cr, rows, count, crefs, canWrite: !!perms[cr.module]?.write };
   }));
   const statusVal = (row.status ?? row.stage) as string | undefined;
+  const canWrite = !!perms[res.module]?.write;
+  const slug = (t: string) => "sec-" + t.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const tabs = [...sections.map((s) => ({ id: slug(s), label: s })), ...children.map(({ c, count }) => ({ id: slug("c-" + c.res), label: c.title, count }))];
+  const phone = (row.guardian_phone ?? row.phone ?? null) as string | null;
+  const printHref = key === "tagihan" ? `/cetak/invoice/${id}` : key === "pembayaran" ? `/cetak/kuitansi/${id}` : key === "laporan" ? `/cetak/laporan/${id}` : undefined;
   return (
     <div className="mx-auto max-w-6xl">
       <Crumb path={`/${key}/${id}`} label={label} />
       <PageHeader morphId={id} title={label} subtitle={`${res.singular}${res.subtitle ? " · " + res.subtitle(row) : ""}`} icon={res.icon}>
-        <RecordActions resKey={key} id={id} flags={{ canWrite: !!perms[res.module]?.write, isPimpinan: profile.role === "pimpinan", row }} />
+        <RecordActions resKey={key} id={id} flags={{ canWrite, isPimpinan: profile.role === "pimpinan", row }} />
       </PageHeader>
+      <DetailBar resKey={key} id={id} row={row} canWrite={canWrite} phone={phone} printHref={printHref} />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {statusVal && <Chip value={statusVal} />}
         {row.is_demo === true && <span className="chip chip-violet">DATA CONTOH</span>}
         {key === "tagihan" && <span className="chip chip-blue">Sisa {rupiah(Number(row.total) - Number(row.paid))}</span>}
       </div>
+      {key === "tagihan" && Number(row.total) > 0 && (
+        <div className="pane mb-4 rounded-2xl p-4">
+          <div className="mb-2 flex items-baseline justify-between gap-3 text-sm">
+            <span><b className="tabular-nums">{rupiah(Number(row.paid ?? 0))}</b> <span className="text-[var(--ink-2)]">dari {rupiah(Number(row.total))}</span></span>
+            <span className="font-semibold tabular-nums">{Math.min(100, Math.round((Number(row.paid ?? 0) / Number(row.total)) * 100))}%</span>
+          </div>
+          <PayBar paid={Number(row.paid ?? 0)} total={Number(row.total)} className="!h-2.5" />
+        </div>
+      )}
       <Extras resKey={key} row={row} />
       {key === "jadwal" && <div className="mb-4"><AttendanceBar id={id} value={(row.attendance as string) ?? null} canWrite={!!perms.jadwal?.write} /></div>}
+      <DetailTabs tabs={tabs} />
       <div className="grid gap-4 lg:grid-cols-2">
         {sections.map((sec) => {
           const fs = res.fields.filter((f) => (f.section ?? "Data") === sec);
           const long = fs.filter((f) => f.type === "textarea");
           return (
-            <section key={sec} className={`glass rounded-[24px] p-5 ${long.length >= 3 ? "lg:col-span-2" : ""}`}>
+            <section key={sec} id={slug(sec)} className={`glass scroll-mt-36 rounded-[24px] p-5 ${long.length >= 3 ? "lg:col-span-2" : ""}`}>
               <h2 className="mb-3 text-sm font-bold tracking-wide text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>{sec}</h2>
               <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
                 {fs.map((f) => {
@@ -85,7 +102,7 @@ export default async function DetailPage({ params }: { params: Promise<{ res: st
         })}
       </div>
       {children.map(({ c, cr, rows, count, crefs, canWrite }) => (
-        <section key={c.res} className="mt-6">
+        <section key={c.res} id={slug("c-" + c.res)} className="mt-6 scroll-mt-36">
           <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
             <h2 className="text-base font-bold text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>{c.title} <span className="ml-1 text-sm font-medium text-[var(--ink-2)]">{count}</span></h2>
             {canWrite && <Link href={`/${c.res}/new?${c.fk}=${id}&_return=/${key}/${id}`} className="btn btn-sm"><Plus size={14} /> Tambah</Link>}

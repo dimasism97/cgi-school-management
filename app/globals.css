@@ -222,3 +222,6 @@ body { overscroll-behavior-y: contain; } /* our pull-to-refresh replaces the bro
 .no-glass .glass::before { display: none; }
 .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 .nav-compact .nav-label { display: none; }
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

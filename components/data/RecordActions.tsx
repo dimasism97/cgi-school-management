@@ -94,6 +94,8 @@ export function RecordActions({ resKey, id, flags }: { resKey: string; id: strin
           <BadgeCheck size={16} /> {row.status === "draft" ? "Setujui" : "Tandai dibayar"}
         </ConfirmMorph>
       )}
+      {/* phones get Edit / Hapus in the bottom action bar (DetailBar) */}
+      <span className="hidden lg:contents">
       {canWrite && (
         <HoldMenu title="Pilihan lain" items={[
           { label: "Duplikat", sub: "Buat data baru dengan isian yang sama", icon: CopyPlus, href: duplicateHref(resKey, row) },
@@ -104,6 +106,7 @@ export function RecordActions({ resKey, id, flags }: { resKey: string; id: strin
         </HoldMenu>
       )}
       {canWrite && <ConfirmMorph confirmText="Hapus" onConfirm={() => undoDelete(resKey, id, () => router.push(`/${resKey}`))}><Trash2 size={16} /> Hapus</ConfirmMorph>}
+      </span>
     </div>
   );
 }

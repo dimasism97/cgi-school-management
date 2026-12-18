@@ -35,7 +35,7 @@ function Toolbar({ ed, onImport, onExport }: { ed: Editor; onImport: () => void;
   const c = () => ed.chain().focus();
   const inTable = ed.isActive("table");
   return (
-    <div className="glass sticky top-[calc(var(--hdr)+72px)] z-10 mb-3 transition-[top] duration-300 flex flex-wrap items-center gap-0.5 rounded-2xl p-1.5 text-[var(--ink)]">
+    <div className="glass no-scrollbar sticky top-[calc(var(--hdr)+72px)] z-10 mb-3 flex flex-nowrap items-center gap-0.5 overflow-x-auto rounded-2xl p-1.5 text-[var(--ink)] transition-[top] duration-300 md:flex-wrap [&>*]:shrink-0">
       <Btn title="Urungkan" on={() => c().undo().run()} disabled={!ed.can().undo()}><Undo2 size={15} /></Btn>
       <Btn title="Ulangi" on={() => c().redo().run()} disabled={!ed.can().redo()}><Redo2 size={15} /></Btn>
       <Sep />

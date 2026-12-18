@@ -1,12 +1,22 @@
 "use client";
 import Link from "next/link";
-import { motion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import clsx from "clsx";
-import { AlertTriangle, Video, MapPin, CheckCheck, CircleSlash } from "lucide-react";
+import { AlertTriangle, Video, MapPin, CheckCheck, CircleSlash, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useContextMenu } from "@/components/shell/ContextMenu";
 import { quickUpdate } from "@/app/(console)/actions";
 import { useToast } from "@/components/glass/Toast";
+import { haptic } from "@/lib/prefs";
+
+const pad = (n: number) => String(n).padStart(2, "0");
+/** Jakarta wall-clock "YYYY-MM-DDTHH:MM" for day index + minutes from Monday */
+const wall = (monday: string, day: number, min: number) => {
+  const d = new Date(`${monday}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + day);
+  return `${d.toISOString().slice(0, 10)}T${pad(Math.floor(min / 60))}:${pad(min % 60)}`;
+};
+const SNAP = 15;
 
 export type Sess = {
   id: string; subject: string | null; kind: string; mode: string; status: string; attendance: string | null;
@@ -26,7 +36,7 @@ function pos(iso: string, monday: string) {
 }
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}.${String(m % 60).padStart(2, "0")}`;
 
-export function WeekGrid({ monday, sessions, clash }: { monday: string; sessions: Sess[]; clash: Record<string, string[]> }) {
+export function WeekGrid({ monday, sessions, clash, canWrite }: { monday: string; sessions: Sess[]; clash: Record<string, string[]>; canWrite?: boolean }) {
   const ctx = useContextMenu();
   const router = useRouter();
   const toast = useToast();
@@ -35,6 +45,14 @@ export function WeekGrid({ monday, sessions, clash }: { monday: string; sessions
     if (r?.error) toast(r.error, "err"); else { toast("Absensi disimpan"); router.refresh(); }
   };
   const todayJkt = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
+  // desktop drag-to-move
+  const gridRef = useRef<HTMLDivElement>(null);
+  const [drag, setDrag] = useState<{ id: string; dx: number; dy: number; day: number; start: number; len: number } | null>(null);
+  const dragMoved = useRef(false);
+  const move = async (id: string, day: number, start: number, len: number) => {
+    const r = await quickUpdate("jadwal", id, { starts_at: `${wall(monday, day, start)}:00+07:00`, ends_at: `${wall(monday, day, start + len)}:00+07:00` });
+    if (r?.error) toast(r.error, "err"); else { toast(`Sesi dipindah ke ${DAYS[day]} ${hhmm(start)}`); router.refresh(); }
+  };
   const items = sessions.map((s) => {
     const a = pos(s.starts_at, monday), b = pos(s.ends_at, monday);
     const end = b.day === a.day ? b.min : 1440;
@@ -62,13 +80,38 @@ export function WeekGrid({ monday, sessions, clash }: { monday: string; sessions
     const s = it.s; const bad = clash[s.id];
     const tone = s.status === "batal" ? "bg-slate-400/25 line-through opacity-70" : s.mode === "online" ? "bg-sky-500/20" : "bg-amber-400/25";
     return (
-      <motion.div key={s.id} onContextMenu={(e) => ctx.open(e, [
+      <motion.div key={s.id}
+        onPointerDown={absolute && canWrite ? (e) => {
+          if (e.button !== 0 || !gridRef.current) return;
+          const col = gridRef.current.getBoundingClientRect();
+          const colW = (col.width - 56) / 7;
+          const sx = e.clientX, sy = e.clientY; dragMoved.current = false;
+          const len = it.end - it.start;
+          const mv = (ev: PointerEvent) => {
+            const dx = ev.clientX - sx, dy = ev.clientY - sy;
+            if (!dragMoved.current && Math.hypot(dx, dy) < 6) return;
+            dragMoved.current = true;
+            const day = Math.max(0, Math.min(6, it.day + Math.round(dx / colW)));
+            const start = Math.max(0, Math.min(1440 - len, Math.round((it.start + (dy / HOUR_PX) * 60) / SNAP) * SNAP));
+            setDrag({ id: s.id, dx: (day - it.day) * colW, dy: ((start - it.start) / 60) * HOUR_PX, day, start, len });
+          };
+          const up = () => {
+            window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up);
+            setDrag((d) => { if (d && dragMoved.current && (d.day !== it.day || d.start !== it.start)) { haptic(10); move(d.id, d.day, d.start, d.len); } return null; });
+          };
+          window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
+        } : undefined}
+        onClickCapture={(e) => { if (dragMoved.current) { e.preventDefault(); e.stopPropagation(); dragMoved.current = false; } }}
+        onContextMenu={(e) => ctx.open(e, [
           { label: "Tandai absensi", icon: CheckCheck, children: [["hadir", "Hadir"], ["izin", "Izin"], ["sakit", "Sakit"], ["alpa", "Alpa"], ["batal_pendidik", "Batal (pendidik)"]].map(([v, l]) => ({ label: l, onSelect: () => mark(s.id, { attendance: v, status: v === "batal_pendidik" ? "batal" : "selesai" }) })) },
           { label: "Batalkan sesi", icon: CircleSlash, danger: true, confirm: "Klik lagi untuk membatalkan", onSelect: () => mark(s.id, { status: "batal" }) },
         ], `${s.subject ?? "Sesi"} · ${s.student?.nickname || s.student?.full_name || ""}`)} initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.4, ease: [0.32, 0.72, 0, 1], delay: Math.min(i * 0.015, 0.4) }}
-        style={absolute ? { top: (it.start / 60 - minH) * HOUR_PX, height: Math.max(26, ((it.end - it.start) / 60) * HOUR_PX - 3), left: `calc(${(it.lane / it.lanes) * 100}% + 2px)`, width: `calc(${100 / it.lanes}% - 4px)` } : undefined}
-        className={clsx(absolute && "absolute", "group overflow-hidden rounded-xl border border-white/40 dark:border-white/10", tone, bad && "ring-2 ring-red-500")}>
-        <Link href={`/jadwal/${s.id}`} className="block h-full px-2 py-1 text-[11px] leading-tight transition group-hover:bg-white/30 dark:group-hover:bg-white/5" title={bad?.join("; ")}>
+        style={absolute ? { top: (it.start / 60 - minH) * HOUR_PX, height: Math.max(26, ((it.end - it.start) / 60) * HOUR_PX - 3), left: `calc(${(it.lane / it.lanes) * 100}% + 2px)`, width: `calc(${100 / it.lanes}% - 4px)`,
+          x: drag?.id === s.id ? drag.dx : 0, y: drag?.id === s.id ? drag.dy : 0,
+          ...(drag?.id === s.id ? { zIndex: 30, boxShadow: "0 14px 30px -12px rgba(11,23,36,.5)" } : {}) } : undefined}
+        className={clsx(absolute && "absolute", absolute && canWrite && "cursor-grab active:cursor-grabbing", "group overflow-hidden rounded-xl border border-white/40 dark:border-white/10", tone, bad && "ring-2 ring-red-500")}>
+        {drag?.id === s.id && <span className="absolute top-0 right-1 z-10 rounded bg-[var(--color-navy)] px-1 text-[10px] font-bold text-white">{DAYS[drag.day].slice(0, 3)} {hhmm(drag.start)}</span>}
+        <Link href={`/jadwal/${s.id}`} draggable={false} className="block h-full px-2 py-1 text-[11px] leading-tight transition group-hover:bg-white/30 dark:group-hover:bg-white/5" title={bad?.join("; ")}>
           <div className="flex items-center gap-1 font-semibold">
             {bad && <AlertTriangle size={11} className="shrink-0 text-red-600" />}
             <span className="truncate">{hhmm(it.start)} {s.subject ?? "Sesi"}</span>
@@ -97,34 +140,71 @@ export function WeekGrid({ monday, sessions, clash }: { monday: string; sessions
           ))}
         </div>
         <div className="max-h-[68vh] overflow-y-auto">
-          <div className="relative grid grid-cols-[56px_repeat(7,1fr)]" style={{ height: hours.length * HOUR_PX }}>
+          <div ref={gridRef} className="relative grid grid-cols-[56px_repeat(7,1fr)]" style={{ height: hours.length * HOUR_PX }}>
             <div>{hours.map((h) => <div key={h} style={{ height: HOUR_PX }} className="pr-2 text-right text-[10px] text-[var(--ink-2)] tabular-nums">{String(h).padStart(2, "0")}.00</div>)}</div>
             {DAYS.map((d, di) => (
-              <div key={d} className={clsx("relative border-l border-[var(--line)]", dates[di] === todayJkt && "bg-[var(--color-gold)]/5")}>
-                {hours.map((h) => <div key={h} style={{ height: HOUR_PX }} className="border-b border-dashed border-[var(--line)]/70" />)}
+              <div key={d} className={clsx("group/day relative border-l border-[var(--line)]", dates[di] === todayJkt && "bg-[var(--color-gold)]/5", canWrite && "cursor-cell")}
+                title={canWrite ? "Klik slot kosong untuk menambah sesi" : undefined}
+                onClick={canWrite ? (e) => {
+                  if (e.target !== e.currentTarget && !(e.target as HTMLElement).dataset.slot) return;
+                  const y = e.clientY - e.currentTarget.getBoundingClientRect().top;
+                  const start = Math.round((minH * 60 + (y / HOUR_PX) * 60 - 30) / 30) * 30;
+                  router.push(`/jadwal/new?starts_at=${wall(monday, di, start)}&ends_at=${wall(monday, di, start + 60)}&_return=/kalender`);
+                } : undefined}>
+                {hours.map((h) => <div key={h} data-slot="1" style={{ height: HOUR_PX }} className="border-b border-dashed border-[var(--line)]/70 hover:bg-[var(--color-gold)]/5" />)}
                 {items.filter((x) => x.day === di).map((it, i) => card(it, i, true))}
               </div>
             ))}
           </div>
         </div>
       </div>
-      {/* mobile agenda */}
-      <div className="flex flex-col gap-3 md:hidden">
-        {DAYS.map((d, di) => {
-          const day = items.filter((x) => x.day === di).sort((a, b) => a.start - b.start);
-          return (
-            <section key={d} className="glass rounded-[20px] p-3">
-              <h3 className={clsx("mb-2 text-sm font-bold", dates[di] === todayJkt && "text-[var(--color-gold-dk)]")}>{d}, {Number(dates[di].slice(8))}</h3>
-              {day.length ? <div className="flex flex-col gap-1.5">{day.map((it, i) => card(it, i, false))}</div> : <p className="text-xs text-[var(--ink-2)]">Tidak ada sesi.</p>}
-            </section>
-          );
-        })}
-      </div>
+      {/* phones: week strip + one day at a time (swipe left/right) */}
+      <MobileDay dates={dates} todayJkt={todayJkt} items={items} card={card} canWrite={!!canWrite} monday={monday} />
       <div className="mt-3 flex flex-wrap gap-3 text-xs text-[var(--ink-2)]">
         <span className="inline-flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-sky-500/40" /> Online</span>
         <span className="inline-flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-amber-400/50" /> Tatap muka</span>
         <span className="inline-flex items-center gap-1.5"><i className="h-3 w-3 rounded ring-2 ring-red-500" /> Bentrok jadwal</span>
       </div>
     </>
+  );
+}
+
+type It = { s: Sess; day: number; start: number; end: number; lane: number; lanes: number };
+function MobileDay({ dates, todayJkt, items, card, canWrite, monday }:
+  { dates: string[]; todayJkt: string; items: It[]; card: (it: It, i: number, absolute: boolean) => React.ReactNode; canWrite: boolean; monday: string }) {
+  const [day, setDay] = useState(() => Math.max(0, dates.indexOf(todayJkt)));
+  const [dir, setDir] = useState(0);
+  useEffect(() => { setDay(Math.max(0, dates.indexOf(todayJkt))); }, [dates, todayJkt]);
+  const go = (d: number) => { if (d < 0 || d > 6) return; setDir(d > day ? 1 : -1); setDay(d); haptic(6); };
+  const list = items.filter((x) => x.day === day).sort((a, b) => a.start - b.start);
+  return (
+    <div className="md:hidden">
+      <div className="glass mb-3 grid grid-cols-7 gap-1 rounded-[22px] p-1.5" role="tablist" aria-label="Hari">
+        {DAYS.map((d, i) => {
+          const n = items.filter((x) => x.day === i).length;
+          return (
+            <button key={d} role="tab" aria-selected={day === i} aria-label={`${d} ${Number(dates[i].slice(8))}, ${n} sesi`} onClick={() => go(i)}
+              className={clsx("relative flex min-h-14 flex-col items-center justify-center rounded-2xl text-[11px]", day === i ? "text-white" : dates[i] === todayJkt ? "text-[var(--color-gold-dk)]" : "text-[var(--ink-2)]")}>
+              {day === i && <motion.span layoutId="cal-day" className="absolute inset-0 rounded-2xl bg-[var(--color-navy)]" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
+              <span className="relative">{d.slice(0, 3)}</span>
+              <span className="relative text-base font-bold tabular-nums">{Number(dates[i].slice(8))}</span>
+              <span className="relative flex h-1.5 gap-0.5">{Array.from({ length: Math.min(n, 3) }, (_, k) => <i key={k} className={clsx("h-1 w-1 rounded-full", day === i ? "bg-white/80" : "bg-[var(--color-gold)]")} />)}</span>
+            </button>
+          );
+        })}
+      </div>
+      <AnimatePresence mode="popLayout" initial={false} custom={dir}>
+        <motion.section key={day} custom={dir} className="glass touch-pan-y rounded-[22px] p-3"
+          initial={{ x: dir * 60, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: dir * -60, opacity: 0 }} transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+          drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.25} dragDirectionLock
+          onDragEnd={(_, i) => { if (i.offset.x < -60) go(day + 1); else if (i.offset.x > 60) go(day - 1); }}>
+          <h3 className="mb-2 px-1 text-sm font-bold">{DAYS[day]}, {new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${dates[day]}T00:00:00Z`))}</h3>
+          {list.length ? <div className="flex flex-col gap-1.5">{list.map((it, i) => card(it, i, false))}</div> : <p className="px-1 py-6 text-center text-sm text-[var(--ink-2)]">Tidak ada sesi.</p>}
+          {canWrite && (
+            <Link href={`/jadwal/new?starts_at=${wall(monday, day, 9 * 60)}&ends_at=${wall(monday, day, 10 * 60)}&_return=/kalender`} className="btn btn-sm mt-3 w-full"><Plus size={14} /> Sesi di hari ini</Link>
+          )}
+        </motion.section>
+      </AnimatePresence>
+    </div>
   );
 }
