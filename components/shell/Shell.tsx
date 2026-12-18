@@ -35,7 +35,7 @@ export function Shell({ nav, user, children, signOut }:
         <Sidebar nav={nav} collapsed={collapsed} onToggle={toggle} mobileOpen={mobile} onClose={() => setMobile(false)} />
         <div className={`min-h-screen transition-[padding] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${collapsed ? "lg:pl-[100px]" : "lg:pl-[288px]"}`}>
           <header className="sticky top-0 z-30 px-3 pt-3 lg:pr-3 lg:pl-0">
-            <div className="glass glass-refract flex h-14 items-center gap-2 rounded-[22px] px-2.5">
+            <div className="glass flex h-14 items-center gap-2 rounded-[22px] px-2.5">
               <button className="btn btn-icon btn-sm lg:hidden" onClick={() => setMobile(true)} aria-label="Menu"><Menu size={16} /></button>
               <div className="min-w-0 flex-1"><Breadcrumbs /></div>
               <button className="btn btn-icon btn-sm" onClick={toggleTheme} aria-label="Ganti tema">{dark ? <Sun size={16} /> : <Moon size={16} />}</button>

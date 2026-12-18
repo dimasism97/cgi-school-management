@@ -69,7 +69,7 @@ export function Sidebar({ nav, collapsed, onToggle, mobileOpen, onClose }:
   return (
     <>
       <motion.aside animate={{ width: collapsed ? 76 : 264 }} transition={spring}
-        className="glass glass-refract fixed inset-y-3 left-3 z-40 hidden overflow-hidden rounded-[26px] lg:block">
+        className="glass fixed inset-y-3 left-3 z-40 hidden overflow-hidden rounded-[26px] lg:block">
         {body(false)}
       </motion.aside>
       <AnimatePresence>

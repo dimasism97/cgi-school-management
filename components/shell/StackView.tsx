@@ -26,15 +26,15 @@ export function StackView({ children }: { children: React.ReactNode }) {
   }
   const dir = prev.current.dir;
   const variants = {
-    enter: (d: number) => (reduce ? { opacity: 0 } : d === 1 ? { x: "100%", opacity: 1, scale: 1 } : d === -1 ? { x: "-28%", opacity: 0.6, scale: 0.98 } : { y: 18, opacity: 0, scale: 0.985, filter: "blur(6px)" }),
-    center: { x: 0, y: 0, opacity: 1, scale: 1, filter: "blur(0px)" },
-    exit: (d: number) => (reduce ? { opacity: 0 } : d === 1 ? { x: "-28%", opacity: 0.5, scale: 0.98 } : d === -1 ? { x: "100%", opacity: 1, scale: 1 } : { y: -10, opacity: 0, scale: 0.99, filter: "blur(6px)" }),
+    enter: (d: number) => (reduce ? { opacity: 0 } : d === 1 ? { x: "100%", opacity: 1, scale: 1 } : d === -1 ? { x: "-28%", opacity: 0.6, scale: 0.98 } : { y: 12, opacity: 0 }),
+    center: { x: 0, y: 0, opacity: 1, scale: 1 },
+    exit: (d: number) => (reduce ? { opacity: 0 } : d === 1 ? { x: "-28%", opacity: 0.5, scale: 0.98 } : d === -1 ? { x: "100%", opacity: 1, scale: 1 } : { opacity: 0 }),
   };
   return (
     <div className="relative min-h-[calc(100vh-5rem)] overflow-x-clip">
       <AnimatePresence mode="popLayout" custom={dir} initial={false}>
         <motion.div key={path} custom={dir} variants={variants} initial="enter" animate="center" exit="exit"
-          transition={{ x: { duration: 0.55, ease: EASE }, default: { duration: 0.42, ease: EASE } }}
+          transition={{ x: { duration: 0.42, ease: EASE }, default: { duration: 0.26, ease: EASE } }}
           className="w-full will-change-transform" style={{ zIndex: dir === 1 ? 2 : 1 }}>
           <FrozenRouter>{children}</FrozenRouter>
         </motion.div>

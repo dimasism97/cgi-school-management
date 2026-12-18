@@ -14,7 +14,9 @@ export async function middleware(request: NextRequest) {
       },
     },
   });
-  const { data: { user } } = await supabase.auth.getUser();
+  // getClaims verifies the JWT locally (no Auth server round trip) and refreshes the session cookie when needed
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub ? { id: data.claims.sub } : null;
   const path = request.nextUrl.pathname;
   const isPublic = path.startsWith("/login");
   if (!user && !isPublic) {

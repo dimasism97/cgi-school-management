@@ -1,5 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import "./globals.css";
+
+// Self-hosted fonts: no request to Google Fonts before first paint
+const inter = localFont({ src: "../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2", variable: "--font-inter", display: "swap", weight: "100 900" });
+const montserrat = localFont({ src: "../node_modules/@fontsource-variable/montserrat/files/montserrat-latin-wght-normal.woff2", variable: "--font-montserrat", display: "swap", weight: "100 900" });
+const dmSerif = localFont({ src: "../node_modules/@fontsource/dm-serif-display/files/dm-serif-display-latin-400-normal.woff2", variable: "--font-dmserif", display: "swap", weight: "400" });
 
 export const metadata: Metadata = {
   title: { default: "CGI School Management System", template: "%s · CGI SMS" },
@@ -13,11 +19,8 @@ const themeScript = `try{var t=localStorage.getItem('cgi-theme');if(t==='dark'||
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" suppressHydrationWarning>
+    <html lang="id" suppressHydrationWarning className={`${inter.variable} ${montserrat.variable} ${dmSerif.variable}`}>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet" />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>

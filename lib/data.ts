@@ -9,14 +9,14 @@ export type Perms = Record<string, { read: boolean; write: boolean }>;
 
 export const getMe = cache(async () => {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-  const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).single();
-  if (!profile) redirect("/login");
-  const { data: rows } = await supabase.from("permissions").select("module, can_read, can_write").eq("role", profile.role);
-  const perms: Perms = {};
-  (rows ?? []).forEach((r) => (perms[r.module] = { read: r.can_read, write: r.can_write }));
-  return { supabase, user, profile: profile as Profile, perms };
+  const { data: auth } = await supabase.auth.getClaims();
+  const sub = auth?.claims?.sub;
+  if (!sub) redirect("/login");
+  // one round trip: profile + permission matrix row for this user's role
+  const { data } = await supabase.rpc("me");
+  const me = data as { profile: Profile & { is_active: boolean }; perms: Perms } | null;
+  if (!me?.profile || me.profile.is_active === false) redirect("/api/logout?nonaktif=1");
+  return { supabase, user: { id: sub }, profile: me.profile as Profile, perms: me.perms ?? {} };
 });
 
 export const ROLE_LABEL: Record<string, string> = {

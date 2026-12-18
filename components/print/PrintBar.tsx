@@ -12,7 +12,7 @@ export function PrintBar() {
 
 export function Sheet({ children }: { children: React.ReactNode }) {
   return (
-    <article className="print-sheet mx-auto w-[210mm] max-w-full bg-white p-[16mm] text-[13px] leading-relaxed text-[#1b2733] shadow-[0_20px_50px_-24px_rgba(21,59,89,.45)]" style={{ fontFamily: "var(--font-body)" }}>
+    <article className="print-sheet mx-auto w-[210mm] max-w-full bg-white p-[16mm] text-[13px] leading-relaxed text-[#1b2733] shadow-[0_20px_50px_-24px_rgba(21,59,89,.45)]" style={{ fontFamily: "var(--font-sans)" }}>
       {children}
     </article>
   );
