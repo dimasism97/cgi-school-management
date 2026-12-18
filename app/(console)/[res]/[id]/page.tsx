@@ -14,6 +14,7 @@ import { StifinBadge } from "@/components/stifin/StifinBadge";
 import { ContactCard, WaButton } from "@/components/contact/Contact";
 import { pairingTip } from "@/lib/stifin";
 import { DetailBar, DetailTabs } from "@/components/data/DetailBar";
+import { PrevNext, RefHover } from "@/components/data/RecordExtras";
 
 export async function generateMetadata({ params }: { params: Promise<{ res: string; id: string }> }) {
   const { res: key, id } = await params;
@@ -43,7 +44,7 @@ export default async function DetailPage({ params }: { params: Promise<{ res: st
   const statusVal = (row.status ?? row.stage) as string | undefined;
   const canWrite = !!perms[res.module]?.write;
   const slug = (t: string) => "sec-" + t.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-  const tabs = [...sections.map((s) => ({ id: slug(s), label: s })), ...children.map(({ c, count }) => ({ id: slug("c-" + c.res), label: c.title, count }))];
+  const tabs = [...sections.map((s) => ({ id: slug(s), label: s })), ...children.map(({ c, count }) => ({ id: slug("c-" + c.res), label: c.title, count })), { id: "sec-riwayat", label: "Riwayat" }];
   const phone = (row.guardian_phone ?? row.phone ?? null) as string | null;
   const printHref = key === "tagihan" ? `/cetak/invoice/${id}` : key === "pembayaran" ? `/cetak/kuitansi/${id}` : key === "laporan" ? `/cetak/laporan/${id}` : undefined;
   return (
@@ -57,6 +58,7 @@ export default async function DetailPage({ params }: { params: Promise<{ res: st
         {statusVal && <Chip value={statusVal} />}
         {row.is_demo === true && <span className="chip chip-violet">DATA CONTOH</span>}
         {key === "tagihan" && <span className="chip chip-blue">Sisa {rupiah(Number(row.total) - Number(row.paid))}</span>}
+        <span className="ml-auto hidden md:inline-flex"><PrevNext resKey={key} id={id} /></span>
       </div>
       {key === "tagihan" && Number(row.total) > 0 && (
         <div className="pane mb-4 rounded-2xl p-4">
@@ -89,7 +91,7 @@ export default async function DetailPage({ params }: { params: Promise<{ res: st
                         {f.name.endsWith("stifin_type") && v ? <StifinBadge type={String(v)} drive={row[f.name.replace("type", "drive")] as string | null} who={f.label} />
                           : f.type === "tel" && v ? <span className="inline-flex items-center gap-2">{txt}<WaButton phone={String(v)} label="Chat" /></span>
                           : f.type === "email" && v ? <a href={`mailto:${v}`} className="text-[var(--color-navy-2)] underline dark:text-[var(--color-academic)]">{txt}</a>
-                          : target ? <Link className="font-medium text-[var(--color-navy-2)] underline decoration-[var(--color-gold)]/50 underline-offset-4 dark:text-[var(--color-academic)]" href={target}>{txt || "—"}</Link>
+                          : target ? <RefHover resKey={f.ref!} id={String(v)}><Link className="font-medium text-[var(--color-navy-2)] underline decoration-[var(--color-gold)]/50 underline-offset-4 dark:text-[var(--color-academic)]" href={target}>{txt || "—"}</Link></RefHover>
                           : f.type === "url" && v ? <a href={String(v)} target="_blank" rel="noreferrer" className="text-[var(--color-navy-2)] underline">{String(v)}</a>
                           : txt || <span className="text-[var(--ink-2)]/60">—</span>}
                       </dd>
@@ -110,6 +112,7 @@ export default async function DetailPage({ params }: { params: Promise<{ res: st
           <ListView resKey={cr.key} rows={rows} refs={crefs} count={count} page={1} pageSize={50} compact hideCols={[c.fk]} />
         </section>
       ))}
+      <History resKey={key} id={id} />
       <p className="mt-6 px-1 text-xs text-[var(--ink-2)]">Dibuat {display({ name: "x", label: "", type: "datetime" }, row.created_at)} · diperbarui {display({ name: "x", label: "", type: "datetime" }, row.updated_at)}</p>
     </div>
   );
@@ -168,4 +171,48 @@ async function Extras({ resKey, row }: { resKey: string; row: R }) {
     return sisa > 0 ? <div className="mb-4 flex flex-wrap items-center gap-2"><span className="text-sm text-[var(--ink-2)]">Kirim pengingat ke {s.guardian_name ?? "wali"}:</span><WaButton phone={s.guardian_phone} text={text} label="Pengingat via WhatsApp" /></div> : null;
   }
   return null;
+}
+
+const SKIP = new Set(["updated_at", "created_at", "updated_by", "created_by", "search", "fts", "deleted_at"]);
+const ACT: Record<string, string> = { insert: "membuat data", update: "mengubah", delete: "menghapus permanen" };
+
+/** Change timeline from audit_log (who changed what, newest first). */
+async function History({ resKey, id }: { resKey: string; id: string }) {
+  const res = getRes(resKey)!;
+  const { supabase } = await getMe();
+  const { data } = await supabase.from("audit_log").select("id, at, actor_name, action, changes")
+    .eq("table_name", res.table).eq("record_id", id).order("at", { ascending: false }).limit(20);
+  const items = (data ?? []) as { id: number; at: string; actor_name: string | null; action: string; changes: Record<string, unknown> | null }[];
+  const fieldOf = (n: string) => res.fields.find((f) => f.name === n);
+  return (
+    <section id="sec-riwayat" className="glass mt-6 scroll-mt-36 rounded-[24px] p-5">
+      <h2 className="mb-3 text-sm font-bold tracking-wide text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>Riwayat perubahan</h2>
+      {!items.length ? <p className="text-sm text-[var(--ink-2)]">Belum ada riwayat tercatat.</p> : (
+        <ol className="relative space-y-4 border-l border-[var(--line)] pl-5">
+          {items.map((it) => {
+            const ch = it.action === "update" && it.changes ? Object.entries(it.changes).filter(([k]) => !SKIP.has(k)) : [];
+            const restored = ch.length === 1 && ch[0][0] === "deleted_at";
+            return (
+              <li key={it.id} className="relative">
+                <span className="absolute top-1.5 -left-[25px] h-2.5 w-2.5 rounded-full border-2 border-[var(--th-bg)] bg-[var(--color-gold)]" aria-hidden />
+                <p className="text-sm"><b>{it.actor_name ?? "Sistem"}</b> {restored ? "menghapus / mengembalikan" : ACT[it.action] ?? it.action}
+                  <span className="ml-2 text-xs text-[var(--ink-2)]">{display({ name: "at", label: "", type: "datetime" }, it.at)}</span></p>
+                {ch.length > 0 && (
+                  <ul className="mt-1 space-y-0.5 text-xs text-[var(--ink-2)]">
+                    {ch.slice(0, 8).map(([k, v]) => {
+                      const f = fieldOf(k);
+                      const pair = (v ?? {}) as { dari?: unknown; ke?: unknown };
+                      const show = (x: unknown) => (x === null || x === undefined || x === "" ? "—" : f && f.type !== "ref" ? display(f, x) : String(x).length > 60 ? String(x).slice(0, 60) + "…" : String(x));
+                      return <li key={k}><span className="font-semibold text-[var(--ink)]">{f?.label ?? k}</span>: <span className="line-through opacity-70">{show(pair.dari)}</span> → {show(pair.ke)}</li>;
+                    })}
+                    {ch.length > 8 && <li>+{ch.length - 8} kolom lain</li>}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
+  );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { useFocusTrap } from "@/lib/focus";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useDragControls, type PanInfo } from "motion/react";
@@ -46,6 +47,7 @@ export function SideSheet({ title, subtitle, icon, children }: { title: string; 
     : { initial: { x: "100%", y: 0 }, animate: { x: 0, y: 0 }, exit: { x: "100%", y: 0 }, transition: { duration: 0.42, ease: EASE } };
   // grow out of the tapped element instead of sliding in
   const asideRef = useRef<HTMLElement>(null);
+  useFocusTrap(asideRef, true);
   useLayoutEffect(() => { if (origin && asideRef.current) revealFrom(asideRef.current, origin, 0.5); }, [origin]);
 
   return (

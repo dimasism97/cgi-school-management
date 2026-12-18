@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { getMe, listRows, resolveRefs } from "@/lib/data";
+import { getMe, listRows, resolveRefs, labelOf } from "@/lib/data";
+import { display } from "@/lib/format";
 import { RES } from "@/lib/resources";
 
 const friendly = (m: string) => (/row-level security|permission denied/i.test(m) ? "Anda tidak punya akses untuk perubahan ini." : m);
@@ -82,4 +83,21 @@ export async function deleteView(id: string) {
   if (error) return { error: friendly(error.message) };
   revalidatePath("/", "layout");
   return { ok: "Tampilan dihapus" };
+}
+
+/** Small summary for hover cards on linked records. */
+export async function cardInfo(resKey: string, id: string) {
+  const res = RES[resKey];
+  if (!res) return null;
+  const { perms, supabase } = await getMe();
+  if (!perms[res.module]?.read) return null;
+  const { data: row } = await supabase.from(res.table).select("*").eq("id", id).maybeSingle();
+  if (!row || row.deleted_at) return null;
+  const refs = await resolveRefs(res, [row]);
+  const fields = res.columns
+    .map((c) => res.fields.find((f) => f.name === c))
+    .filter((f): f is NonNullable<typeof f> => !!f && row[f.name] !== null && row[f.name] !== undefined && row[f.name] !== "")
+    .slice(0, 5)
+    .map((f) => ({ label: f.label, value: display(f, row[f.name], refs[f.name]) }));
+  return { title: labelOf(res, row), subtitle: res.subtitle?.(row) ?? res.singular, icon: res.icon, fields };
 }

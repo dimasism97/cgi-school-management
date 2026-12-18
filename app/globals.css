@@ -234,3 +234,4 @@ body { overscroll-behavior-y: contain; } /* our pull-to-refresh replaces the bro
 .tbl tbody tr.row-peek { background: rgba(109,145,172,.14); }
 .tbl tbody tr.row-peek td:first-child { box-shadow: inset 3px 0 0 var(--color-gold); }
 .tbl tbody tr.row-peek td.sticky { background: linear-gradient(rgba(109,145,172,.14), rgba(109,145,172,.14)), var(--th-bg); }
+.field[aria-invalid="true"] { border-color: rgba(214,84,84,.7); box-shadow: 0 0 0 3px rgba(214,84,84,.14); }

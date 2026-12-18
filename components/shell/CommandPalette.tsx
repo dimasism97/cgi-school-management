@@ -1,4 +1,5 @@
 "use client";
+import { useFocusTrap } from "@/lib/focus";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
@@ -189,6 +190,7 @@ function Palette({ voice, nav, perms, currentRes, onClose, onToggleTheme, onTogg
   // grow out of the search button when it was the opener
   const [origin] = useState(() => (typeof window !== "undefined" ? takeMorphOrigin("palette") : null));
   const panel = useRef<HTMLDivElement>(null);
+  useFocusTrap(panel, true);
   useLayoutEffect(() => { if (origin && panel.current) revealFrom(panel.current, origin, 0.4); }, [origin]);
   // voice search (Chrome / Safari, Bahasa Indonesia)
   const [listening, setListening] = useState(false);
@@ -348,7 +350,7 @@ function Palette({ voice, nav, perms, currentRes, onClose, onToggleTheme, onTogg
             lastGroup = it.group;
             return (
               <div key={it.id}>
-                {head && <p className="px-3 pt-2.5 pb-1 text-[10.5px] font-bold tracking-[0.12em] text-[var(--ink-2)]/80 uppercase" style={{ fontFamily: "var(--font-display)" }}>{head}</p>}
+                {head && <p className="px-3 pt-2.5 pb-1 text-[10.5px] font-bold tracking-[0.12em] text-[var(--ink-2)] uppercase" style={{ fontFamily: "var(--font-display)" }}>{head}</p>}
                 <button type="button" id={`cmd-${i}`} data-idx={i} role="option" aria-selected={i === active}
                   onMouseMove={() => active !== i && setActive(i)} onClick={(e) => choose(it, e.ctrlKey || e.metaKey)}
                   className={clsx("relative flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors", i === active ? "bg-white/70 shadow-[0_6px_18px_-12px_rgba(21,59,89,.5)] dark:bg-white/12" : "hover:bg-white/35 dark:hover:bg-white/5")}>
@@ -448,7 +450,7 @@ function ShortcutHelp({ onClose }: { onClose: () => void }) {
         <div className="grid gap-4 sm:grid-cols-2">
           {groups.map(([g, rows]) => (
             <section key={g} className={g === "Umum" ? "sm:col-span-2" : undefined}>
-              <h3 className="mb-1.5 text-[10.5px] font-bold tracking-[0.12em] text-[var(--ink-2)]/80 uppercase" style={{ fontFamily: "var(--font-display)" }}>{g}</h3>
+              <h3 className="mb-1.5 text-[10.5px] font-bold tracking-[0.12em] text-[var(--ink-2)] uppercase" style={{ fontFamily: "var(--font-display)" }}>{g}</h3>
               <ul className="space-y-1">
                 {rows.map(([keys, label], i) => (
                   <li key={i} className="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-[13px] odd:bg-white/30 dark:odd:bg-white/5">

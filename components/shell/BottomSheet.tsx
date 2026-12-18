@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useFocusTrap } from "@/lib/focus";
+import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useDragControls, type PanInfo } from "motion/react";
 import { X } from "lucide-react";
@@ -16,6 +17,8 @@ export function BottomSheet({ open, onClose, title, children, footer, className 
   { open: boolean; onClose: () => void; title?: React.ReactNode; children: React.ReactNode; footer?: React.ReactNode; className?: string }) {
   const [mounted, setMounted] = useState(false);
   const drag = useDragControls();
+  const box = useRef<HTMLDivElement>(null);
+  useFocusTrap(box, open && mounted);
   useEffect(() => setMounted(true), []);
   useEffect(() => {
     if (!open) return;
@@ -28,7 +31,7 @@ export function BottomSheet({ open, onClose, title, children, footer, className 
   return createPortal(
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-[90] flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={typeof title === "string" ? title : undefined}>
+        <div ref={box} className="fixed inset-0 z-[90] flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={typeof title === "string" ? title : undefined}>
           <motion.div className="absolute inset-0 bg-[#0b1724]/30" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
           <motion.div
             drag="y" dragControls={drag} dragListener={false} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0.04, bottom: 0.8 }} onDragEnd={onDragEnd}

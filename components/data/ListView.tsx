@@ -21,6 +21,7 @@ import { WaButton } from "@/components/contact/Contact";
 import { BottomSheet } from "@/components/shell/BottomSheet";
 import { setMorphOrigin } from "@/lib/morph";
 import { useUndoDelete } from "@/components/data/RecordActions";
+import { rememberListOrder } from "@/components/data/RecordExtras";
 import { haptic, usePrefs } from "@/lib/prefs";
 
 type Row = Record<string, unknown>;
@@ -232,6 +233,7 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
       start(() => router.replace(`${pathname}?${p.toString()}`, { scroll: false }));
       return;
     }
+    rememberListOrder(res.key, cardRows.map((x) => String(x.id)));
     const t = (el.querySelector("[data-morph-title]") as HTMLElement | null) ?? el;
     setMorphOrigin(t.getBoundingClientRect(), { id: String(r.id), title: titleOf(r) });
     router.push(`${basePath ?? ""}/${res.key}/${r.id}`);

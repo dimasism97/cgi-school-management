@@ -82,7 +82,7 @@ export function Combobox({ name, id, options, defaultValue = "", required, place
     <div ref={wrap} className="relative">
       <input type="hidden" name={name} value={value} />
       {/* invisible native input so `required` still blocks submit with the browser's own message */}
-      {required && <input tabIndex={-1} aria-hidden required value={value} onChange={() => {}} className="pointer-events-none absolute inset-x-0 bottom-0 h-px opacity-0" />}
+      {required && <input tabIndex={-1} aria-hidden required data-field={name} value={value} onChange={() => {}} className="pointer-events-none absolute inset-x-0 bottom-0 h-px opacity-0" />}
       <button type="button" id={id} onClick={() => setOpen((o) => !o)} aria-haspopup="listbox" aria-expanded={open}
         onKeyDown={(e) => { if (!open && (e.key === "ArrowDown" || e.key.length === 1)) { setOpen(true); if (e.key.length === 1) setTimeout(() => setQ(e.key), 20); } }}
         className="field flex items-center gap-2 text-left">

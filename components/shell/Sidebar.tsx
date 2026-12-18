@@ -60,7 +60,7 @@ export function Sidebar({ nav, collapsed, onToggle, mobileOpen, onClose }:
           {groups.map(([group, items]) => (
             <div key={group}>
               {!mini ? (
-                <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--ink-2)]/80" style={{ fontFamily: "var(--font-display)" }}>{group}</p>
+                <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--ink-2)]" style={{ fontFamily: "var(--font-display)" }}>{group}</p>
               ) : <div className="mx-auto mb-1.5 h-px w-6 bg-[var(--line)]" />}
               <ul className="space-y-0.5">
                 {items.map((it) => {

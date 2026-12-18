@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { motion, useMotionValue, useTransform, animate } from "motion/react";
-import { RotateCw } from "lucide-react";
+import { AnimatePresence, motion, useMotionValue, useTransform, animate } from "motion/react";
+import { RotateCw, WifiOff, Plus, Hand, MoveHorizontal, Menu as MenuIcon, ArrowDown } from "lucide-react";
 import { useToast } from "@/components/glass/Toast";
-import { haptic } from "@/lib/prefs";
+import { haptic, usePrefs, useMediaNow } from "@/lib/prefs";
 
 /** Toast queued before a redirect (e.g. "Siswa tersimpan") shows once the new page is on screen. */
 function useFlash() {
@@ -107,8 +107,74 @@ function useLongPressMenu() {
   }, []);
 }
 
+/** Banner while the device is offline; toast when the connection returns. */
+function OfflineBanner() {
+  const [off, setOff] = useState(false);
+  const toast = useToast();
+  const router = useRouter();
+  useEffect(() => {
+    setOff(!navigator.onLine);
+    const down = () => setOff(true);
+    const up = () => { setOff(false); toast("Kembali online"); router.refresh(); };
+    window.addEventListener("offline", down); window.addEventListener("online", up);
+    return () => { window.removeEventListener("offline", down); window.removeEventListener("online", up); };
+  }, [toast, router]);
+  return (
+    <AnimatePresence>
+      {off && (
+        <motion.div role="status" aria-live="polite" initial={{ y: -40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -40, opacity: 0 }}
+          className="fixed top-[calc(env(safe-area-inset-top)+6px)] left-1/2 z-[95] flex -translate-x-1/2 items-center gap-2 rounded-full bg-amber-500 px-4 py-2 text-xs font-semibold text-[#2b1d00] shadow-lg print:hidden">
+          <WifiOff size={14} /> Offline — data terakhir tetap bisa dilihat, perubahan belum bisa disimpan
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+const TOUR = [
+  { icon: Plus, title: "Tambah cepat", body: "Ketuk + di bawah untuk menambah data. Tahan + untuk favorit Anda." },
+  { icon: Hand, title: "Ketuk & tahan", body: "Tahan tombol atau kartu untuk pilihan lain — salin, duplikat, WhatsApp, hapus." },
+  { icon: MoveHorizontal, title: "Geser kartu", body: "Geser kartu ke kiri untuk Edit / Hapus. Geser dari tepi kiri untuk kembali." },
+  { icon: ArrowDown, title: "Tarik untuk muat ulang", body: "Tarik halaman ke bawah dari paling atas untuk memuat data terbaru." },
+  { icon: MenuIcon, title: "Atur sesuai Anda", body: "Pengaturan → Tampilan: ukuran teks, efek kaca, bilah yang menyembunyi saat menggulir." },
+];
+/** One-time phone walkthrough (Pengaturan → Tampilan → Ulangi tur). */
+function PhoneTour() {
+  const { prefs, set, ready } = usePrefs();
+  const phone = useMediaNow("(max-width: 1023px) and (pointer: coarse)");
+  const [step, setStep] = useState(0);
+  const open = ready && phone && !prefs.tourDone;
+  useEffect(() => { if (open) setStep(0); }, [open]);
+  const done = () => { haptic(8); set("tourDone", true); };
+  const s = TOUR[step];
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div className="fixed inset-0 z-[96] flex items-end justify-center bg-[#0b1724]/40 p-3 pb-[calc(env(safe-area-inset-bottom)+12px)]" role="dialog" aria-modal="true" aria-label="Tur singkat"
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.div className="w-full max-w-sm rounded-[28px] bg-[#f7f8f9] p-5 shadow-2xl dark:bg-[#162637]" initial={{ y: 40 }} animate={{ y: 0 }} exit={{ y: 40 }}>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div key={step} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.22 }}>
+                <span className="mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-[var(--color-gold)]/20 text-[var(--color-gold-dk)]"><s.icon size={22} /></span>
+                <h2 className="text-lg font-extrabold text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>{s.title}</h2>
+                <p className="mt-1 text-sm text-[var(--ink-2)]">{s.body}</p>
+              </motion.div>
+            </AnimatePresence>
+            <div className="mt-5 flex items-center gap-2">
+              <div className="flex flex-1 gap-1.5" aria-hidden>{TOUR.map((_, i) => <span key={i} className={`h-1.5 rounded-full transition-all ${i === step ? "w-5 bg-[var(--color-navy)] dark:bg-[var(--color-gold)]" : "w-1.5 bg-[var(--line)]"}`} />)}</div>
+              <button className="btn btn-sm" onClick={done}>Lewati</button>
+              <button className="btn btn-sm btn-primary" autoFocus onClick={() => (step < TOUR.length - 1 ? setStep(step + 1) : done())}>{step < TOUR.length - 1 ? "Lanjut" : "Mulai"}</button>
+            </div>
+            <p className="sr-only" aria-live="polite">Langkah {step + 1} dari {TOUR.length}</p>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
 export function ShellEffects() {
   useFlash();
   useLongPressMenu();
-  return <PullToRefresh />;
+  return <><PullToRefresh /><OfflineBanner /><PhoneTour /></>;
 }
