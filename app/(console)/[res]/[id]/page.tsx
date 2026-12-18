@@ -11,6 +11,14 @@ import { NoAccess } from "@/components/data/NoAccess";
 import { Crumb } from "@/components/shell/Crumbs";
 import { Chip } from "@/components/glass/Chip";
 
+export async function generateMetadata({ params }: { params: Promise<{ res: string; id: string }> }) {
+  const { res: key, id } = await params;
+  const res = getRes(key);
+  if (!res) return {};
+  const row = await getRow(res, id);
+  return { title: row ? labelOf(res, row) : res.singular };
+}
+
 export default async function DetailPage({ params }: { params: Promise<{ res: string; id: string }> }) {
   const { res: key, id } = await params;
   const res = getRes(key);
@@ -75,7 +83,7 @@ export default async function DetailPage({ params }: { params: Promise<{ res: st
             <h2 className="text-base font-bold text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>{c.title} <span className="ml-1 text-sm font-medium text-[var(--ink-2)]">{count}</span></h2>
             {canWrite && <Link href={`/${c.res}/new?${c.fk}=${id}&_return=/${key}/${id}`} className="btn btn-sm"><Plus size={14} /> Tambah</Link>}
           </div>
-          <ListView resKey={cr.key} rows={rows} refs={crefs} count={count} page={1} pageSize={50} compact />
+          <ListView resKey={cr.key} rows={rows} refs={crefs} count={count} page={1} pageSize={50} compact hideCols={[c.fk]} />
         </section>
       ))}
       <p className="mt-6 px-1 text-xs text-[var(--ink-2)]">Dibuat {display({ name: "x", label: "", type: "datetime" }, row.created_at)} · diperbarui {display({ name: "x", label: "", type: "datetime" }, row.updated_at)}</p>

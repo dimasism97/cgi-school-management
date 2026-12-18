@@ -8,7 +8,8 @@ const FOOTER = `<p style="font-family:Arial;font-size:8pt;color:#6D91AC">CGI Hom
 
 export async function POST(req: Request) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: claims } = await supabase.auth.getClaims();
+  const user = claims?.claims?.sub ? { id: claims.claims.sub } : null;
   if (!user) return new Response("Unauthorized", { status: 401 });
   const { id } = (await req.json()) as { id: string };
   const { data: doc, error } = await supabase.from("documents").select("title, html, kind").eq("id", id).single();

@@ -39,6 +39,16 @@ export type Resource = {
   hideInNav?: boolean;
 };
 
+/** "17 Des 2026, 09.00" in Asia/Jakarta (kept here to avoid importing format.ts) */
+const MON = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+function jkt(v: unknown, time = false) {
+  if (!v) return "";
+  const d = new Date(String(v));
+  if (isNaN(d.getTime())) return String(v);
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(d).map((x) => [x.type, x.value]));
+  return `${Number(p.day)} ${MON[Number(p.month) - 1]} ${p.year}${time ? `, ${p.hour}.${p.minute}` : ""}`;
+}
+
 const o = (...vals: (string | [string, string])[]) =>
   vals.map((v) => (Array.isArray(v) ? { value: v[0], label: v[1] } : { value: v, label: v }));
 
@@ -166,7 +176,7 @@ export const RESOURCES: Resource[] = [
   // ---------------- Operasional ----------------
   {
     key: "jadwal", table: "sessions", module: "jadwal", title: "Jadwal & Absensi", singular: "Sesi", group: "Operasional", icon: "CalendarClock",
-    titleField: "subject", subtitle: (r) => `${String(r.starts_at ?? "").slice(0, 16).replace("T", " ")}`,
+    titleField: "subject", subtitle: (r) => jkt(r.starts_at, true),
     columns: ["starts_at", "student_id", "teacher_id", "subject", "kind", "mode", "location_id", "status", "attendance"],
     search: ["subject", "topic"], filters: ["status", "mode", "kind", "attendance"],
     order: { column: "starts_at", ascending: false },
@@ -229,7 +239,7 @@ export const RESOURCES: Resource[] = [
   },
   {
     key: "insiden", table: "incidents", module: "lokasi", title: "Insiden & Keselamatan", singular: "Insiden", group: "Operasional", icon: "ShieldAlert",
-    titleField: "kind", subtitle: (r) => `${String(r.occurred_at ?? "").slice(0, 10)} · ${r.severity ?? ""}`,
+    titleField: "kind", subtitle: (r) => `${jkt(r.occurred_at, true)} · ${r.severity ?? ""}`,
     columns: ["occurred_at", "kind", "severity", "student_id", "location_id", "status"],
     search: ["description", "handling"], filters: ["status", "severity", "kind"], order: { column: "occurred_at", ascending: false },
     fields: [
@@ -338,6 +348,7 @@ export const RESOURCES: Resource[] = [
       { name: "period", label: "Periode", type: "select", options: o(["tengah_semester", "Tengah semester"], ["semester", "Semester"]), section: "Data", defaultValue: "tengah_semester" },
       { name: "status", label: "Status", type: "select", options: o("draft", "final", "terkirim"), section: "Data", defaultValue: "draft" },
       { name: "sent_at", label: "Tanggal dikirim", type: "date", section: "Data" },
+      { name: "approved_at", label: "Difinalkan", type: "datetime", section: "Data", hideInForm: true },
       { name: "academic_summary", label: "I. Academic Progress", type: "textarea", wide: true, section: "Isi laporan" },
       { name: "growth_summary", label: "II. Personal Growth", type: "textarea", wide: true, section: "Isi laporan" },
       { name: "portfolio_summary", label: "III. Competency Portfolio", type: "textarea", wide: true, section: "Isi laporan" },

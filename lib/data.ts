@@ -3,6 +3,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { RES, type Resource } from "@/lib/resources";
+import { tgl } from "@/lib/format";
 
 export type Profile = { id: string; username: string; full_name: string; role: string; title: string | null; must_change_password: boolean };
 export type Perms = Record<string, { read: boolean; write: boolean }>;
@@ -49,7 +50,8 @@ export async function resolveRefs(res: Resource, rows: Row[]) {
 
 export function labelOf(res: Resource, row: Row): string {
   const v = row[res.titleField];
-  if (res.key === "jadwal") return `${row.subject ?? "Sesi"} ${String(row.starts_at ?? "").slice(0, 10)}`;
+  if (res.key === "jadwal") return `${row.subject ?? "Sesi"} · ${tgl(row.starts_at, true)}`;
+  if (res.key === "laporan") return row.period === "semester" ? "Laporan semester" : "Laporan tengah semester";
   return v === null || v === undefined || v === "" ? "(tanpa nama)" : String(v);
 }
 
@@ -87,8 +89,8 @@ export async function listRows(res: Resource, params: { q?: string; page?: numbe
   return { rows: (data ?? []) as Row[], count: count ?? 0, error: error?.message };
 }
 
-export async function getRow(res: Resource, id: string) {
+export const getRow = cache(async (res: Resource, id: string) => {
   const { supabase } = await getMe();
   const { data } = await supabase.from(res.table).select("*").eq("id", id).maybeSingle();
   return data as Row | null;
-}
+});

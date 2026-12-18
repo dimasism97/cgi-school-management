@@ -2,7 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 
 export async function POST(req: Request) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: claims } = await supabase.auth.getClaims();
+  const user = claims?.claims?.sub ? { id: claims.claims.sub } : null;
   if (!user) return new Response(null, { status: 204 });
   try {
     const { id } = JSON.parse(await req.text()) as { id: string };

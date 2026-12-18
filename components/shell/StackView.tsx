@@ -1,13 +1,17 @@
 "use client";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useContext, useRef } from "react";
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
+import { useContext, useEffect, useRef } from "react";
 import { LayoutRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 
+/** While a page is on screen it follows the live router (so streamed data and loading states update);
+ *  only the page that is animating out is frozen on its last content. */
 function FrozenRouter({ children }: { children: React.ReactNode }) {
   const ctx = useContext(LayoutRouterContext);
-  const frozen = useRef(ctx).current;
-  return <LayoutRouterContext.Provider value={frozen}>{children}</LayoutRouterContext.Provider>;
+  const present = useIsPresent();
+  const frozen = useRef(ctx);
+  if (present) frozen.current = ctx;
+  return <LayoutRouterContext.Provider value={frozen.current}>{children}</LayoutRouterContext.Provider>;
 }
 
 const EASE = [0.32, 0.72, 0, 1] as const;
@@ -25,6 +29,8 @@ export function StackView({ children }: { children: React.ReactNode }) {
     prev.current.depth = depth; prev.current.path = path;
   }
   const dir = prev.current.dir;
+  // start every new page at the top (browser back/forward keeps its own restoration)
+  useEffect(() => { if (dir !== -1) window.scrollTo({ top: 0 }); }, [path, dir]);
   const variants = {
     enter: (d: number) => (reduce ? { opacity: 0 } : d === 1 ? { x: "100%", opacity: 1, scale: 1 } : d === -1 ? { x: "-28%", opacity: 0.6, scale: 0.98 } : { y: 12, opacity: 0 }),
     center: { x: 0, y: 0, opacity: 1, scale: 1 },

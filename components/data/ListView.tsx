@@ -11,8 +11,8 @@ import { Chip } from "@/components/glass/Chip";
 type Row = Record<string, unknown>;
 const CHIP_FIELDS = new Set(["status", "stage", "attendance", "fee_status", "entry_status", "direction", "condition", "severity", "kind", "period", "approved", "is_active"]);
 
-export function ListView({ resKey, rows, refs, count, page, pageSize, compact, hideSearch, basePath }:
-  { resKey: string; rows: Row[]; refs: Record<string, Record<string, string>>; count: number; page: number; pageSize: number; compact?: boolean; hideSearch?: boolean; basePath?: string }) {
+export function ListView({ resKey, rows, refs, count, page, pageSize, compact, hideSearch, basePath, hideCols }:
+  { resKey: string; rows: Row[]; refs: Record<string, Record<string, string>>; count: number; page: number; pageSize: number; compact?: boolean; hideSearch?: boolean; basePath?: string; hideCols?: string[] }) {
   const res = RES[resKey];
   const router = useRouter();
   const pathname = usePathname();
@@ -32,7 +32,7 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
     const p = new URLSearchParams(sp.toString()); if (v) p.set(k, v); else p.delete(k); if (k !== "page") p.delete("page");
     start(() => router.replace(`${pathname}?${p.toString()}`));
   };
-  const cols = res.columns.map((c) => res.fields.find((f) => f.name === c) ?? { name: c, label: c, type: "text" as const });
+  const cols = res.columns.filter((c) => !hideCols?.includes(c)).map((c) => res.fields.find((f) => f.name === c) ?? { name: c, label: c, type: "text" as const });
   const pages = Math.max(1, Math.ceil(count / pageSize));
   const exportCsv = () => {
     const head = cols.map((c) => c.label);

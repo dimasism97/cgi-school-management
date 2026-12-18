@@ -5,7 +5,8 @@ export const runtime = "nodejs";
 
 export async function GET() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: claims } = await supabase.auth.getClaims();
+  const user = claims?.claims?.sub ? { id: claims.claims.sub } : null;
   if (!user) return new Response("Unauthorized", { status: 401 });
   const { data, error } = await supabase.from("cash_ledger").select("entry_date, direction, amount, category").is("deleted_at", null).order("entry_date");
   if (error) return new Response(error.message, { status: 403 });
