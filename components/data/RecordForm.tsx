@@ -104,8 +104,8 @@ export function RecordForm({ resKey, id, row, options, prefill, returnTo, varian
         </motion.section>
       ))}
       {state?.error && <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">{state.error}</motion.p>}
-      <div className={clsx("sticky z-20 flex items-center justify-end gap-2", sheet ? "-mx-5 bottom-0 border-t border-[var(--line)] bg-[var(--th-bg)] px-5 py-3" : "glass bottom-3 rounded-full p-2")}>
-        {sheet && <span className="mr-auto text-xs text-[var(--ink-2)]">Esc untuk menutup</span>}
+      <div className={clsx("sticky z-20 flex items-center justify-end gap-2", sheet ? "-mx-5 bottom-0 border-t border-[var(--line)] bg-[var(--th-bg)] px-5 py-3" : "glass bottom-[calc(5.75rem+env(safe-area-inset-bottom))] rounded-full p-2 lg:bottom-3")}>
+        {sheet && <span className="mr-auto hidden text-xs text-[var(--ink-2)] sm:inline">Esc untuk menutup</span>}
         {sheet && closeSheet ? <button type="button" className="btn" onClick={closeSheet}>Batal</button>
           : <GlassLink href={returnTo ?? (id ? `/${resKey}/${id}` : `/${resKey}`)}>Batal</GlassLink>}
         <motion.button whileTap={{ scale: 0.94 }} disabled={pending} className="btn btn-primary"><Save size={16} /> {pending ? "Menyimpan…" : "Simpan"}</motion.button>

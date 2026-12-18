@@ -196,7 +196,7 @@ export function ImportWizard({ resKey, options }: { resKey: string; options: Rec
               {!!result.failed?.length && <ul className="mt-1 max-h-32 overflow-auto text-xs">{result.failed.map((f) => <li key={f.row}>Baris {f.row}: {f.message}</li>)}</ul>}
             </motion.div>
           )}
-          <div className="sticky bottom-0 -mx-5 flex items-center justify-end gap-2 border-t border-[var(--line)] bg-[var(--th-bg)] px-5 py-3">
+          <div className={clsx("sticky -mx-5 flex items-center justify-end gap-2 border-t border-[var(--line)] bg-[var(--th-bg)] px-5 py-3", closeSheet ? "bottom-0" : "bottom-[calc(5rem+env(safe-area-inset-bottom))] rounded-b-[24px] lg:bottom-0")}>
             {result && !result.error && <button className="btn" onClick={() => (closeSheet ? closeSheet() : router.push(`/${resKey}`))}>Selesai</button>}
             <ConfirmMorph variant="primary" disabled={!ok.length || !mapped.length} confirmText={`Impor ${ok.length} baris?`} onConfirm={run}>
               <Upload size={15} /> Impor {ok.length} baris
