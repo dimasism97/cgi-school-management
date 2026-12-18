@@ -9,6 +9,7 @@ import { StackView } from "./StackView";
 import { CrumbProvider } from "./Crumbs";
 import { ToastProvider } from "@/components/glass/Toast";
 import { ContextMenuProvider } from "./ContextMenu";
+import { NotificationBell } from "./Notifications";
 import type { NavItem } from "@/lib/resources";
 
 const spring = { type: "spring" as const, stiffness: 340, damping: 34 };
@@ -40,6 +41,7 @@ export function Shell({ nav, user, children, signOut, sheet }:
             <div className="glass flex h-14 items-center gap-2 rounded-[22px] px-2.5">
               <button className="btn btn-icon btn-sm lg:hidden" onClick={() => setMobile(true)} aria-label="Menu"><Menu size={16} /></button>
               <div className="min-w-0 flex-1"><Breadcrumbs /></div>
+              <NotificationBell />
               <button className="btn btn-icon btn-sm" onClick={toggleTheme} aria-label="Ganti tema">{dark ? <Sun size={16} /> : <Moon size={16} />}</button>
               <div className="relative">
                 <button onClick={() => setMenu((m) => !m)} className="flex items-center gap-2 rounded-full py-1 pr-3 pl-1 transition hover:bg-white/40 dark:hover:bg-white/10" aria-haspopup="menu" aria-expanded={menu}>

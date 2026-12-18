@@ -1,0 +1,45 @@
+# CGI School Management System
+
+School management app for **CGI Homeschool** (Yayasan Cendekia Global Intrapersona, Jakarta). Owner: Dimas Ismanto (address him as "Lord Dimas"; he writes in Indonesian or English). UI copy is **Bahasa Indonesia**.
+
+Live: https://cgi-school-management.vercel.app · Repo: dimasism97/cgi-school-management · Vercel team `dimasism97-5489s-projects`, project `cgi-school-management` (every push to `main` deploys **production**; use a branch for previews).
+
+## Stack
+- Next.js 15 App Router, React 19, TypeScript, Tailwind v4 (`app/globals.css`, component classes inside `@layer components`), motion (`motion/react`), lucide-react (only icons listed in `components/glass/Icon.tsx` are bundled — add new names there).
+- Supabase project `cmxozemscmdlynjcnpad` (region ap-southeast-1). Vercel functions pinned to `sin1` (`vercel.json`) — keep them next to the DB.
+- Office: TipTap v3 (docs), @fortune-sheet/react (sheets), ExcelJS + papaparse (import/export), mammoth (.docx import), html-to-docx (`/api/export/docx`).
+- TypeScript must stay on **5.9** (TS 7 breaks `next.config.ts`).
+
+## Architecture
+- `lib/resources.ts` — single config for every data module (fields, sections, list columns, filters, children). Generic pages `app/(console)/[res]/…` (list, new, [id], edit, impor) render from it.
+- `app/(console)/@sheet` — parallel slot with intercepting routes: add/edit/import open as a right **side sheet** (`components/shell/SideSheet.tsx`); `[...rest]` returns null to close it.
+- `components/shell/StackView.tsx` — stack navigation; keys on the main slot's segments; `FrozenRouter` freezes only the exiting page.
+- `components/shell/ContextMenu.tsx` — global right-click menu (links/rows via `data-href`, phones via `data-ctx-phone`), element menus via `useContextMenu().open(e, items)`.
+- `lib/data.ts` — `getMe()` (cached; `auth.getClaims()` + one RPC `me()` for profile+permissions), `listRows`, `getRow`, `resolveRefs`.
+- Access: role → module permission matrix in table `permissions`, enforced by RLS via `can_read/can_write` (wrapped as `(select …)`). Approvals (cash, payroll) only by `pimpinan` (DB triggers). Roles: pimpinan, akademik, operasional, manager, admin_akademik, admin_keuangan, pendidik (portal), orang_tua (portal).
+- Users are `<username>@cgi-sms.local`; created via RPC `admin_create_user`. Never put passwords in code or chat.
+- DB changes: add a numbered file in `supabase/migrations/` and apply it (Supabase MCP `apply_migration` or `supabase db push`). New module tables: `select public.setup_table('<table>', '<module>')` adds std columns, RLS, touch + audit triggers.
+- Demo data: rows flagged `is_demo`; `seed_demo()` / `purge_demo()` (pimpinan only).
+
+## Done (as of 18 Dec 2026)
+All modules CRUD, PPDB kanban, week calendar with clash detection, finance (invoices → payments → cash, payroll from attendance, P&L export), docs & sheets with versions/locks, print pages (invoice, receipt, reports), settings (users, permission matrix, demo data, Excel import), audit log, side-sheet forms, right-click menus, Excel/CSV import + .xlsx export for every module, WhatsApp contact buttons/templates, STIFIn profiles for student/guardians/teachers/leads (`lib/stifin.ts`, `components/stifin/StifinBadge.tsx`), notification center with one-click actions (`app/(console)/notify-actions.ts`, `components/shell/Notifications.tsx`, bell in header).
+
+Migration `010_features.sql` is **applied** and adds the DB side for: `todos`, `rooms`/`room_bookings` (clash trigger), `saved_views`, `log_activity()`, `public_register()` (anon PPDB form), `teacher_sessions()`/`teacher_mark()` (teacher portal), `parent_overview()` (parent portal), `admin_link_portal()`, photo columns (`students.photo_path`, `teachers.photo_path`, `profiles.avatar_path`, `payments.proof_path`, bucket `files`), `teachers.availability_grid`.
+
+## Backlog requested by Lord Dimas (build in this order, deploy per phase)
+1. Mobile bottom nav bar (lg:hidden, safe-area, center "+" quick-add sheet), pad `main` for it.
+2. Global search Ctrl+K (students, teachers, leads, invoice numbers, documents, pages, actions) + keyboard shortcuts (N new, I import, E edit, / search, g d/k/t, ? help).
+3. PWA: `app/manifest.ts`, 192/512 icons, minimal service worker + offline page.
+4. To Do like Microsoft To Do on `/todo` (My Day, Important, Planned, Tasks, custom lists, shared lists, steps, notes, due date/time, reminder, repeat, assign) and todos shown on the calendar (personal + shared).
+5. Photo upload (students, teachers, management profile avatars) to private bucket `files` with signed URLs; payment proof upload.
+6. Office in 2 steps: `/dokumen/[id]` = viewer (read-only, export, print), `/dokumen/[id]/edit` = full editor (font family/size, colors, sub/superscript, task list, table merge/split/header, image upload, page break, find & replace, word count, zoom).
+7. One-way Google Sheet → app sync per module (service account, "Sync now" + scheduled) and nightly .xlsx backup to a Drive folder. Needs a Google Cloud service account from Lord Dimas (env vars on Vercel).
+8. Summary report for documentation (weekly/monthly: students, attendance, finance, PPDB, academics, incidents, complaints) printable + management dashboard.
+9. Activity log for all staff (human-readable timeline per person, filters, login events via `log_activity`).
+10. Earlier 20 suggestions: parent portal, teacher portal, reminders, report-ready WA, teacher matching, availability grid, room booking, payment proof, public registration form `/daftar`, management dashboard, Ctrl+K, inline quick edit, saved views, shortcuts, hover cards, undo delete, bulk actions, duplicate schedule week, bulk report autofill, PWA.
+
+## Conventions
+- Brand: navy #153B59, academic blue #6D91AC, silver #D4DDE5, ivory #F5F6F4, gold #CF9D46; Montserrat / Inter / DM Serif Display (self-hosted via next/font/local).
+- Dates/times in Asia/Jakarta; datetime inputs saved with `+07:00`.
+- Glass effects are expensive: avoid nested `backdrop-filter`, no animated backgrounds behind glass.
+- Before pushing: `npx tsc --noEmit` and `npm run build` must pass.
