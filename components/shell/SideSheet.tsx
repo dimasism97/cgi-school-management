@@ -1,11 +1,11 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useDragControls, type PanInfo } from "motion/react";
 import { X } from "lucide-react";
 import clsx from "clsx";
 import { Icon } from "@/components/glass/Icon";
-import { takeMorphOrigin } from "@/lib/morph";
+import { revealFrom, takeMorphOrigin } from "@/lib/morph";
 import { haptic, useMediaNow } from "@/lib/prefs";
 
 const EASE = [0.32, 0.72, 0, 1] as const;
@@ -40,19 +40,13 @@ export function SideSheet({ title, subtitle, icon, children }: { title: string; 
   };
   const startDrag = (e: React.PointerEvent) => { if (phone && !(e.target as HTMLElement).closest("button, a, input")) drag.start(e); };
 
-  // grow out of the tapped element (circle reveal in viewport coordinates)
-  const at = origin ? `${Math.round(origin.x + origin.w / 2)}px ${Math.round(origin.y + origin.h / 2)}px` : null;
-  const morph = at ? {
-    initial: { clipPath: `circle(${Math.max(origin!.w, origin!.h) / 2}px at ${at})` },
-    animate: { clipPath: `circle(150% at ${at})` },
-    exit: { clipPath: `circle(${Math.max(origin!.w, origin!.h) / 2}px at ${at})` },
-    transition: { duration: 0.5, ease: EASE },
-  } : null;
   // both axes in every variant, so switching phone ⇄ desktop mid-animation can never leave the sheet off-screen
   const slide = phone
     ? { initial: { x: 0, y: "100%" }, animate: { x: 0, y: 0 }, exit: { x: 0, y: "100%" }, transition: { duration: 0.42, ease: EASE } }
     : { initial: { x: "100%", y: 0 }, animate: { x: 0, y: 0 }, exit: { x: "100%", y: 0 }, transition: { duration: 0.42, ease: EASE } };
-  const anim = morph ?? slide;
+  // grow out of the tapped element instead of sliding in
+  const asideRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => { if (origin && asideRef.current) revealFrom(asideRef.current, origin, 0.5); }, [origin]);
 
   return (
     <AnimatePresence onExitComplete={() => router.back()}>
@@ -60,8 +54,8 @@ export function SideSheet({ title, subtitle, icon, children }: { title: string; 
         <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={title}>
           <motion.div className="absolute inset-0 bg-[#0b1724]/30 backdrop-blur-[2px]" onClick={close}
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} />
-          <motion.div className="pointer-events-none absolute inset-0" {...anim}>
-            <motion.aside
+          <motion.div className="pointer-events-none absolute inset-0" initial={origin ? false : slide.initial} animate={slide.animate} exit={slide.exit} transition={slide.transition}>
+            <motion.aside ref={asideRef}
               drag={phone ? "y" : false} dragControls={drag} dragListener={false}
               dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0.06, bottom: 0.75 }} onDragEnd={onDragEnd}
               className={clsx("glass pointer-events-auto absolute flex flex-col overflow-hidden",

@@ -43,7 +43,7 @@ export default async function DetailPage({ params }: { params: Promise<{ res: st
   return (
     <div className="mx-auto max-w-6xl">
       <Crumb path={`/${key}/${id}`} label={label} />
-      <PageHeader title={label} subtitle={`${res.singular}${res.subtitle ? " · " + res.subtitle(row) : ""}`} icon={res.icon}>
+      <PageHeader morphId={id} title={label} subtitle={`${res.singular}${res.subtitle ? " · " + res.subtitle(row) : ""}`} icon={res.icon}>
         <RecordActions resKey={key} id={id} flags={{ canWrite: !!perms[res.module]?.write, isPimpinan: profile.role === "pimpinan", row }} />
       </PageHeader>
       <div className="mb-4 flex flex-wrap items-center gap-2">

@@ -70,6 +70,9 @@ export async function saveRecord(resKey: string, id: string | null, _prev: R, fd
   }
   revalidatePath("/", "layout");
   const back = String(fd.get("_return") || "");
+  const next = String(fd.get("_next") || "");
+  if (next === "new") redirect(`/${resKey}/new?_t=${Date.now()}${back && back.startsWith("/") ? `&_return=${encodeURIComponent(back)}` : ""}`);
+  if (next === "list") redirect(`/${resKey}`);
   redirect(back && back.startsWith("/") ? back : `/${resKey}/${newId}`);
 }
 
@@ -80,6 +83,30 @@ export async function deleteRecord(resKey: string, id: string, returnTo?: string
   if (error) return { error: friendly(error.message) };
   revalidatePath("/", "layout");
   redirect(returnTo && returnTo.startsWith("/") ? returnTo : `/${resKey}`);
+}
+
+/** Soft delete that returns instead of redirecting, so the client can offer "Urungkan". */
+export async function softDelete(resKey: string, id: string) {
+  const res = RES[resKey];
+  if (!res) return { error: "Modul tidak dikenal" };
+  const { supabase, perms } = await getMe();
+  if (!perms[res.module]?.write) return { error: "Anda hanya punya akses baca di modul ini." };
+  const { error } = await supabase.from(res.table).update({ deleted_at: new Date().toISOString() }).eq("id", id);
+  if (error) return { error: friendly(error.message) };
+  revalidatePath("/", "layout");
+  return { ok: `${res.singular} dihapus` };
+}
+
+/** Undo for softDelete. */
+export async function restoreRecord(resKey: string, id: string) {
+  const res = RES[resKey];
+  if (!res) return { error: "Modul tidak dikenal" };
+  const { supabase, perms } = await getMe();
+  if (!perms[res.module]?.write) return { error: "Anda hanya punya akses baca di modul ini." };
+  const { error } = await supabase.from(res.table).update({ deleted_at: null }).eq("id", id);
+  if (error) return { error: friendly(error.message) };
+  revalidatePath("/", "layout");
+  return { ok: `${res.singular} dikembalikan` };
 }
 
 export async function quickUpdate(resKey: string, id: string, patch: Record<string, unknown>) {

@@ -8,7 +8,7 @@ import {
   MessageCircle, Phone, FileDown, ChevronRight, Search, type LucideIcon,
 } from "lucide-react";
 import { RES } from "@/lib/resources";
-import { deleteRecord } from "@/app/(console)/actions";
+import { useUndoDelete, duplicateHref } from "@/components/data/RecordActions";
 import { useToast } from "@/components/glass/Toast";
 import { waLink } from "@/components/contact/Contact";
 
@@ -32,6 +32,7 @@ export function ContextMenuProvider({ children, onToggleSidebar, onToggleTheme }
   const router = useRouter();
   const path = usePathname();
   const toast = useToast();
+  const undoDelete = useUndoDelete();
 
   const copy = useCallback((t: string, what = "Disalin") => { navigator.clipboard.writeText(t).then(() => toast(what)); }, [toast]);
 
@@ -81,11 +82,11 @@ export function ContextMenuProvider({ children, onToggleSidebar, onToggleTheme }
         if (key === "laporan") items.push({ label: "Cetak laporan", icon: FileDown, href: `/cetak/laporan/${id}`, newTab: true });
         items.push({ label: "Salin tautan", icon: Link2, onSelect: () => copy(location.origin + href, "Tautan disalin") },
           { label: "Hapus", icon: Trash2, danger: true, confirm: "Klik lagi untuk menghapus",
-            onSelect: async () => { const r = await deleteRecord(key, id, path === href ? `/${key}` : path); if (r?.error) toast(r.error, "err"); } });
+            onSelect: () => undoDelete(key, id, () => { if (path === href) router.push(`/${key}`); else router.refresh(); }) });
       } else items.push({ label: "Salin tautan", icon: Link2, onSelect: () => copy(location.origin + href, "Tautan disalin") });
     }
     return { items, title };
-  }, [copy, path, toast]);
+  }, [copy, path, router, undoDelete]);
 
   const open = useCallback((e: React.MouseEvent | MouseEvent, extra: CtxItem[], title?: string) => {
     e.preventDefault(); e.stopPropagation();

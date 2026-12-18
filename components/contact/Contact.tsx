@@ -3,6 +3,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { MessageCircle, Phone, Mail, ChevronDown } from "lucide-react";
 import { StifinBadge } from "@/components/stifin/StifinBadge";
+import { HoldMenu, type HoldItem } from "@/components/glass/HoldMenu";
 
 /** 0812… / +62 812… / 62812… → 62812… for wa.me */
 export function waNumber(phone: string) {
@@ -13,7 +14,16 @@ export function waNumber(phone: string) {
 }
 export const waLink = (phone: string, text?: string) => `https://wa.me/${waNumber(phone)}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 
-export function WaButton({ phone, text, label }: { phone: string; text?: string; label?: string }) {
+/** WhatsApp chip: tap = chat, hold = pick a message template. */
+export function WaButton({ phone, text, label, wali, siswa }: { phone: string; text?: string; label?: string; wali?: string; siswa?: string }) {
+  return (
+    <HoldMenu title="Kirim WhatsApp" items={waItems(phone, wali, siswa)} align="right">
+      <WaChip phone={phone} text={text} label={label} />
+    </HoldMenu>
+  );
+}
+
+function WaChip({ phone, text, label }: { phone: string; text?: string; label?: string }) {
   return (
     <a href={waLink(phone, text)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} title="Chat WhatsApp"
       className="inline-flex h-6 items-center gap-1 rounded-full bg-[#25D366]/15 px-1.5 text-[#128C7E] transition hover:bg-[#25D366]/30 dark:text-[#4ce08a]">
@@ -33,12 +43,19 @@ const TEMPLATES: { label: string; text: string }[] = [
   { label: "Tanpa pesan", text: "" },
 ];
 
+const fillT = (t: string, wali?: string, siswa?: string) => t.replace("{wali}", wali || "Bapak/Ibu").replace("{siswa}", siswa || "ananda");
+function waItems(phone: string, wali?: string, siswa?: string): HoldItem[] {
+  return TEMPLATES.map((t) => ({ label: t.label, sub: t.text ? fillT(t.text, wali, siswa) : undefined, icon: MessageCircle, href: waLink(phone, fillT(t.text, wali, siswa) || undefined), newTab: true }));
+}
+
 function WaMenu({ phone, wali, siswa }: { phone: string; wali: string; siswa?: string }) {
   const [open, setOpen] = useState(false);
   const fill = (t: string) => t.replace("{wali}", wali || "Bapak/Ibu").replace("{siswa}", siswa ?? "ananda");
   return (
     <div className="relative inline-flex">
-      <a href={waLink(phone, fill(TEMPLATES[0].text))} target="_blank" rel="noreferrer" className="btn btn-sm rounded-r-none !bg-[#25D366] !text-white !border-[#25D366]"><MessageCircle size={14} /> WhatsApp</a>
+      <HoldMenu title="Kirim WhatsApp" items={waItems(phone, wali, siswa)}>
+        <a href={waLink(phone, fill(TEMPLATES[0].text))} target="_blank" rel="noreferrer" title="Tahan untuk memilih template" className="btn btn-sm rounded-r-none !bg-[#25D366] !text-white !border-[#25D366]"><MessageCircle size={14} /> WhatsApp</a>
+      </HoldMenu>
       <button type="button" className="btn btn-sm btn-icon rounded-l-none !bg-[#1fb85a] !text-white !border-[#1fb85a]" onClick={() => setOpen((o) => !o)} aria-label="Pilih template pesan"><ChevronDown size={14} /></button>
       <AnimatePresence>
         {open && (

@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { Check, X } from "lucide-react";
+import { useHold, holdRingStyle } from "@/lib/hold";
 
 const morph = { type: "spring" as const, stiffness: 380, damping: 26, mass: 0.9 };
 
@@ -11,8 +12,8 @@ const morph = { type: "spring" as const, stiffness: 380, damping: 26, mass: 0.9 
  * the pill stretches, a droplet (✕) splits off its edge, a liquid bridge snaps.
  * Second click on ✓ runs onConfirm. Reverts automatically after `timeout` ms.
  */
-export function ConfirmMorph({ children, onConfirm, variant = "danger", size, confirmText = "Yakin?", disabled, className, timeout = 4000, title }:
-  { children: React.ReactNode; onConfirm: () => void | Promise<unknown>; variant?: "danger" | "primary" | "gold"; size?: "sm"; confirmText?: string; disabled?: boolean; className?: string; timeout?: number; title?: string }) {
+export function ConfirmMorph({ children, onConfirm, variant = "danger", size, confirmText = "Yakin?", disabled, className, timeout = 4000, title, holdToConfirm = variant === "danger" }:
+  { children: React.ReactNode; onConfirm: () => void | Promise<unknown>; variant?: "danger" | "primary" | "gold"; size?: "sm"; confirmText?: string; disabled?: boolean; className?: string; timeout?: number; title?: string; holdToConfirm?: boolean }) {
   const [state, setState] = useState<"idle" | "ask" | "busy">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
@@ -22,19 +23,23 @@ export function ConfirmMorph({ children, onConfirm, variant = "danger", size, co
     clear(); setState("busy");
     try { await onConfirm(); } finally { setState("idle"); }
   };
+  // press-and-hold the idle button = confirm in one gesture (ring fills while holding)
+  const hold = useHold(() => { if (holdToConfirm && state === "idle") run(); }, 700);
   const color = variant === "danger" ? "btn-danger" : variant === "gold" ? "btn-gold" : "btn-primary";
   const sm = size === "sm" ? "btn-sm" : "";
   const asking = state !== "idle";
   return (
     <motion.span layout transition={morph} className={clsx("relative inline-flex items-center", className)}>
       <motion.button
-        type="button" layout title={title} disabled={disabled || state === "busy"}
+        type="button" layout title={title ?? (holdToConfirm ? "Klik dua kali, atau tahan untuk langsung" : undefined)} disabled={disabled || state === "busy"}
+        {...(holdToConfirm && state === "idle" ? hold.bind : {})}
         onClick={asking ? run : ask}
         transition={{ layout: morph, default: { duration: 0.55, ease: [0.32, 0.72, 0, 1] } }}
         whileTap={{ scale: 0.9, scaleX: 1.06 }}
         animate={asking ? { scaleY: [1, 0.86, 1.04, 1], scaleX: [1, 1.12, 0.97, 1] } : { scaleY: 1, scaleX: 1 }}
-        className={clsx("btn", sm, asking ? color : variant === "danger" ? "" : color)}
+        className={clsx("btn relative", sm, asking ? color : variant === "danger" ? "" : color)}
       >
+        {hold.progress > 0 && <span aria-hidden className="pointer-events-none absolute -inset-1 rounded-full" style={holdRingStyle(hold.progress)} />}
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.span key={state === "idle" ? "a" : "b"} className="inline-flex items-center gap-1.5"
             initial={{ opacity: 0, y: 8, filter: "blur(4px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={{ opacity: 0, y: -8, filter: "blur(4px)" }}

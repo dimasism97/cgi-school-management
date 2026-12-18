@@ -1,8 +1,8 @@
 "use client";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { motion } from "motion/react";
-import { Search, ChevronLeft, ChevronRight, Download, Inbox, SlidersHorizontal, ChevronRight as Chev } from "lucide-react";
+import { animate, motion, useMotionValue, useTransform } from "motion/react";
+import { Search, ChevronLeft, ChevronRight, Download, Inbox, SlidersHorizontal, ChevronRight as Chev, Pencil, Trash2 } from "lucide-react";
 import clsx from "clsx";
 import { RES, optionLabel } from "@/lib/resources";
 import { exportRows, countRows } from "@/app/(console)/import-actions";
@@ -15,6 +15,8 @@ import { StifinBadge } from "@/components/stifin/StifinBadge";
 import { WaButton } from "@/components/contact/Contact";
 import { BottomSheet } from "@/components/shell/BottomSheet";
 import { setMorphOrigin } from "@/lib/morph";
+import { useUndoDelete } from "@/components/data/RecordActions";
+import { haptic } from "@/lib/prefs";
 
 type Row = Record<string, unknown>;
 const CHIP_FIELDS = new Set(["status", "stage", "attendance", "fee_status", "entry_status", "direction", "condition", "severity", "kind", "period", "approved", "is_active"]);
@@ -31,8 +33,34 @@ function pageList(page: number, pages: number): (number | "…")[] {
   return out;
 }
 
-export function ListView({ resKey, rows, refs, count, page, pageSize, compact, hideSearch, basePath, hideCols }:
-  { resKey: string; rows: Row[]; refs: Record<string, Record<string, string>>; count: number; page: number; pageSize: number; compact?: boolean; hideSearch?: boolean; basePath?: string; hideCols?: string[] }) {
+const ACTIONS_W = 148;
+/** Phone card that slides left to reveal Edit / Hapus. Tapping an open card closes it. */
+function SwipeCard({ enabled, open, onOpen, onEdit, onDelete, children, ...li }:
+  { enabled: boolean; open: boolean; onOpen: (o: boolean) => void; onEdit: () => void; onDelete: () => void; children: React.ReactNode } & React.ComponentProps<typeof motion.li>) {
+  const x = useMotionValue(0);
+  const dragged = useRef(0);
+  const actionsOpacity = useTransform(x, [-24, -2], [1, 0]);
+  useEffect(() => { animate(x, open ? -ACTIONS_W : 0, { type: "spring", stiffness: 520, damping: 42 }); }, [open, x]);
+  if (!enabled) return <motion.li {...li}>{children}</motion.li>;
+  return (
+    <motion.li {...li} onClick={undefined} className="relative overflow-hidden">
+      <motion.div className="absolute inset-y-0 right-0 flex" style={{ width: ACTIONS_W, opacity: actionsOpacity }} aria-hidden={!open}>
+        <button type="button" tabIndex={open ? 0 : -1} onClick={onEdit} className="flex flex-1 flex-col items-center justify-center gap-1 bg-[var(--color-academic)] text-xs font-semibold text-white"><Pencil size={17} /> Edit</button>
+        <button type="button" tabIndex={open ? 0 : -1} onClick={onDelete} className="flex flex-1 flex-col items-center justify-center gap-1 bg-red-600 text-xs font-semibold text-white"><Trash2 size={17} /> Hapus</button>
+      </motion.div>
+      <motion.div drag="x" dragDirectionLock dragConstraints={{ left: -ACTIONS_W, right: 0 }} dragElastic={{ left: 0.15, right: 0 }} style={{ x }}
+        onDragStart={() => { dragged.current = Date.now(); }}
+        onDragEnd={(_, i) => { dragged.current = Date.now(); const o = i.offset.x < -50 || i.velocity.x < -400; if (o !== open) haptic(8); onOpen(o); if (!o) animate(x, 0, { type: "spring", stiffness: 520, damping: 42 }); else animate(x, -ACTIONS_W, { type: "spring", stiffness: 520, damping: 42 }); }}
+        onClick={(e) => { if (Date.now() - dragged.current < 250) return; if (open) { e.stopPropagation(); onOpen(false); return; } (li.onClick as ((e: React.MouseEvent<HTMLElement>) => void) | undefined)?.(e as unknown as React.MouseEvent<HTMLElement>); }}
+        className="relative flex min-h-16 cursor-pointer touch-pan-y items-center gap-3 bg-[var(--th-bg)] px-4 py-3 active:bg-black/5 dark:active:bg-white/5">
+        {children}
+      </motion.div>
+    </motion.li>
+  );
+}
+
+export function ListView({ resKey, rows, refs, count, page, pageSize, compact, hideSearch, basePath, hideCols, canWrite }:
+  { resKey: string; rows: Row[]; refs: Record<string, Record<string, string>>; count: number; page: number; pageSize: number; compact?: boolean; hideSearch?: boolean; basePath?: string; hideCols?: string[]; canWrite?: boolean }) {
   const res = RES[resKey];
   const router = useRouter();
   const toast = useToast();
@@ -65,6 +93,8 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
   const metaCols = cols.filter((c) => c !== titleCol && c !== chipCol && c !== moneyCol && c !== phoneCol && c.name !== "stifin_type").slice(0, 3);
   const titleOf = (r: Row) => display(titleCol, r[titleCol.name], refs[titleCol.name]);
   const metaOf = (r: Row) => metaCols.map((c) => display(c, r[c.name], refs[c.name])).filter(Boolean).join(" · ");
+  const [swiped, setSwiped] = useState<string | null>(null);
+  const undoDelete = useUndoDelete();
   const go = (r: Row, el: HTMLElement) => {
     const t = (el.querySelector("[data-morph-title]") as HTMLElement | null) ?? el;
     setMorphOrigin(t.getBoundingClientRect(), { id: String(r.id), title: titleOf(r) });
@@ -166,7 +196,10 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
               const chipVal = chipCol ? r[chipCol.name] : null;
               const money = moneyCol ? r[moneyCol.name] : null;
               return (
-                <motion.li key={String(r.id)} initial={firstPaint.current ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 10) * 0.02, duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
+                <SwipeCard key={String(r.id)} enabled={!!canWrite && !compact} open={swiped === String(r.id)} onOpen={(o) => setSwiped(o ? String(r.id) : null)}
+                  onEdit={() => { setSwiped(null); router.push(`/${res.key}/${r.id}/edit`); }}
+                  onDelete={() => { setSwiped(null); undoDelete(res.key, String(r.id), () => router.refresh()); }}
+                  initial={firstPaint.current ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 10) * 0.02, duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
                   data-href={`/${res.key}/${r.id}`} data-ctx-title={titleOf(r) || res.singular}
                   onClick={(e) => go(r, e.currentTarget)} className="flex min-h-16 cursor-pointer items-center gap-3 px-4 py-3 active:bg-black/5 dark:active:bg-white/5">
                   <div className="min-w-0 flex-1">
@@ -180,7 +213,7 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
                     {moneyCol && money !== null && money !== undefined && <span className="text-xs font-semibold tabular-nums">{display(moneyCol, money, refs[moneyCol.name])}</span>}
                   </div>
                   {phoneCol && r[phoneCol.name] ? <span onClick={(e) => e.stopPropagation()} data-ctx-phone={String(r[phoneCol.name])}><WaButton phone={String(r[phoneCol.name])} /></span> : <Chev size={16} className="shrink-0 text-[var(--ink-2)]/60" />}
-                </motion.li>
+                </SwipeCard>
               );
             })}
           </ul>

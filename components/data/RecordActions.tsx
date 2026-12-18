@@ -2,11 +2,50 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { motion } from "motion/react";
-import { Pencil, Trash2, UserCheck, Wand2, BadgeCheck, Printer, Wallet, CheckCircle2 } from "lucide-react";
+import { Pencil, Trash2, UserCheck, Wand2, BadgeCheck, Printer, Wallet, CheckCircle2, CopyPlus, Link2 } from "lucide-react";
 import { ConfirmMorph } from "@/components/glass/ConfirmMorph";
 import { GlassLink } from "@/components/glass/GlassButton";
 import { useToast } from "@/components/glass/Toast";
-import { deleteRecord, convertLead, quickUpdate, autofillReport, finalizeReport } from "@/app/(console)/actions";
+import { softDelete, restoreRecord, convertLead, quickUpdate, autofillReport, finalizeReport } from "@/app/(console)/actions";
+import { HoldMenu } from "@/components/glass/HoldMenu";
+import { RES } from "@/lib/resources";
+
+/** Fields that must stay unique are left out when duplicating. */
+const UNIQUE = new Set(["nis", "number", "code", "ref_no", "series_id", "student_id_converted"]);
+
+/** /res/new?… prefilled from an existing row ("Duplikat"). */
+export function duplicateHref(resKey: string, row: Record<string, unknown>) {
+  const res = RES[resKey];
+  const p = new URLSearchParams();
+  for (const f of res.fields) {
+    if (f.type === "readonly" || f.hideInForm || UNIQUE.has(f.name)) continue;
+    const v = row[f.name];
+    if (v === null || v === undefined || v === "") continue;
+    let s: string;
+    if (f.type === "datetime") { const d = new Date(String(v)); if (isNaN(d.getTime())) continue; s = new Date(d.getTime() + 7 * 36e5).toISOString().slice(0, 16); }
+    else if (f.type === "date") s = String(v).slice(0, 10);
+    else s = String(v);
+    if (s.length > 400) continue;
+    p.set(f.name, s);
+  }
+  return `/${resKey}/new?${p.toString()}`;
+}
+
+/** Soft delete with an "Urungkan" toast; returns true when deleted. */
+export function useUndoDelete() {
+  const toast = useToast();
+  const router = useRouter();
+  return async (resKey: string, id: string, after?: () => void) => {
+    const r = await softDelete(resKey, id);
+    if (r.error) { toast(r.error, "err"); return false; }
+    toast(r.ok!, "ok", { action: { label: "Urungkan", onClick: async () => {
+      const u = await restoreRecord(resKey, id);
+      if (u.error) toast(u.error, "err"); else { toast(u.ok!); router.refresh(); }
+    } } });
+    after?.();
+    return true;
+  };
+}
 
 type Flags = { canWrite: boolean; isPimpinan: boolean; row: Record<string, unknown> };
 
@@ -20,6 +59,8 @@ export function RecordActions({ resKey, id, flags }: { resKey: string; id: strin
     else { if (r && "ok" in r && r.ok) toast(r.ok); start(() => router.refresh()); }
   };
   const { row, canWrite, isPimpinan } = flags;
+  const undoDelete = useUndoDelete();
+  const copyLink = () => navigator.clipboard.writeText(`${location.origin}/${resKey}/${id}`).then(() => toast("Tautan disalin"));
   const sisa = Number(row.total ?? 0) - Number(row.paid ?? 0);
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -53,8 +94,16 @@ export function RecordActions({ resKey, id, flags }: { resKey: string; id: strin
           <BadgeCheck size={16} /> {row.status === "draft" ? "Setujui" : "Tandai dibayar"}
         </ConfirmMorph>
       )}
-      {canWrite && <GlassLink href={`/${resKey}/${id}/edit`} variant="primary"><Pencil size={16} /> Edit</GlassLink>}
-      {canWrite && <ConfirmMorph confirmText="Hapus" onConfirm={() => run(deleteRecord(resKey, id))}><Trash2 size={16} /> Hapus</ConfirmMorph>}
+      {canWrite && (
+        <HoldMenu title="Pilihan lain" items={[
+          { label: "Duplikat", sub: "Buat data baru dengan isian yang sama", icon: CopyPlus, href: duplicateHref(resKey, row) },
+          { label: "Salin tautan", icon: Link2, onSelect: copyLink },
+          { label: "Cetak halaman", icon: Printer, onSelect: () => window.print() },
+        ]}>
+          <GlassLink href={`/${resKey}/${id}/edit`} variant="primary" title="Edit (E) · tahan untuk pilihan lain"><Pencil size={16} /> Edit</GlassLink>
+        </HoldMenu>
+      )}
+      {canWrite && <ConfirmMorph confirmText="Hapus" onConfirm={() => undoDelete(resKey, id, () => router.push(`/${resKey}`))}><Trash2 size={16} /> Hapus</ConfirmMorph>}
     </div>
   );
 }

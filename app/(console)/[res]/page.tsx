@@ -1,11 +1,12 @@
 import { notFound } from "next/navigation";
-import { Plus, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import { getRes } from "@/lib/resources";
 import { getMe, listRows, resolveRefs, PAGE_SIZE } from "@/lib/data";
 import { PageHeader } from "@/components/data/PageHeader";
 import { ListView } from "@/components/data/ListView";
 import { GlassLink } from "@/components/glass/GlassButton";
 import { NoAccess } from "@/components/data/NoAccess";
+import { AddButton } from "@/components/data/AddButton";
 
 const EXTRA: Record<string, { href: string; label: string }[]> = {
   ppdb: [{ href: "/papan-ppdb", label: "Papan PPDB" }],
@@ -34,10 +35,10 @@ export default async function ListPage({ params, searchParams }: { params: Promi
       <PageHeader title={res.title} subtitle={`${count} ${res.singular.toLowerCase()}`} icon={res.icon}>
         {EXTRA[key]?.map((x) => <GlassLink key={x.href} href={x.href}>{x.label}</GlassLink>)}
         {perms[res.module]?.write && <GlassLink href={`/${key}/impor`}><Upload size={16} /> Impor</GlassLink>}
-        {perms[res.module]?.write && <GlassLink href={`/${key}/new`} variant="primary"><Plus size={16} /> Tambah {res.singular.toLowerCase()}</GlassLink>}
+        {perms[res.module]?.write && <AddButton resKey={key} singular={res.singular} />}
       </PageHeader>
       {error && <p className="mb-3 rounded-2xl bg-red-500/10 px-4 py-3 text-sm text-red-700">{error}</p>}
-      <ListView resKey={key} rows={rows} refs={refs} count={count} page={page} pageSize={PAGE_SIZE} />
+      <ListView resKey={key} rows={rows} refs={refs} count={count} page={page} pageSize={PAGE_SIZE} canWrite={!!perms[res.module]?.write} />
     </div>
   );
 }

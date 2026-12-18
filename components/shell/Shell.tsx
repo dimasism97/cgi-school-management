@@ -15,6 +15,9 @@ import { NotificationBell } from "./Notifications";
 import { CommandProvider, Kbd, isMac } from "./CommandPalette";
 import { BottomNav, BottomBarProvider } from "./BottomNav";
 import { PrefsProvider, usePrefs } from "@/lib/prefs";
+import { useHold, holdRingStyle } from "@/lib/hold";
+import { setMorphOrigin } from "@/lib/morph";
+import { ShellEffects } from "./ShellEffects";
 import type { NavItem } from "@/lib/resources";
 
 const spring = { type: "spring" as const, stiffness: 340, damping: 34 };
@@ -106,6 +109,10 @@ function ShellInner({ nav, perms, user, children, signOut, sheet }: ShellProps) 
   const isRoot = crumbs.length <= 1;
   const title = crumbs.at(-1)?.label ?? "";
   const sbw = collapsed ? 76 : prefs.sidebarWidth;
+  // search button: tap = palette (grows out of the button), hold = voice search
+  const searchFrom = (el: HTMLElement, ev: string) => { setMorphOrigin(el.getBoundingClientRect(), { id: "palette" }); window.dispatchEvent(new Event(ev)); };
+  const searchBtn = useRef<HTMLButtonElement>(null);
+  const searchHold = useHold(() => { if (searchBtn.current) searchFrom(searchBtn.current, "cgi:voice"); });
 
   return (
     <ToastProvider>
@@ -113,6 +120,7 @@ function ShellInner({ nav, perms, user, children, signOut, sheet }: ShellProps) 
       <CommandProvider nav={nav} perms={perms} onToggleTheme={toggleTheme} onToggleSidebar={toggle} signOut={signOut}>
       <CrumbProvider>
       <BottomBarProvider>
+        <ShellEffects />
         <Sidebar nav={nav} collapsed={collapsed} onToggle={toggle} mobileOpen={mobile} onClose={() => setMobile(false)} />
         <div data-app-shell className="min-h-screen transition-[padding] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] lg:pl-[var(--sbw)]"
           style={{ "--sbw": `${sbw + 24}px` } as React.CSSProperties}>
@@ -127,8 +135,9 @@ function ShellInner({ nav, perms, user, children, signOut, sheet }: ShellProps) 
                   className="truncate px-1 text-[15px] font-bold text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>{title}</motion.span>
               </div>
               <div className="hidden min-w-0 flex-1 md:block"><Breadcrumbs /></div>
-              <button onClick={() => window.dispatchEvent(new Event("cgi:search"))} aria-label="Cari (Ctrl K)" title={`Cari & perintah (${mod} K)`} data-search-btn data-hold
-                className="btn btn-icon btn-sm md:!w-auto md:min-w-52 md:justify-start md:gap-2 md:!px-3 md:!font-normal md:text-[var(--ink-2)]">
+              <button ref={searchBtn} {...searchHold.bind} onClick={(e) => searchFrom(e.currentTarget, "cgi:search")} aria-label="Cari (Ctrl K) — tahan untuk cari dengan suara" title={`Cari & perintah (${mod} K) · tahan = suara`} data-search-btn
+                className="btn btn-icon btn-sm relative md:!w-auto md:min-w-52 md:justify-start md:gap-2 md:!px-3 md:!font-normal md:text-[var(--ink-2)]">
+                {searchHold.progress > 0 && <span aria-hidden className="pointer-events-none absolute -inset-1 rounded-full" style={holdRingStyle(searchHold.progress)} />}
                 <Search size={16} /><span className="hidden flex-1 text-left md:inline">Cari…</span>
                 <span className="hidden items-center gap-0.5 md:flex"><Kbd>{mod}</Kbd><Kbd>K</Kbd></span>
               </button>

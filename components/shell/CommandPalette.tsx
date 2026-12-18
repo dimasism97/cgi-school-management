@@ -1,17 +1,19 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import clsx from "clsx";
 import {
-  Search, Loader2, Plus, Upload, MoonStar, PanelLeft, Keyboard, Bell, RotateCw, LogOut, History, CornerDownLeft, X,
+  Search, Loader2, Plus, Upload, MoonStar, PanelLeft, Keyboard, Bell, RotateCw, LogOut, History, CornerDownLeft, X, Mic,
   GraduationCap, Presentation, UserPlus, ReceiptText, FileText, Sheet,
 } from "lucide-react";
 import { Icon } from "@/components/glass/Icon";
 import { useToast } from "@/components/glass/Toast";
 import { RES, RESOURCES, type NavItem, type Resource } from "@/lib/resources";
 import { globalSearch, type SearchHit } from "@/app/(console)/search-actions";
+import { revealFrom, takeMorphOrigin } from "@/lib/morph";
+import { haptic } from "@/lib/prefs";
 
 type Perms = Record<string, { read: boolean; write: boolean }>;
 type Item = {
@@ -76,6 +78,7 @@ export function CommandProvider({ nav, perms, onToggleTheme, onToggleSidebar, si
   nav: [string, NavItem[]][]; perms: Perms; onToggleTheme: () => void; onToggleSidebar: () => void; signOut: () => Promise<void>; children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const [voice, setVoice] = useState(false);
   const [help, setHelp] = useState(false);
   const [mounted, setMounted] = useState(false);
   const router = useRouter();
@@ -136,12 +139,14 @@ export function CommandProvider({ nav, perms, onToggleTheme, onToggleSidebar, si
         router.push(`/${m[1]}/${m[2]}/edit`);
       }
     };
-    const ev = () => openSearch();
+    const ev = () => { setVoice(false); openSearch(); };
+    const evVoice = () => { setVoice(true); openSearch(); };
     const evHelp = () => openHelp();
     window.addEventListener("keydown", onKey);
     window.addEventListener("cgi:search", ev);
+    window.addEventListener("cgi:voice", evVoice);
     window.addEventListener("cgi:shortcuts", evHelp);
-    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("cgi:search", ev); window.removeEventListener("cgi:shortcuts", evHelp); };
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("cgi:search", ev); window.removeEventListener("cgi:voice", evVoice); window.removeEventListener("cgi:shortcuts", evHelp); };
   }, [open, help, path, perms, allowed, router, toast, currentRes, openSearch, openHelp]);
 
   return (
@@ -150,7 +155,7 @@ export function CommandProvider({ nav, perms, onToggleTheme, onToggleSidebar, si
       {mounted && createPortal(
         <>
           <AnimatePresence>
-            {open && <Palette key="palette" nav={nav} perms={perms} currentRes={currentRes()} onClose={() => setOpen(false)}
+            {open && <Palette key="palette" voice={voice} nav={nav} perms={perms} currentRes={currentRes()} onClose={() => setOpen(false)}
               onToggleTheme={onToggleTheme} onToggleSidebar={onToggleSidebar} signOut={signOut} openHelp={openHelp} />}
           </AnimatePresence>
           <AnimatePresence>{help && <ShortcutHelp key="help" onClose={() => setHelp(false)} />}</AnimatePresence>
@@ -159,8 +164,12 @@ export function CommandProvider({ nav, perms, onToggleTheme, onToggleSidebar, si
   );
 }
 
-function Palette({ nav, perms, currentRes, onClose, onToggleTheme, onToggleSidebar, signOut, openHelp }: {
-  nav: [string, NavItem[]][]; perms: Perms; currentRes: Resource | undefined; onClose: () => void;
+type Rec = { lang: string; interimResults: boolean; continuous: boolean; start: () => void; stop: () => void; abort: () => void;
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null };
+const SpeechRec = () => (typeof window === "undefined" ? undefined : ((window as unknown as Record<string, unknown>).SpeechRecognition ?? (window as unknown as Record<string, unknown>).webkitSpeechRecognition) as (new () => Rec) | undefined);
+
+function Palette({ voice, nav, perms, currentRes, onClose, onToggleTheme, onToggleSidebar, signOut, openHelp }: {
+  voice?: boolean; nav: [string, NavItem[]][]; perms: Perms; currentRes: Resource | undefined; onClose: () => void;
   onToggleTheme: () => void; onToggleSidebar: () => void; signOut: () => Promise<void>; openHelp: () => void;
 }) {
   const router = useRouter();
@@ -176,7 +185,28 @@ function Palette({ nav, perms, currentRes, onClose, onToggleTheme, onToggleSideb
   // phones and tablets have no keyboard shortcuts to show
   const [touch] = useState(() => typeof window !== "undefined" && matchMedia("(pointer: coarse)").matches);
 
-  useEffect(() => { setRecents(readRecents()); inputRef.current?.focus(); }, []);
+  useEffect(() => { setRecents(readRecents()); if (!voice) inputRef.current?.focus(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // grow out of the search button when it was the opener
+  const [origin] = useState(() => (typeof window !== "undefined" ? takeMorphOrigin("palette") : null));
+  const panel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { if (origin && panel.current) revealFrom(panel.current, origin, 0.4); }, [origin]);
+  // voice search (Chrome / Safari, Bahasa Indonesia)
+  const [listening, setListening] = useState(false);
+  const rec = useRef<Rec | null>(null);
+  const canVoice = !!SpeechRec();
+  const listen = useCallback(() => {
+    const R = SpeechRec();
+    if (!R) return;
+    rec.current?.abort();
+    const r = new R(); rec.current = r;
+    r.lang = "id-ID"; r.interimResults = true; r.continuous = false;
+    r.onresult = (e) => { const t = Array.from(e.results).map((x) => x[0].transcript).join(" "); setQ(t); };
+    r.onend = () => { setListening(false); inputRef.current?.focus(); };
+    r.onerror = () => setListening(false);
+    setListening(true); haptic(12);
+    try { r.start(); } catch { setListening(false); }
+  }, []);
+  useEffect(() => { if (voice) listen(); return () => rec.current?.abort(); }, [voice, listen]);
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -279,7 +309,7 @@ function Palette({ nav, perms, currentRes, onClose, onToggleTheme, onToggleSideb
     <div className="fixed inset-0 z-[80]" role="dialog" aria-modal="true" aria-label="Cari & perintah">
       <motion.div className="absolute inset-0 bg-[#0b1724]/30" onClick={onClose}
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} />
-      <motion.div initial={{ opacity: 0, y: -12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.98 }} transition={{ duration: 0.22, ease: EASE }}
+      <motion.div ref={panel} initial={origin ? false : { opacity: 0, y: -12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.98 }} transition={{ duration: 0.22, ease: EASE }}
         className="glass absolute inset-x-3 top-3 mx-auto flex max-h-[calc(100dvh-1.5rem)] max-w-[640px] flex-col overflow-hidden rounded-[24px] sm:top-[12vh] sm:max-h-[72vh]">
         <div className="flex items-center gap-2.5 border-b border-[var(--line)] px-4">
           {loading ? <Loader2 size={18} className="shrink-0 animate-spin text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]" /> : <Search size={18} className="shrink-0 text-[var(--ink-2)]" />}
@@ -288,6 +318,13 @@ function Palette({ nav, perms, currentRes, onClose, onToggleTheme, onToggleSideb
             className="h-14 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-[var(--ink-2)]/70"
             role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-activedescendant={items[active] ? `cmd-${active}` : undefined}
             autoComplete="off" spellCheck={false} enterKeyHint="go" />
+          {canVoice && (
+            <button type="button" onClick={() => (listening ? rec.current?.stop() : listen())} aria-label={listening ? "Berhenti mendengarkan" : "Cari dengan suara"} aria-pressed={listening}
+              className={clsx("btn btn-icon btn-sm relative", listening && "!bg-red-500 !text-white")}>
+              {listening && <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-red-500/40" />}
+              <Mic size={15} />
+            </button>
+          )}
           <button className="btn btn-icon btn-sm sm:hidden" onClick={onClose} aria-label="Tutup"><X size={15} /></button>
           <span className="hidden sm:inline-flex"><Kbd>Esc</Kbd></span>
         </div>

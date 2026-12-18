@@ -1,12 +1,18 @@
 "use client";
-import { useActionState, useState } from "react";
-import { motion } from "motion/react";
-import { Save, Star } from "lucide-react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
+import { Save, Star, Loader2, ListPlus, List, ChevronUp } from "lucide-react";
 import clsx from "clsx";
 import { RES, type Field } from "@/lib/resources";
 import { saveRecord } from "@/app/(console)/actions";
 import { GlassLink } from "@/components/glass/GlassButton";
 import { useSheetClose } from "@/components/shell/SideSheet";
+import { Combobox } from "@/components/data/Combobox";
+import { useHold, holdRingStyle } from "@/lib/hold";
+
+/** Message shown by the shell after the save redirect lands (see Shell → flash). */
+export const setFlash = (msg: string) => { try { sessionStorage.setItem("cgi-flash", msg); } catch { /* private mode */ } };
 
 type Row = Record<string, unknown>;
 
@@ -44,6 +50,7 @@ export function FieldInput({ f, value, options }: { f: Field; value: string; opt
     case "select":
       return (<select {...common}><option value="">—</option>{f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>);
     case "ref":
+      if ((options?.length ?? 0) > 8) return <Combobox name={f.name} id={f.name} options={options!} defaultValue={value} required={f.required} placeholder={`Pilih ${f.label.toLowerCase()}`} />;
       return (<select {...common}><option value="">—</option>{options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>);
     case "bool":
       return (
@@ -78,9 +85,28 @@ export function RecordForm({ resKey, id, row, options, prefill, returnTo, varian
     if (prefill?.[f.name] !== undefined) return prefill[f.name];
     return f.type === "bool" ? String(f.defaultValue === true) : toInput(f, null);
   };
+  const formRef = useRef<HTMLFormElement>(null);
+  const [next, setNext] = useState("");
+  const [saveMenu, setSaveMenu] = useState(false);
+  const token = useSearchParams().get("_t") ?? "";
+  const submitWith = (n: string) => { setNext(n); setSaveMenu(false); setTimeout(() => formRef.current?.requestSubmit(), 0); };
+  const hold = useHold(() => setSaveMenu(true));
+  useEffect(() => { if (state?.error) { try { sessionStorage.removeItem("cgi-flash"); } catch { /* ignore */ } } }, [state]);
+  useEffect(() => {
+    if (!saveMenu) return;
+    const close = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest("[data-save-menu]")) setSaveMenu(false); };
+    window.addEventListener("pointerdown", close);
+    return () => window.removeEventListener("pointerdown", close);
+  }, [saveMenu]);
+  // Ctrl/⌘+Enter = Simpan, Ctrl/⌘+Shift+Enter = Simpan & tambah lagi
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submitWith(e.shiftKey && !id ? "new" : ""); }
+  };
   return (
-    <form action={action} className="space-y-4">
+    <form key={token} ref={formRef} action={action} onKeyDown={onKeyDown} className="space-y-4"
+      onSubmit={() => setFlash(id ? "Perubahan tersimpan" : `${res.singular} tersimpan`)}>
       {returnTo && <input type="hidden" name="_return" value={returnTo} />}
+      <input type="hidden" name="_next" value={next} />
       {sections.map((sec, si) => (
         <motion.section key={sec} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 + si * 0.05, duration: 0.5, ease: [0.32, 0.72, 0, 1] }}
           className={sheet ? "border-b border-[var(--line)] pb-5 last:border-0" : "glass rounded-[24px] p-5 sm:p-6"}>
@@ -108,7 +134,33 @@ export function RecordForm({ resKey, id, row, options, prefill, returnTo, varian
         {sheet && <span className="mr-auto hidden text-xs text-[var(--ink-2)] sm:inline">Esc untuk menutup</span>}
         {sheet && closeSheet ? <button type="button" className="btn" onClick={closeSheet}>Batal</button>
           : <GlassLink href={returnTo ?? (id ? `/${resKey}/${id}` : `/${resKey}`)}>Batal</GlassLink>}
-        <motion.button whileTap={{ scale: 0.94 }} disabled={pending} className="btn btn-primary"><Save size={16} /> {pending ? "Menyimpan…" : "Simpan"}</motion.button>
+        <span className="relative" data-save-menu>
+          <AnimatePresence>
+            {saveMenu && (
+              <motion.div role="menu" initial={{ opacity: 0, y: 8, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                transition={{ type: "spring", stiffness: 520, damping: 34 }} style={{ transformOrigin: "bottom right" }}
+                className="absolute right-0 bottom-full mb-2 w-60 rounded-2xl border border-[var(--line)] bg-[var(--th-bg)] p-1.5 shadow-2xl">
+                {!id && <button type="button" role="menuitem" onClick={() => submitWith("new")} className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm hover:bg-black/5 dark:hover:bg-white/10"><ListPlus size={16} /> Simpan & tambah lagi</button>}
+                <button type="button" role="menuitem" onClick={() => submitWith("list")} className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm hover:bg-black/5 dark:hover:bg-white/10"><List size={16} /> Simpan & ke daftar</button>
+                <button type="button" role="menuitem" onClick={() => submitWith("")} className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm hover:bg-black/5 dark:hover:bg-white/10"><Save size={16} /> Simpan</button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <span className="inline-flex">
+            <motion.button whileTap={{ scale: 0.94 }} disabled={pending} {...hold.bind} onClick={() => setNext("")}
+              title="Tahan untuk pilihan lain · Ctrl+Enter" className="btn btn-primary relative rounded-r-none">
+              <span aria-hidden className="pointer-events-none absolute -inset-1 rounded-l-full" style={holdRingStyle(hold.progress)} />
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.span key={pending ? "p" : "s"} initial={{ opacity: 0, scale: 0.6, rotate: -30 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} exit={{ opacity: 0, scale: 0.6 }} className="inline-flex">
+                  {pending ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+                </motion.span>
+              </AnimatePresence>
+              {pending ? "Menyimpan…" : "Simpan"}
+            </motion.button>
+            <button type="button" disabled={pending} aria-label="Pilihan simpan lainnya" aria-expanded={saveMenu} onClick={() => setSaveMenu((o) => !o)}
+              className="btn btn-primary btn-icon rounded-l-none border-l border-white/20 !px-0"><ChevronUp size={15} /></button>
+          </span>
+        </span>
       </div>
     </form>
   );

@@ -3,6 +3,7 @@ import { useRouter, useSelectedLayoutSegments } from "next/navigation";
 import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useContext, useEffect, useRef } from "react";
 import { LayoutRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import { peekMorphOrigin } from "@/lib/morph";
 
 /** While a page is on screen it follows the live router (so streamed data and loading states update);
  *  only the page that is animating out is frozen on its last content. */
@@ -59,7 +60,9 @@ export function StackView({ children }: { children: React.ReactNode }) {
   if (prev.current.path !== path) {
     const prevRoot = prev.current.path.split("/")[1];
     const root = path.split("/")[1];
-    prev.current.dir = root !== prevRoot ? 0 : depth > prev.current.depth ? 1 : depth < prev.current.depth ? -1 : 0;
+    const morph = peekMorphOrigin();
+    prev.current.dir = morph?.id && path.endsWith(morph.id) ? 2 // list row → detail: title morphs, pages cross-fade
+      : root !== prevRoot ? 0 : depth > prev.current.depth ? 1 : depth < prev.current.depth ? -1 : 0;
     prev.current.depth = depth; prev.current.path = path;
   }
   const dir = prev.current.dir;
@@ -68,9 +71,9 @@ export function StackView({ children }: { children: React.ReactNode }) {
   // start every new page at the top (browser back/forward keeps its own restoration)
   useEffect(() => { if (dir !== -1) window.scrollTo({ top: 0 }); }, [path, dir]);
   const variants = {
-    enter: (d: number) => (reduce ? { opacity: 0 } : d === 1 ? { x: "100%", opacity: 1, scale: 1 } : d === -1 ? { x: "-28%", opacity: 0.6, scale: 0.98 } : { y: 12, opacity: 0 }),
+    enter: (d: number) => (reduce || d === 2 ? { opacity: 0 } : d === 1 ? { x: "100%", opacity: 1, scale: 1 } : d === -1 ? { x: "-28%", opacity: 0.6, scale: 0.98 } : { y: 12, opacity: 0 }),
     center: { x: 0, y: 0, opacity: 1, scale: 1 },
-    exit: (d: number) => (reduce ? { opacity: 0 } : d === 1 ? { x: "-28%", opacity: 0.5, scale: 0.98 } : d === -1 ? { x: "100%", opacity: 1, scale: 1 } : { opacity: 0 }),
+    exit: (d: number) => (reduce || d === 2 ? { opacity: 0 } : d === 1 ? { x: "-28%", opacity: 0.5, scale: 0.98 } : d === -1 ? { x: "100%", opacity: 1, scale: 1 } : { opacity: 0 }),
   };
   return (
     <motion.div className="relative min-h-[calc(100vh-5rem)] overflow-x-clip" style={{ x: swipeX, boxShadow: shadow }}>
