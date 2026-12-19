@@ -18,6 +18,7 @@ import { KIND_LABEL, VIS_LABEL, REMIND_OPTS, hmDot, jktHm, meetingState, platfor
 import { dayAgenda, saveAgenda, deleteAgenda, staffPeople, type DayData, type DaySess, type StaffPerson } from "@/app/(console)/kalender/actions";
 import { AgendaChip, TodoChip, DayTodoAdd, useCalTodos, sessTone } from "./parts";
 import { JoinButton, CopyLink, useNow } from "./Join";
+import { ShareSchedule } from "@/components/schedule/ShareSchedule";
 
 const EASE = [0.32, 0.72, 0, 1] as const;
 
@@ -72,6 +73,12 @@ export function DaySheet({ filter, sessionParams }: { filter?: Filter; sessionPa
         <div className="text-[11px] font-normal text-[var(--ink-2)]">{day === today ? "Hari ini" : day === addDays(today, 1) ? "Besok" : day === addDays(today, -1) ? "Kemarin" : day.slice(0, 4)}</div>
       </div>
       <button type="button" className="btn btn-icon btn-sm" aria-label="Hari berikutnya" onClick={() => day && ds.open(addDays(day, 1))}><ChevronRight size={16} /></button>
+      {data?.canSessions && (
+        <ShareSchedule variant="icon" range="hari" anchor={day}
+          scope={filter?.s ? { kind: "siswa", id: filter.s } : filter?.t ? { kind: "pendidik", id: filter.t } : undefined}
+          label={filter?.s || filter?.t ? data.sessions[0]?.[filter.s ? "student" : "teacher"]?.full_name : undefined}
+          pickScope={!(filter?.s || filter?.t)} />
+      )}
     </div>
   ) : null;
 

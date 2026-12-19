@@ -8,6 +8,7 @@ import { CalFilters } from "@/components/calendar/CalFilters";
 import { CalControls } from "@/components/calendar/CalControls";
 import type { MiniSess } from "@/components/calendar/parts";
 import { DaySheet } from "@/components/calendar/DaySheet";
+import { ShareSchedule } from "@/components/schedule/ShareSchedule";
 import { AGENDA_COLS, type AgendaItem } from "@/lib/agenda";
 import { ChevronLeft, ChevronRight, Plus, CalendarPlus } from "lucide-react";
 import { addDays, isYmd, jktToday, rangeOf, shift, titleOf, type CalAgenda, type CalSrc, type CalView } from "@/lib/calendar";
@@ -41,6 +42,8 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
         <GlassLink href={`/kalender${keep ? `?${keep}` : ""}`}>{nowLabel}</GlassLink>
         <GlassLink href={nextHref} icon title="Berikutnya"><ChevronRight size={17} /></GlassLink>
         {showAgenda && <GlassLink href={`${href(anchor)}&hari=${from <= today && today <= to ? today : anchor}&agenda=new`} variant={showSessions && perms.jadwal?.write ? undefined : "primary"}><CalendarPlus size={16} /> Agenda</GlassLink>}
+        {canSessions && <ShareSchedule pickScope anchor={anchor} range={view === "bulan" ? "bulan" : "minggu"}
+          scope={sp.s ? { kind: "siswa", id: sp.s } : sp.t ? { kind: "pendidik", id: sp.t } : undefined} />}
         {showSessions && perms.jadwal?.write && <GlassLink href="/jadwal/new?_return=/kalender" variant="primary"><Plus size={16} /> Sesi</GlassLink>}
       </PageHeader>
       <CalControls view={view} src={src} canSessions last12={last12} />

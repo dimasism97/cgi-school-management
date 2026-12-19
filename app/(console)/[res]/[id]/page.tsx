@@ -110,7 +110,7 @@ export default async function DetailPage({ params, searchParams }: { params: Pro
           )];
         })),
         ...Object.fromEntries(children.map(({ c, cr, rows, count, crefs, canWrite }) => [slug("c-" + c.res), c.res === "jadwal" && (key === "siswa" || key === "pendidik") ? (
-          <PersonSchedule key={c.res} who={key} id={id} name={String(row.nickname || row.full_name || label)} total={count} canWrite={canWrite} />
+          <PersonSchedule key={c.res} who={key} id={id} name={String(row.nickname || row.full_name || label)} fullName={String(row.full_name || label)} total={count} canWrite={canWrite} canShare={!!perms.jadwal?.read} />
         ) : (
           <section key={c.res}>
             <div className="mb-2.5 flex items-center justify-between gap-2 px-1">

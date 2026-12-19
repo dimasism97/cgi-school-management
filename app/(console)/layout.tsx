@@ -16,7 +16,7 @@ export default async function ConsoleLayout({ children, sheet }: { children: Rea
   const { profile, perms } = await getMe();
   const h = await headers();
   const path = h.get("x-pathname") ?? "";
-  // portal roles have no console pages yet
+  // teachers and parents use the read-only portal
   if (profile.role === "pendidik" || profile.role === "orang_tua") redirect("/portal");
   if (profile.must_change_password && !path.startsWith("/pengaturan")) redirect("/pengaturan?wajib=1");
   const groups = buildNav();

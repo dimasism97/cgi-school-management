@@ -1,4 +1,5 @@
 "use client";
+import { ShareSchedule } from "@/components/schedule/ShareSchedule";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
@@ -33,7 +34,7 @@ const ATT: Record<string, { label: string; cls: string }> = {
 const ATT_FILTERS = ["", "hadir", "izin", "sakit", "alpa", "kosong"] as const;
 
 /** Schedule + learning history of one student or teacher, shown on their detail page. */
-export function PersonSchedule({ who, id, name, total, canWrite }: { who: Who; id: string; name: string; total: number; canWrite: boolean }) {
+export function PersonSchedule({ who, id, name, fullName, total, canWrite, canShare = true }: { who: Who; id: string; name: string; fullName?: string; total: number; canWrite: boolean; canShare?: boolean }) {
   const [view, setView] = useState<View>("daftar");
   useEffect(() => { try { const v = localStorage.getItem("cgi-person-view") as View | null; if (v && VIEWS.some((x) => x.key === v)) setView(v); } catch { /* private */ } }, []);
   const pick = (v: View) => { setView(v); haptic(6); try { localStorage.setItem("cgi-person-view", v); } catch { /* private */ } };
@@ -52,6 +53,7 @@ export function PersonSchedule({ who, id, name, total, canWrite }: { who: Who; i
           {who === "siswa" ? "Jadwal & riwayat belajar" : "Jadwal & riwayat mengajar"} <span className="ml-1 text-sm font-medium text-[var(--ink-2)]">{total}</span>
         </h2>
         <Link href={`/kalender?v=minggu&src=umum&${who === "siswa" ? "s" : "t"}=${id}`} className="btn btn-sm"><ExternalLink size={14} /> Di kalender</Link>
+        {canShare && <ShareSchedule variant="small" scope={{ kind: who === "siswa" ? "siswa" : "pendidik", id }} label={fullName ?? name} />}
         {canWrite && <Link href={`/jadwal/new?${newSess}&_return=/${who}/${id}`} className="btn btn-sm btn-primary"><Plus size={14} /> Sesi</Link>}
       </div>
       <Stats who={who} s={stats} />

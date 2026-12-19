@@ -19,8 +19,8 @@ export async function middleware(request: NextRequest) {
   const user = data?.claims?.sub ? { id: data.claims.sub } : null;
   const path = request.nextUrl.pathname;
   const isPublic = path.startsWith("/login");
-  // open to everyone, signed in or not (public registration form)
-  const isOpen = path === "/daftar" || path.startsWith("/daftar/");
+  // open to everyone, signed in or not (public registration form, shared schedule links)
+  const isOpen = path === "/daftar" || path.startsWith("/daftar/") || path.startsWith("/j/");
   if (!user && !isPublic && !isOpen) {
     const url = request.nextUrl.clone(); url.pathname = "/login"; url.search = "";
     return NextResponse.redirect(url);

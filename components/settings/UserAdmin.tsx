@@ -1,13 +1,14 @@
 "use client";
 import { useActionState, useState, useTransition } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Users, UserPlus, Copy, Loader2, KeyRound, Save } from "lucide-react";
+import { Users, UserPlus, Copy, Loader2, KeyRound, Save, Link2, X, Search } from "lucide-react";
 import clsx from "clsx";
-import { createUser, updateUser } from "@/app/(console)/admin-actions";
+import { createUser, updateUser, linkPortal } from "@/app/(console)/admin-actions";
 import { ConfirmMorph } from "@/components/glass/ConfirmMorph";
 import { useToast } from "@/components/glass/Toast";
 
-export type U = { id: string; username: string; full_name: string; role: string; title: string | null; is_active: boolean; must_change_password: boolean };
+export type U = { id: string; username: string; full_name: string; role: string; title: string | null; is_active: boolean; must_change_password: boolean; teacher_id?: string | null; student_ids?: string[] | null };
+type People = { teachers: { id: string; full_name: string }[]; students: { id: string; full_name: string; guardian_name: string | null }[] };
 type Role = { value: string; label: string; description: string | null };
 
 function Secret({ pw, onClose }: { pw: string; onClose: () => void }) {
@@ -24,7 +25,7 @@ function Secret({ pw, onClose }: { pw: string; onClose: () => void }) {
   );
 }
 
-function Row({ u, roles, me }: { u: U; roles: Role[]; me: string }) {
+function Row({ u, roles, me, people }: { u: U; roles: Role[]; me: string; people: People }) {
   const [v, setV] = useState({ full_name: u.full_name, role: u.role, title: u.title ?? "", active: u.is_active });
   const [pw, setPw] = useState<string | null>(null);
   const [busy, start] = useTransition();
@@ -55,19 +56,78 @@ function Row({ u, roles, me }: { u: U; roles: Role[]; me: string }) {
           {!self && <ConfirmMorph size="sm" variant="gold" confirmText="Reset?" title="Reset password" onConfirm={() => save(true)}><KeyRound size={13} /></ConfirmMorph>}
         </div>
       </div>
+      {(u.role === "pendidik" || u.role === "orang_tua") && <PortalLink u={u} people={people} />}
       <AnimatePresence>{pw && <div className="mt-2"><Secret pw={pw} onClose={() => setPw(null)} /></div>}</AnimatePresence>
     </li>
   );
 }
 
-export function UserAdmin({ users, roles, me }: { users: U[]; roles: Role[]; me: string }) {
+/** Portal accounts: which teacher record (pendidik) or which children (orang tua) they see. */
+function PortalLink({ u, people }: { u: U; people: People }) {
+  const toast = useToast();
+  const [busy, start] = useTransition();
+  const [teacher, setTeacher] = useState(u.teacher_id ?? "");
+  const [kids, setKids] = useState<string[]>(u.student_ids ?? []);
+  const [q, setQ] = useState("");
+  const isT = u.role === "pendidik";
+  const dirty = isT ? teacher !== (u.teacher_id ?? "") : kids.join() !== (u.student_ids ?? []).join();
+  const name = (id: string) => people.students.find((s) => s.id === id)?.full_name ?? "(siswa dihapus)";
+  const hits = q.trim().length < 2 ? [] : people.students
+    .filter((s) => !kids.includes(s.id) && `${s.full_name} ${s.guardian_name ?? ""}`.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 6);
+  const save = () => start(async () => {
+    const r = await linkPortal(u.id, isT ? teacher || null : null, isT ? [] : kids);
+    if (r.error) toast(r.error, "err"); else toast(r.ok!);
+  });
+  const empty = isT ? !teacher : kids.length === 0;
+  return (
+    <div className={clsx("mt-2 rounded-xl border p-2.5 md:ml-1", empty ? "border-amber-400/50 bg-amber-400/[.07]" : "border-[var(--line)]")}>
+      <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-2)]"><Link2 size={13} /> Tautan portal {empty && <span className="text-amber-700 dark:text-amber-300">· belum ditautkan, portal masih kosong</span>}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        {isT ? (
+          <select className="field !h-9 min-w-[220px] flex-1" value={teacher} onChange={(e) => setTeacher(e.target.value)} aria-label="Data pendidik">
+            <option value="">— Pilih data pendidik —</option>
+            {people.teachers.map((t) => <option key={t.id} value={t.id}>{t.full_name}</option>)}
+          </select>
+        ) : (
+          <div className="min-w-[240px] flex-1">
+            <div className="flex flex-wrap gap-1.5">
+              {kids.map((id) => (
+                <span key={id} className="inline-flex items-center gap-1 rounded-full bg-[var(--color-navy)] py-1 pr-1 pl-2.5 text-xs font-semibold text-white">
+                  {name(id)}<button type="button" onClick={() => setKids(kids.filter((x) => x !== id))} className="grid h-5 w-5 place-items-center rounded-full hover:bg-white/20" aria-label={`Lepas ${name(id)}`}><X size={12} /></button>
+                </span>
+              ))}
+              <div className="relative min-w-[180px] flex-1">
+                <Search size={13} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[var(--ink-2)]" />
+                <input className="field !h-8 w-full !pl-7 text-sm" placeholder="Cari nama anak / wali…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cari siswa" />
+                {hits.length > 0 && (
+                  <ul className="glass absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-xl p-1 shadow-lg">
+                    {hits.map((s) => (
+                      <li key={s.id}><button type="button" className="w-full rounded-lg px-2.5 py-1.5 text-left text-sm hover:bg-black/5 dark:hover:bg-white/10" onClick={() => { setKids([...kids, s.id]); setQ(""); }}>
+                        {s.full_name}{s.guardian_name && <span className="text-xs text-[var(--ink-2)]"> · wali {s.guardian_name}</span>}
+                      </button></li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+        <button type="button" className="btn btn-sm btn-primary" disabled={!dirty || busy} onClick={save}>{busy ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />} Simpan tautan</button>
+      </div>
+    </div>
+  );
+}
+
+export function UserAdmin({ users, roles, me, teachers = [], students = [] }: { users: U[]; roles: Role[]; me: string } & Partial<People>) {
+  const people = { teachers, students };
   const [state, act, busy] = useActionState(createUser, null);
   const [hide, setHide] = useState(false);
   return (
     <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="glass rounded-[24px] p-5">
       <h2 className="flex items-center gap-2 font-bold" style={{ fontFamily: "var(--font-display)" }}><Users size={18} /> Pengguna & peran</h2>
-      <p className="mt-1 text-sm text-[var(--ink-2)]">3 pendiri plus admin. Akun nonaktif tidak bisa login dan kehilangan semua akses, tetapi riwayatnya tetap tercatat.</p>
-      <ul className="mt-3 divide-y divide-[var(--line)]">{users.map((u) => <Row key={u.id} u={u} roles={roles} me={me} />)}</ul>
+      <p className="mt-1 text-sm text-[var(--ink-2)]">3 pendiri plus admin. Akun nonaktif tidak bisa login dan kehilangan semua akses, tetapi riwayatnya tetap tercatat.
+        Akun <b>Pendidik (portal)</b> dan <b>Orang tua (portal)</b> masuk ke <code>/portal</code> (hanya-baca) — tautkan ke data pendidik / anaknya di bawah nama akun.</p>
+      <ul className="mt-3 divide-y divide-[var(--line)]">{users.map((u) => <Row key={u.id} u={u} roles={roles} me={me} people={people} />)}</ul>
 
       <form action={(fd) => { setHide(false); act(fd); }} className="mt-4 rounded-2xl border border-dashed border-[var(--line)] p-3">
         <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><UserPlus size={16} /> Tambah akun</h3>

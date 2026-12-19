@@ -40,6 +40,18 @@ export async function updateUser(id: string, patch: { full_name: string; role: s
   return { ok: password ? "Password direset." : "Akun diperbarui.", password: password ?? undefined };
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Link a portal account to its teacher record (pendidik) or children (orang tua). */
+export async function linkPortal(id: string, teacherId: string | null, studentIds: string[]) {
+  const { supabase, profile } = await getMe();
+  if (profile.role !== "pimpinan") return { error: "Hanya Pimpinan yang dapat menautkan akun portal." };
+  if (!UUID.test(id) || (teacherId && !UUID.test(teacherId)) || studentIds.some((x) => !UUID.test(x))) return { error: "Data tidak valid." };
+  const { error } = await supabase.rpc("admin_link_portal", { p_id: id, p_teacher: teacherId, p_students: studentIds.slice(0, 20) });
+  if (error) return { error: friendly(error.message) };
+  revalidatePath("/pengaturan");
+  return { ok: "Tautan portal disimpan." };
+}
+
 export async function setPermission(role: string, module: string, read: boolean, write: boolean) {
   const { supabase, profile } = await getMe();
   if (profile.role !== "pimpinan") return { error: "Hanya Pimpinan yang dapat mengubah hak akses." };
