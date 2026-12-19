@@ -28,8 +28,9 @@ export async function generateMetadata({ params }: { params: Promise<{ res: stri
   return { title: row ? labelOf(res, row) : res.singular };
 }
 
-export default async function DetailPage({ params }: { params: Promise<{ res: string; id: string }> }) {
+export default async function DetailPage({ params, searchParams }: { params: Promise<{ res: string; id: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { res: key, id } = await params;
+  const { tab } = await searchParams;
   const res = getRes(key);
   if (!res) notFound();
   const { perms, profile } = await getMe();
@@ -66,7 +67,6 @@ export default async function DetailPage({ params }: { params: Promise<{ res: st
         {key === "tagihan" && <span className="chip chip-blue">Sisa {rupiah(Number(row.total) - Number(row.paid))}</span>}
         <span className="ml-auto hidden md:inline-flex"><PrevNext resKey={key} id={id} /></span>
       </div>
-      <DetailTabs tabs={tabs} />
       {key === "tagihan" && Number(row.total) > 0 && (
         <div className="pane mb-4 rounded-2xl p-4">
           <div className="mb-2 flex items-baseline justify-between gap-3 text-sm">
@@ -76,23 +76,23 @@ export default async function DetailPage({ params }: { params: Promise<{ res: st
           <PayBar paid={Number(row.paid ?? 0)} total={Number(row.total)} className="!h-2.5" />
         </div>
       )}
-      {key === "pembayaran" && <ProofCard id={id} path={(row.proof_path as string) ?? null} canWrite={canWrite} />}
-      {summary ? <div id="sec-ringkasan"><Extras resKey={key} row={row} /></div> : <Extras resKey={key} row={row} />}
+      {!summary && <Extras resKey={key} row={row} />}
       {key === "jadwal" && <div className="mb-4"><AttendanceBar id={id} value={(row.attendance as string) ?? null} canWrite={!!perms.jadwal?.write} /></div>}
-      <div className="grid gap-4 lg:grid-cols-2">
-        {sections.map((sec) => {
+      <DetailTabs tabs={tabs} initial={tab} panels={{
+        ...(summary ? { "sec-ringkasan": <Extras resKey={key} row={row} /> } : {}),
+        ...(key === "pembayaran" ? { "sec-bukti": <ProofCard id={id} path={(row.proof_path as string) ?? null} canWrite={canWrite} /> } : {}),
+        ...Object.fromEntries(sections.map((sec) => {
           const fs = res.fields.filter((f) => (f.section ?? "Data") === sec);
-          const long = fs.filter((f) => f.type === "textarea");
-          return (
-            <section key={sec} id={slug(sec)} className={`glass scroll-mt-36 rounded-[24px] p-5 ${long.length >= 3 ? "lg:col-span-2" : ""}`}>
-              <h2 className="mb-3 text-sm font-bold tracking-wide text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>{sec}</h2>
-              <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+          return [slug(sec), (
+            <section key={sec} className="glass rounded-[24px] p-5 sm:p-6">
+              <h2 className="mb-4 text-sm font-bold tracking-wide text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>{sec}</h2>
+              <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
                 {fs.map((f) => {
                   const v = row[f.name];
                   const txt = display(f, v, refs[f.name]);
                   const target = f.type === "ref" && v ? `/${f.ref}/${v}` : null;
                   return (
-                    <div key={f.name} className={f.type === "textarea" || f.wide ? "sm:col-span-2" : ""}>
+                    <div key={f.name} className={f.type === "textarea" || f.wide ? "sm:col-span-2 lg:col-span-3" : ""}>
                       <dt className="text-[11px] font-semibold tracking-wider text-[var(--ink-2)] uppercase" style={{ fontFamily: "var(--font-display)" }}>{f.label}</dt>
                       <dd className="mt-0.5 text-[14px] whitespace-pre-wrap">
                         {f.name.endsWith("stifin_type") && v ? <StifinBadge type={String(v)} drive={row[f.name.replace("type", "drive")] as string | null} who={f.label} />
@@ -107,24 +107,26 @@ export default async function DetailPage({ params }: { params: Promise<{ res: st
                 })}
               </dl>
             </section>
-          );
-        })}
-      </div>
-      {children.map(({ c, cr, rows, count, crefs, canWrite }) => c.res === "jadwal" && (key === "siswa" || key === "pendidik") ? (
-        <section key={c.res} id={slug("c-" + c.res)} className="mt-6 scroll-mt-36">
-          <PersonSchedule who={key} id={id} name={String(row.nickname || row.full_name || label)} total={count} canWrite={canWrite} />
-        </section>
-      ) : (
-        <section key={c.res} id={slug("c-" + c.res)} className="mt-6 scroll-mt-36">
-          <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
-            <h2 className="text-base font-bold text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>{c.title} <span className="ml-1 text-sm font-medium text-[var(--ink-2)]">{count}</span></h2>
-            {canWrite && <Link href={`/${c.res}/new?${c.fk}=${id}&_return=/${key}/${id}`} className="btn btn-sm"><Plus size={14} /> Tambah</Link>}
-          </div>
-          <ListView resKey={cr.key} rows={rows} refs={crefs} count={count} page={1} pageSize={50} compact hideCols={[c.fk]} />
-        </section>
-      ))}
-      <History resKey={key} id={id} />
-      <p className="mt-6 px-1 text-xs text-[var(--ink-2)]">Dibuat {display({ name: "x", label: "", type: "datetime" }, row.created_at)} · diperbarui {display({ name: "x", label: "", type: "datetime" }, row.updated_at)}</p>
+          )];
+        })),
+        ...Object.fromEntries(children.map(({ c, cr, rows, count, crefs, canWrite }) => [slug("c-" + c.res), c.res === "jadwal" && (key === "siswa" || key === "pendidik") ? (
+          <PersonSchedule key={c.res} who={key} id={id} name={String(row.nickname || row.full_name || label)} total={count} canWrite={canWrite} />
+        ) : (
+          <section key={c.res}>
+            <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
+              <h2 className="text-base font-bold text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>{c.title} <span className="ml-1 text-sm font-medium text-[var(--ink-2)]">{count}</span></h2>
+              {canWrite && <Link href={`/${c.res}/new?${c.fk}=${id}&_return=/${key}/${id}`} className="btn btn-sm"><Plus size={14} /> Tambah</Link>}
+            </div>
+            <ListView resKey={cr.key} rows={rows} refs={crefs} count={count} page={1} pageSize={50} compact hideCols={[c.fk]} />
+          </section>
+        )])),
+        "sec-riwayat": (
+          <>
+            <History resKey={key} id={id} />
+            <p className="mt-4 px-1 text-xs text-[var(--ink-2)]">Dibuat {display({ name: "x", label: "", type: "datetime" }, row.created_at)} · diperbarui {display({ name: "x", label: "", type: "datetime" }, row.updated_at)}</p>
+          </>
+        ),
+      }} />
     </div>
   );
 }
@@ -206,7 +208,7 @@ async function History({ resKey, id }: { resKey: string; id: string }) {
   const items = (data ?? []) as { id: number; at: string; actor_name: string | null; action: string; changes: Record<string, unknown> | null }[];
   const fieldOf = (n: string) => res.fields.find((f) => f.name === n);
   return (
-    <section id="sec-riwayat" className="glass mt-6 scroll-mt-36 rounded-[24px] p-5">
+    <section className="glass rounded-[24px] p-5 sm:p-6">
       <h2 className="mb-3 text-sm font-bold tracking-wide text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>Riwayat perubahan</h2>
       {!items.length ? <p className="text-sm text-[var(--ink-2)]">Belum ada riwayat tercatat.</p> : (
         <ol className="relative space-y-4 border-l border-[var(--line)] pl-5">

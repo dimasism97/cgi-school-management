@@ -1,5 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
+import { morphFromCard } from "@/lib/morph";
 import Link from "next/link";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import clsx from "clsx";
@@ -113,12 +114,12 @@ export function Board({ leads, canWrite }: { leads: Lead[]; canWrite: boolean })
                         className={clsx("pane group relative rounded-2xl p-3 text-sm", canWrite && !phone && "cursor-grab active:cursor-grabbing", due && "ring-1 ring-red-400/60")}>
                         {due && <span className="absolute top-2 right-2 h-2 w-2 animate-pulse rounded-full bg-red-500" aria-label="Follow-up jatuh tempo" />}
                         <div className="flex items-start justify-between gap-2">
-                          <Link href={`/ppdb/${l.id}`} className="min-w-0 font-semibold leading-tight hover:underline">
+                          <Link href={`/ppdb/${l.id}`} data-morph-title onClickCapture={(e) => { const card = e.currentTarget.closest("article"); if (card) morphFromCard(card as HTMLElement, l.id, l.child_name ?? undefined); }} className="min-w-0 font-semibold leading-tight hover:underline">
                             {l.child_name ?? "(tanpa nama)"}{l.child_age ? <span className="font-normal text-[var(--ink-2)]"> · {l.child_age} th</span> : null}
                           </Link>
                           <ChevronRight size={15} className="mt-0.5 shrink-0 opacity-0 transition group-hover:opacity-60" />
                         </div>
-                        <p className="mt-0.5 truncate text-xs text-[var(--ink-2)]">{l.parent_name ?? "-"}{l.source ? ` · ${l.source}` : ""}</p>
+                        <p data-morph-sub className="mt-0.5 truncate text-xs text-[var(--ink-2)]">{l.parent_name ?? "-"}{l.source ? ` · ${l.source}` : ""}</p>
                         <div className="mt-2 flex flex-wrap gap-1.5 text-[11px]">
                           {l.mode_interest && <span className="chip chip-blue">{MODE.find((m) => m.value === l.mode_interest)?.label}</span>}
                           {l.phase_interest && <span className="chip chip-gray">{l.phase_interest}</span>}

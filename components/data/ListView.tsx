@@ -20,7 +20,7 @@ import { useToast } from "@/components/glass/Toast";
 import { StifinBadge } from "@/components/stifin/StifinBadge";
 import { WaButton } from "@/components/contact/Contact";
 import { BottomSheet } from "@/components/shell/BottomSheet";
-import { setMorphOrigin } from "@/lib/morph";
+import { morphFromCard } from "@/lib/morph";
 import { useUndoDelete } from "@/components/data/RecordActions";
 import { rememberListOrder } from "@/components/data/RecordExtras";
 import { haptic, usePrefs } from "@/lib/prefs";
@@ -236,8 +236,7 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
       return;
     }
     rememberListOrder(res.key, cardRows.map((x) => String(x.id)));
-    const t = (el.querySelector("[data-morph-title]") as HTMLElement | null) ?? el;
-    setMorphOrigin(t.getBoundingClientRect(), { id: String(r.id), title: titleOf(r) });
+    morphFromCard(el, String(r.id), titleOf(r));
     router.push(`${basePath ?? ""}/${res.key}/${r.id}`);
   };
   // phone filter sheet
@@ -372,10 +371,10 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
                   initial={firstPaint.current ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 10) * 0.02, duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
                   data-href={`/${res.key}/${r.id}`} data-ctx-title={titleOf(r) || res.singular}
                   onClick={(e) => go(r, e.currentTarget)} className="flex min-h-16 cursor-pointer items-center gap-3 px-4 py-3 active:bg-black/5 dark:active:bg-white/5">
-                  {photos && <Avatar path={r.photo_path as string | null} name={String(r.full_name ?? titleOf(r) ?? "")} size={40} />}
+                  {photos && <span data-morph-avatar className="inline-flex shrink-0 rounded-full"><Avatar path={r.photo_path as string | null} name={String(r.full_name ?? titleOf(r) ?? "")} size={40} /></span>}
                   <div className="min-w-0 flex-1">
                     <p data-morph-title className="truncate text-[15px] font-semibold">{titleOf(r) || "—"}</p>
-                    <p className="truncate text-xs text-[var(--ink-2)]">{metaOf(r) || "\u00a0"}</p>
+                    <p data-morph-sub className="truncate text-xs text-[var(--ink-2)]">{metaOf(r) || "\u00a0"}</p>
                     {res.key === "tagihan" && Number(r.total) > 0 && <PayBar paid={Number(r.paid ?? 0)} total={Number(r.total)} className="mt-1.5 max-w-48" />}
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
@@ -437,7 +436,8 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
                     if (c.name === "stifin_type" && val) content = <StifinBadge type={String(val)} drive={r.stifin_drive as string | null} who={String(r.full_name ?? r.child_name ?? "")} />;
                     if (c.type === "tel" && val) content = <span data-ctx-phone={String(val)} className="inline-flex items-center gap-1.5">{txt}<WaButton phone={String(val)} /></span>;
                     if (res.key === "tagihan" && c.name === "paid" && Number(r.total) > 0) content = <span className="inline-flex flex-col items-end gap-1">{txt}<PayBar paid={Number(val ?? 0)} total={Number(r.total)} className="w-20" /></span>;
-                    if (photos && c.name === titleCol.name) content = <span className="inline-flex max-w-full items-center gap-2.5"><Avatar path={r.photo_path as string | null} name={String(r.full_name ?? txt)} size={28} /><span className="truncate">{txt}</span></span>;
+                    if (photos && c.name === titleCol.name) content = <span className="inline-flex max-w-full items-center gap-2.5"><span data-morph-avatar className="inline-flex shrink-0 rounded-full"><Avatar path={r.photo_path as string | null} name={String(r.full_name ?? txt)} size={28} /></span><span data-morph-title className="truncate">{txt}</span></span>;
+                    if (!photos && c.name === titleCol.name && typeof content === "string") content = <span data-morph-title>{txt}</span>;
                     if (c.name === "score" && val !== null) content = <span className={clsx("font-semibold", Number(val) >= 70 ? "text-emerald-700 dark:text-emerald-300" : "text-red-600")}>{txt}</span>;
                     return <td key={c.name} className={clsx(ci === 0 && "sticky z-[1]", ci === 0 && (selectable ? "left-10" : "left-0"), ci === 1 && "font-medium", c.type === "money" || ["total", "paid", "gross", "net", "amount"].includes(c.name) ? "text-right tabular-nums" : "", "max-w-[280px] truncate")}>{content}</td>;
                   })}

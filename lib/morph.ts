@@ -3,21 +3,45 @@
  * Where the next sheet/dialog should grow from: the tapped tile, button or row.
  * Set it right before navigating/opening; the opener reads it once (stale after 1.5 s).
  */
-type Origin = { x: number; y: number; w: number; h: number; at: number; title?: string; id?: string };
+type Rect = { x: number; y: number; w: number; h: number };
+type Origin = Rect & { at: number; title?: string; id?: string; parts?: { card?: Rect & { r: number }; avatar?: Rect; sub?: Rect } };
 let origin: Origin | null = null;
 
-export function setMorphOrigin(r: DOMRect | { left: number; top: number; width: number; height: number }, extra?: { title?: string; id?: string }) {
+export function setMorphOrigin(r: DOMRect | { left: number; top: number; width: number; height: number }, extra?: { title?: string; id?: string; parts?: Origin["parts"] }) {
   origin = { x: r.left, y: r.top, w: r.width, h: r.height, at: Date.now(), ...extra };
 }
+// a record page may need a server round trip first, so a card → page morph waits a little longer
+const ttl = (o: Origin) => (o.parts ? 2500 : 1500);
 export function takeMorphOrigin(match?: string): Origin | null {
   const o = origin;
-  if (!o || Date.now() - o.at > 1500) return null;
+  if (!o || Date.now() - o.at > ttl(o)) return null;
   if (match !== undefined && o.id !== match) return null;
   origin = null;
   return o;
 }
+const rectOf = (el: Element | null | undefined): Rect | undefined => {
+  if (!el) return undefined;
+  const r = el.getBoundingClientRect();
+  return r.width && r.height ? { x: r.left, y: r.top, w: r.width, h: r.height } : undefined;
+};
+/**
+ * Shared-element origin for opening a record from a card/row: the card itself plus its
+ * `[data-morph-title]`, `[data-morph-avatar]` and `[data-morph-sub]` pieces, which the record's PageHeader flies in from.
+ */
+export function morphFromCard(card: HTMLElement, id: string, title?: string) {
+  const t = card.querySelector("[data-morph-title]") ?? card;
+  const c = rectOf(card);
+  setMorphOrigin(t.getBoundingClientRect(), {
+    id, title,
+    parts: {
+      card: c && { ...c, r: parseFloat(getComputedStyle(card).borderTopLeftRadius) || 16 },
+      avatar: rectOf(card.querySelector("[data-morph-avatar]")),
+      sub: rectOf(card.querySelector("[data-morph-sub]")),
+    },
+  });
+}
 export function peekMorphOrigin(): Origin | null {
-  return origin && Date.now() - origin.at <= 1500 ? origin : null;
+  return origin && Date.now() - origin.at <= ttl(origin) ? origin : null;
 }
 
 /**

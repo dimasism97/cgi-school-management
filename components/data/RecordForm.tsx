@@ -10,7 +10,7 @@ import { GlassLink } from "@/components/glass/GlassButton";
 import { useSheetClose } from "@/components/shell/SideSheet";
 import { Combobox } from "@/components/data/Combobox";
 import { useHold, holdRingStyle } from "@/lib/hold";
-import { DetailTabs } from "@/components/data/DetailBar";
+import { DetailTabs, revealTab } from "@/components/data/DetailBar";
 import { tgl } from "@/lib/format";
 
 /** Message shown by the shell after the save redirect lands (see Shell → flash). */
@@ -157,7 +157,7 @@ export function RecordForm({ resKey, id, row, options, prefill, returnTo, varian
     if (!state?.error) return;
     const msg = state.error.toLowerCase();
     const hit = res.fields.find((f) => msg.includes(`(${f.name})`) || msg.includes(`"${f.name}"`) || msg.includes(f.label.toLowerCase()));
-    if (hit) { setErrors((e) => ({ ...e, [hit.name]: state.error! })); document.getElementById(hit.name)?.focus(); }
+    if (hit) { setErrors((e) => ({ ...e, [hit.name]: state.error! })); const el = document.getElementById(hit.name); revealTab(el); setTimeout(() => el?.focus(), 450); }
   }, [state, res.fields]);
   // drafts: offer to restore what was typed last time (kept 7 days)
   useEffect(() => {
@@ -200,31 +200,9 @@ export function RecordForm({ resKey, id, row, options, prefill, returnTo, varian
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submitWith(e.shiftKey && !id ? "new" : ""); }
   };
-  return (
-    <form key={`${token}-${restoreKey}`} ref={formRef} action={action} onKeyDown={onKeyDown} className="space-y-4" onInput={onInput}
-      onInvalidCapture={(e) => {
-        e.preventDefault();
-        const el = e.target as HTMLInputElement;
-        const name = el.name || el.dataset.field || el.id;
-        const first = !Object.keys(errors).length;
-        setErrors((x) => ({ ...x, [name]: el.validity.valueMissing ? "Wajib diisi" : el.validationMessage }));
-        if (first) { el.closest("div")?.scrollIntoView({ block: "center", behavior: "smooth" }); }
-      }}
-      onSubmit={() => { setErrors({}); dirty.current = false; try { localStorage.removeItem(draftKey); } catch { /* */ } setFlash(id ? "Perubahan tersimpan" : `${res.singular} tersimpan`); }}>
-      {draftOffer && (
-        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--color-gold)]/40 bg-[var(--color-gold)]/10 px-4 py-2.5 text-sm" role="status">
-          <History size={16} className="shrink-0 text-[var(--color-gold-dk)]" />
-          <span className="flex-1">Ada draf yang belum tersimpan dari {tgl(new Date(draftOffer.at).toISOString(), true)}.</span>
-          <button type="button" className="btn btn-sm btn-primary" onClick={() => { setDraftVals(draftOffer.vals); setDraftOffer(null); setRestoreKey((k) => k + 1); dirty.current = true; }}>Pulihkan</button>
-          <button type="button" className="btn btn-sm" onClick={() => { setDraftOffer(null); try { localStorage.removeItem(draftKey); } catch { /* */ } }}>Buang</button>
-        </div>
-      )}
-      {!sheet && <DetailTabs tabs={tabs} />}
-      {returnTo && <input type="hidden" name="_return" value={returnTo} />}
-      <input type="hidden" name="_next" value={next} />
-      {sections.map((sec, si) => (
-        <motion.section key={sec} id={tabs[si]?.id} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 + si * 0.05, duration: 0.5, ease: [0.32, 0.72, 0, 1] }}
-          className={sheet ? "border-b border-[var(--line)] pb-5 last:border-0" : "glass scroll-mt-36 rounded-[24px] p-5 sm:p-6"}>
+  const sectionEls = sections.map((sec, si) => (
+        <motion.section key={sec} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 + si * 0.05, duration: 0.5, ease: [0.32, 0.72, 0, 1] }}
+          className={sheet ? "border-b border-[var(--line)] pb-5 last:border-0" : "glass rounded-[24px] p-5 sm:p-6"}>
           <h2 className="mb-4 text-sm font-bold tracking-wide text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>{sec}</h2>
           <div className="grid grid-cols-1 gap-x-5 gap-y-4 md:grid-cols-2">
             {res.fields.filter((f) => (f.section ?? "Data") === sec && !f.hideInForm && !(f.type === "readonly" && !id)).map((f) => (
@@ -244,7 +222,29 @@ export function RecordForm({ resKey, id, row, options, prefill, returnTo, varian
             )}
           </div>
         </motion.section>
-      ))}
+  ));
+  return (
+    <form key={`${token}-${restoreKey}`} ref={formRef} action={action} onKeyDown={onKeyDown} className="space-y-4" onInput={onInput}
+      onInvalidCapture={(e) => {
+        e.preventDefault();
+        const el = e.target as HTMLInputElement;
+        const name = el.name || el.dataset.field || el.id;
+        const first = !Object.keys(errors).length;
+        setErrors((x) => ({ ...x, [name]: el.validity.valueMissing ? "Wajib diisi" : el.validationMessage }));
+        if (first) setTimeout(() => el.closest("div")?.scrollIntoView({ block: "center", behavior: "smooth" }), 450);
+      }}
+      onSubmit={() => { setErrors({}); dirty.current = false; try { localStorage.removeItem(draftKey); } catch { /* */ } setFlash(id ? "Perubahan tersimpan" : `${res.singular} tersimpan`); }}>
+      {draftOffer && (
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--color-gold)]/40 bg-[var(--color-gold)]/10 px-4 py-2.5 text-sm" role="status">
+          <History size={16} className="shrink-0 text-[var(--color-gold-dk)]" />
+          <span className="flex-1">Ada draf yang belum tersimpan dari {tgl(new Date(draftOffer.at).toISOString(), true)}.</span>
+          <button type="button" className="btn btn-sm btn-primary" onClick={() => { setDraftVals(draftOffer.vals); setDraftOffer(null); setRestoreKey((k) => k + 1); dirty.current = true; }}>Pulihkan</button>
+          <button type="button" className="btn btn-sm" onClick={() => { setDraftOffer(null); try { localStorage.removeItem(draftKey); } catch { /* */ } }}>Buang</button>
+        </div>
+      )}
+      {returnTo && <input type="hidden" name="_return" value={returnTo} />}
+      <input type="hidden" name="_next" value={next} />
+      {sheet ? sectionEls : <DetailTabs tabs={tabs} param={false} panels={Object.fromEntries(sectionEls.map((el, i) => [tabs[i].id, el]))} />}
       {state?.error && <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">{state.error}</motion.p>}
       <div className={clsx("sticky z-20 flex items-center justify-end gap-2", sheet ? "-mx-5 bottom-0 border-t border-[var(--line)] bg-[var(--th-bg)] px-5 py-3" : "glass bottom-[calc(5.75rem+env(safe-area-inset-bottom))] rounded-full p-2 lg:bottom-3")}>
         {sheet && <span className="mr-auto hidden text-xs text-[var(--ink-2)] sm:inline">Esc untuk menutup</span>}

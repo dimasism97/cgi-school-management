@@ -1,11 +1,11 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { ChevronLeft, Pencil, MoreHorizontal, CopyPlus, Link2, Printer, Trash2, LayoutList } from "lucide-react";
-import { usePrefs, useMediaNow, haptic } from "@/lib/prefs";
+import { useMediaNow, haptic } from "@/lib/prefs";
 import clsx from "clsx";
 import { BottomActions } from "@/components/shell/BottomNav";
 import { BottomSheet } from "@/components/shell/BottomSheet";
@@ -50,41 +50,37 @@ export function DetailBar({ resKey, id, row, canWrite, phone, waText, printHref 
   );
 }
 
-/** Section top bar: docks under the header, follows the section in view (underline + reading progress),
- *  "Semua bagian" opens the full list (sheet on phones, dropdown on desktop). Used on record pages and forms. */
-export function DetailTabs({ tabs }: { tabs: { id: string; label: string; count?: number }[] }) {
-  const { prefs } = usePrefs();
+type TabDef = { id: string; label: string; count?: number };
+const tabKey = (id: string) => id.replace(/^(sec-|f-)/, "");
+const EASE_CSS = "cubic-bezier(0.32, 0.72, 0, 1)";
+
+/** Reveal the tab holding `el` (forms: a field that failed validation sits in another tab). */
+export function revealTab(el: Element | null) { el?.dispatchEvent(new CustomEvent("cgi:reveal-tab", { bubbles: true })); }
+
+/** Top tab bar + panels: each tab shows only its own content. Switching slides the panels left/right by tab position
+ *  (phones: swipe the content too). Docks under the header. Panels stay mounted (forms keep their fields, lists their state).
+ *  `param` keeps the open tab in the URL (?tab=…) so reload/back lands on it; `/page#key` works as well. */
+export function DetailTabs({ tabs, panels, initial, param = "tab" }: { tabs: TabDef[]; panels: Record<string, React.ReactNode>; initial?: string; param?: string | false }) {
   const phone = useMediaNow("(max-width: 1023px)");
-  const [active, setActive] = useState(tabs[0]?.id);
+  const pick = (k?: string | null) => (k ? tabs.find((t) => tabKey(t.id) === k || t.id === k)?.id : undefined);
+  const [active, setActive] = useState(() => pick(initial) ?? tabs[0]?.id);
+  const [leaving, setLeaving] = useState<{ id: string; dir: number; n: number } | null>(null);
   const [stuck, setStuck] = useState(false);
   const [overflow, setOverflow] = useState(false);
   const [all, setAll] = useState(false);
   const bar = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
-  const progress = useRef<HTMLSpanElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
-  const lock = useRef(0);
+  const box = useRef<HTMLDivElement>(null);
+  const anims = useRef<Animation[]>([]);
+  const lastInvalid = useRef(0);
+  const activeRef = useRef(active);
+  activeRef.current = active;
 
-  // scroll spy + reading progress
-  useEffect(() => {
-    let raf = 0;
-    const on = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const doc = document.documentElement;
-        const max = doc.scrollHeight - innerHeight;
-        if (progress.current) progress.current.style.transform = `scaleX(${max > 0 ? Math.min(1, scrollY / max) : 0})`;
-        if (Date.now() < lock.current) return;
-        const line = (bar.current?.getBoundingClientRect().bottom ?? 120) + 28;
-        let cur = tabs[0]?.id;
-        for (const t of tabs) { const el = document.getElementById(t.id); if (el && el.getBoundingClientRect().top <= line) cur = t.id; }
-        if (max > 0 && scrollY >= max - 4) cur = tabs[tabs.length - 1]?.id;
-        setActive(cur);
-      });
-    };
-    addEventListener("scroll", on, { passive: true }); addEventListener("resize", on); on();
-    return () => { removeEventListener("scroll", on); removeEventListener("resize", on); cancelAnimationFrame(raf); };
-  }, [tabs]);
+  // old links: /pengaturan#tampilan
+  useEffect(() => { const h = pick(decodeURIComponent(location.hash.slice(1))); if (h && h !== activeRef.current) setActive(h); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // same page, new ?tab= (e.g. a menu link while already here)
+  useEffect(() => { select(pick(initial)); }, [initial]); // eslint-disable-line react-hooks/exhaustive-deps
   // docked state (adds the stronger bar look once it sticks under the header)
   useEffect(() => {
     const el = sentinel.current; if (!el) return;
@@ -98,22 +94,93 @@ export function DetailTabs({ tabs }: { tabs: { id: string; label: string; count?
   }, [tabs]);
   useEffect(() => { strip.current?.querySelector<HTMLElement>(`[data-tab="${active}"]`)?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }); }, [active]);
 
-  const go = (id: string) => {
-    const el = document.getElementById(id); if (!el) return;
-    const y = el.getBoundingClientRect().top + scrollY;
-    // the header hides while scrolling down (when that preference is on), so leave room only for the bar then
-    const hdr = prefs.collapseBars && y > scrollY && y > 96 ? 0 : 68;
-    const top = y - hdr - (bar.current?.offsetHeight ?? 48) - 22;
-    lock.current = Date.now() + 700; setActive(id); haptic(6);
-    scrollTo({ top: Math.max(0, top), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  const select = (id: string | undefined, opts?: { focus?: boolean }) => {
+    const from = activeRef.current;
+    if (!id || id === from) return;
+    const dir = Math.sign(tabs.findIndex((t) => t.id === id) - tabs.findIndex((t) => t.id === from)) || 1;
+    haptic(6);
+    // keep the bar where it is: if it is docked, bring the new tab's top right under it
+    const s = sentinel.current;
+    if (s && stuck) {
+      const hdr = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--hdr")) || 0;
+      scrollTo({ top: Math.max(0, s.getBoundingClientRect().top + scrollY - hdr - 4) });
+    }
+    setLeaving((l) => ({ id: from, dir, n: (l?.n ?? 0) + 1 }));
+    setActive(id);
+    if (param) {
+      const u = new URL(location.href);
+      if (id === tabs[0]?.id) u.searchParams.delete(param); else u.searchParams.set(param, tabKey(id));
+      u.hash = "";
+      history.replaceState(history.state, "", u.toString());
+    }
+    if (opts?.focus) requestAnimationFrame(() => strip.current?.querySelector<HTMLElement>(`[data-tab="${id}"]`)?.focus());
   };
-  if (tabs.length < 3) return null;
+
+  // slide: the new panel comes in from the side of its tab, the old one leaves the other way
+  useLayoutEffect(() => {
+    if (!leaving || !box.current) return;
+    anims.current.forEach((a) => a.cancel()); anims.current = [];
+    const done = () => setLeaving((l) => (l?.n === leaving.n ? null : l));
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { done(); return; }
+    const inEl = box.current.querySelector<HTMLElement>(`[data-tab-panel="${active}"]`);
+    const outEl = box.current.querySelector<HTMLElement>(`[data-tab-panel="${leaving.id}"]`);
+    const d = leaving.dir, o = { duration: 420, easing: EASE_CSS };
+    const off = (x: number) => `translateX(calc(${x} * (100% + 28px)))`;
+    if (inEl) anims.current.push(inEl.animate([{ transform: off(d), opacity: 0.4 }, { transform: off(0), opacity: 1 }], o));
+    if (outEl) anims.current.push(outEl.animate([{ transform: off(0), opacity: 1 }, { transform: off(-d), opacity: 0.2 }], { ...o, fill: "forwards" }));
+    const first = anims.current[0];
+    if (first) first.finished.then(done, () => {}); else done();
+  }, [leaving, active]);
+
+  // phones: swipe the content sideways to change tab
+  const touch = useRef<{ x: number; y: number; t: number; skip: boolean } | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => {
+    const p = e.touches[0];
+    const t = e.target as HTMLElement;
+    const skip = e.touches.length > 1 || p.clientX < 28 || p.clientX > innerWidth - 16
+      || !!t.closest("input, textarea, select, [contenteditable], [data-no-swipe], .overflow-x-auto, table, [role=slider]");
+    touch.current = { x: p.clientX, y: p.clientY, t: Date.now(), skip };
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const s = touch.current; touch.current = null;
+    if (!s || s.skip || !phone) return;
+    const p = e.changedTouches[0];
+    const dx = p.clientX - s.x, dy = p.clientY - s.y;
+    if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - s.t > 650) return;
+    const i = tabs.findIndex((t) => t.id === activeRef.current);
+    select(tabs[i + (dx < 0 ? 1 : -1)]?.id);
+  };
+
+  // a field in a hidden tab failed validation (forms) → open that tab
+  useEffect(() => {
+    const el = box.current; if (!el) return;
+    const find = (t: EventTarget | null) => (t as HTMLElement | null)?.closest?.("[data-tab-panel]")?.getAttribute("data-tab-panel") ?? undefined;
+    const onInvalid = (e: Event) => { if (Date.now() - lastInvalid.current < 600) return; lastInvalid.current = Date.now(); select(find(e.target)); };
+    const onReveal = (e: Event) => select(find(e.target));
+    el.addEventListener("invalid", onInvalid, true); el.addEventListener("cgi:reveal-tab", onReveal);
+    return () => { el.removeEventListener("invalid", onInvalid, true); el.removeEventListener("cgi:reveal-tab", onReveal); };
+  });
+
+  const body = (
+    <div ref={box} className={clsx("relative", leaving && "overflow-x-clip")} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      {tabs.map((t) => {
+        const on = t.id === active, out = leaving?.id === t.id && !on;
+        return (
+          <div key={t.id} id={`panel-${t.id}`} data-tab-panel={t.id} role="tabpanel" aria-labelledby={`tab-${t.id}`} hidden={!on && !out}
+            className={clsx(out && "pointer-events-none absolute inset-x-0 top-0")} aria-hidden={out || undefined}>
+            {panels[t.id]}
+          </div>
+        );
+      })}
+    </div>
+  );
+  if (tabs.length < 2) return body;
   const idx = tabs.findIndex((t) => t.id === active);
   const showAll = phone ? tabs.length > 3 : overflow;
   const list = (
     <div className="flex flex-col">
       {tabs.map((t, i) => (
-        <button key={t.id} onClick={() => { setAll(false); setTimeout(() => go(t.id), phone ? 260 : 0); }}
+        <button key={t.id} onClick={() => { setAll(false); setTimeout(() => select(t.id), phone ? 220 : 0); }}
           className={clsx("flex min-h-11 items-center gap-3 rounded-xl px-3 text-left text-[15px] hover:bg-black/5 dark:hover:bg-white/10", t.id === active && "bg-[var(--color-gold)]/12 font-semibold")}>
           <span className={clsx("grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold tabular-nums", t.id === active ? "bg-[var(--color-navy)] text-white" : "bg-[var(--ink)]/8 text-[var(--ink-2)]")}>{i + 1}</span>
           <span className="min-w-0 flex-1 truncate">{t.label}</span>
@@ -133,11 +200,16 @@ export function DetailTabs({ tabs }: { tabs: { id: string; label: string; count?
         className={clsx("glass relative flex items-stretch overflow-hidden rounded-2xl transition-shadow duration-300",
           stuck && "shadow-[0_10px_30px_-14px_rgba(21,59,89,.45)] [background:linear-gradient(var(--th-bg),var(--th-bg)),var(--bg-1)]")}>
         <div ref={strip} role="tablist" className="no-scrollbar relative flex min-w-0 flex-1 overflow-x-auto px-1"
-          style={overflow ? { maskImage: "linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 22px), transparent)" } : undefined}>
+          style={overflow ? { maskImage: "linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 22px), transparent)" } : undefined}
+          onKeyDown={(e) => {
+            if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+            e.preventDefault();
+            select(tabs[Math.max(0, Math.min(tabs.length - 1, idx + (e.key === "ArrowRight" ? 1 : -1)))]?.id, { focus: true });
+          }}>
           {tabs.map((t) => {
             const on = active === t.id;
             return (
-              <button key={t.id} data-tab={t.id} role="tab" aria-selected={on} onClick={() => go(t.id)}
+              <button key={t.id} id={`tab-${t.id}`} data-tab={t.id} role="tab" aria-selected={on} aria-controls={`panel-${t.id}`} tabIndex={on ? 0 : -1} onClick={() => select(t.id)}
                 className={clsx("relative shrink-0 px-3.5 pt-3 pb-3 text-[13.5px] font-semibold whitespace-nowrap transition-colors", on ? "text-[var(--color-navy)] dark:text-white" : "text-[var(--ink-2)] hover:text-[var(--ink)]")}>
                 {t.label}
                 {t.count !== undefined && <span className={clsx("ml-1.5 rounded-full px-1.5 py-px text-[11px] tabular-nums", on ? "bg-[var(--color-navy)] text-white dark:bg-[var(--color-gold)] dark:text-[#1b2a38]" : "bg-[var(--ink)]/8")}>{t.count}</span>}
@@ -148,17 +220,17 @@ export function DetailTabs({ tabs }: { tabs: { id: string; label: string; count?
         </div>
         {showAll && (
           <div className="relative flex shrink-0 items-center border-l border-[var(--line)] px-1.5">
-            <button onClick={() => setAll((o) => !o)} aria-label="Semua bagian" aria-expanded={all}
+            <button onClick={() => setAll((o) => !o)} aria-label="Semua tab" aria-expanded={all}
               className="flex h-9 items-center gap-1.5 rounded-xl px-2 text-[12.5px] font-semibold text-[var(--ink-2)] hover:bg-black/5 dark:hover:bg-white/10">
               <LayoutList size={16} /><span className="tabular-nums">{idx + 1}/{tabs.length}</span>
             </button>
           </div>
         )}
-        <span ref={progress} aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] origin-left scale-x-0 bg-[var(--color-gold)]/45" />
       </nav>
       </div>
+      {body}
       {showAll && (phone
-        ? <BottomSheet open={all} onClose={() => setAll(false)} title="Bagian halaman">{list}</BottomSheet>
+        ? <BottomSheet open={all} onClose={() => setAll(false)} title="Semua tab">{list}</BottomSheet>
         : all && createPortal(
           <>
             <div className="fixed inset-0 z-30" onClick={() => setAll(false)} aria-hidden />

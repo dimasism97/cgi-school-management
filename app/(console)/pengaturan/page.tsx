@@ -10,7 +10,7 @@ import { ShieldAlert } from "lucide-react";
 
 export const metadata = { title: "Pengaturan" };
 
-export default async function Pengaturan({ searchParams }: { searchParams: Promise<{ wajib?: string }> }) {
+export default async function Pengaturan({ searchParams }: { searchParams: Promise<{ wajib?: string; tab?: string }> }) {
   const sp = await searchParams;
   const { supabase, profile, perms } = await getMe();
   const isBoss = profile.role === "pimpinan";
@@ -32,15 +32,15 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
           <p><b>Ganti password sementara Anda dulu.</b> Setelah password baru disimpan, semua menu aplikasi terbuka.</p>
         </div>
       )}
-      <DetailTabs tabs={[{ id: "sec-akun", label: "Profil saya" }, { id: "tampilan", label: "Tampilan" },
+      <DetailTabs initial={sp.tab} tabs={[{ id: "sec-akun", label: "Profil saya" }, { id: "tampilan", label: "Tampilan" },
         ...(isBoss ? [{ id: "sec-pengguna", label: "Pengguna", count: (users ?? []).length }] : []), { id: "sec-akses", label: "Hak akses" },
-        ...(isBoss || canImport ? [{ id: "sec-data", label: "Data" }] : [])]} />
-      <div id="sec-akun"><AccountForms fullName={profile.full_name} title={profile.title ?? ""} username={profile.username} avatar={profile.avatar_path ?? null} /></div>
-      <DisplayPrefs />
-      {isBoss && <div id="sec-pengguna"><UserAdmin users={(users ?? []) as U[]} roles={roleList} me={profile.id} /></div>}
-      <div id="sec-akses"><PermMatrix roles={roleList} modules={MODULES} matrix={(matrix ?? []) as { role: string; module: string; can_read: boolean; can_write: boolean }[]}
-        editable={isBoss} myRole={profile.role} /></div>
-      {(isBoss || canImport) && <div id="sec-data"><DataTools isBoss={isBoss} demoCount={demoCount ?? 0} perms={perms} /></div>}
+        ...(isBoss || canImport ? [{ id: "sec-data", label: "Data" }] : [])]} panels={{
+        "sec-akun": <AccountForms fullName={profile.full_name} title={profile.title ?? ""} username={profile.username} avatar={profile.avatar_path ?? null} />,
+        tampilan: <DisplayPrefs />,
+        ...(isBoss ? { "sec-pengguna": <UserAdmin users={(users ?? []) as U[]} roles={roleList} me={profile.id} /> } : {}),
+        "sec-akses": <PermMatrix roles={roleList} modules={MODULES} matrix={(matrix ?? []) as { role: string; module: string; can_read: boolean; can_write: boolean }[]} editable={isBoss} myRole={profile.role} />,
+        ...(isBoss || canImport ? { "sec-data": <DataTools isBoss={isBoss} demoCount={demoCount ?? 0} perms={perms} /> } : {}),
+      }} />
     </div>
   );
 }
