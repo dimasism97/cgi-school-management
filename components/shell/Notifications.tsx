@@ -34,7 +34,7 @@ function ActionButton({ a, onDone }: { a: NAction; onDone: () => void }) {
   const router = useRouter();
   if (a.kind === "link" && a.newTab) return (
     <a href={a.href} target="_blank" rel="noopener noreferrer" onClick={onDone}
-      className={clsx("btn btn-sm", a.join ? "!border-emerald-600 !bg-emerald-600 !text-white hover:!bg-emerald-700" : a.primary && "btn-primary")}>
+      className={a.join ? "inline-flex h-8 items-center gap-1.5 rounded-full bg-emerald-600 px-3 text-[12.5px] font-semibold text-white shadow-[0_6px_18px_-6px_rgba(5,150,105,.7)] transition hover:bg-emerald-700 active:scale-95" : clsx("btn btn-sm", a.primary && "btn-primary")}>
       {a.join && <Video size={13} />} {a.label}
     </a>
   );
