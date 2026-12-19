@@ -100,7 +100,7 @@ export const RESOURCES: Resource[] = [
     search: ["full_name", "nickname", "nis", "guardian_name", "city"], filters: ["status", "learning_mode", "phase", "stifin_type"],
     order: { column: "full_name", ascending: true },
     children: [
-      { res: "jadwal", fk: "student_id", title: "Jadwal & absensi" },
+      { res: "jadwal", fk: "student_id", title: "Jadwal & riwayat belajar" },
       { res: "plp", fk: "student_id", title: "Personal Learning Plan" },
       { res: "nilai", fk: "student_id", title: "Nilai" },
       { res: "karakter", fk: "student_id", title: "Personal Growth" },
@@ -157,7 +157,7 @@ export const RESOURCES: Resource[] = [
     columns: ["code", "full_name", "subjects", "levels", "city", "stifin_type", "rate_per_hour", "status"],
     search: ["full_name", "code", "subjects", "city"], filters: ["status"],
     order: { column: "full_name", ascending: true },
-    children: [{ res: "jadwal", fk: "teacher_id", title: "Jadwal mengajar" }, { res: "honor", fk: "teacher_id", title: "Honor" }],
+    children: [{ res: "jadwal", fk: "teacher_id", title: "Jadwal & riwayat mengajar" }, { res: "honor", fk: "teacher_id", title: "Honor" }],
     fields: [
       { name: "code", label: "Kode", type: "readonly", section: "Identitas" },
       { name: "full_name", label: "Nama lengkap", type: "text", required: true, section: "Identitas" },

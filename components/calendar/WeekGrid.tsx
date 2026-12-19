@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import clsx from "clsx";
-import { AlertTriangle, Video, MapPin, CheckCheck, CircleSlash, Plus } from "lucide-react";
+import { AlertTriangle, Video, MapPin, CheckCheck, CircleSlash, Plus, CalendarPlus, GraduationCap, CalendarDays } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { TodoChip, AgendaChip, DayTodoAdd, useCalTodos, dropDay, type CalTodo } from "./parts";
 import type { CalAgenda } from "@/lib/calendar";
@@ -11,6 +11,9 @@ import { useContextMenu } from "@/components/shell/ContextMenu";
 import { quickUpdate } from "@/app/(console)/actions";
 import { useToast } from "@/components/glass/Toast";
 import { haptic } from "@/lib/prefs";
+import { KIND_LABEL, hmDot, jktYmd, meetingState, type AgendaItem } from "@/lib/agenda";
+import { useDaySheet } from "./DaySheet";
+import { JoinButton, useNow } from "./Join";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 /** Jakarta wall-clock "YYYY-MM-DDTHH:MM" for day index + minutes from Monday */
@@ -40,14 +43,31 @@ function pos(iso: string, monday: string) {
 }
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}.${String(m % 60).padStart(2, "0")}`;
 
-export function WeekGrid({ monday, sessions, clash, canWrite, todos = [], agenda = [], showSessions = true, showTodos = true }:
-  { monday: string; sessions: Sess[]; clash: Record<string, string[]>; canWrite?: boolean; todos?: CalTodo[]; agenda?: CalAgenda[]; showSessions?: boolean; showTodos?: boolean }) {
+/** a meeting / agenda item in the week view (emerald) */
+export function MeetChip({ a, onOpen }: { a: AgendaItem; onOpen: () => void }) {
+  return (
+    <button type="button" onClick={onOpen} title={a.title}
+      className="flex w-full items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/12 px-1.5 py-1 text-left text-[11px] leading-tight font-medium hover:bg-emerald-500/20">
+      {a.meeting_link ? <Video size={11} className="shrink-0 text-emerald-700 dark:text-emerald-300" /> : <CalendarDays size={11} className="shrink-0 text-emerald-700 dark:text-emerald-300" />}
+      <span className="min-w-0 flex-1 truncate">{a.all_day ? "" : `${hmDot(a.starts_at)} `}{a.title}</span>
+    </button>
+  );
+}
+
+type It = { id: string; s?: Sess; a?: AgendaItem; day: number; start: number; end: number; lane: number; lanes: number };
+
+export function WeekGrid({ monday, sessions, clash, canWrite, todos = [], agenda = [], meetings = [], showSessions = true, showTodos = true, showAgenda = showSessions, newSess, returnTo = "/kalender", onChanged }:
+  { monday: string; sessions: Sess[]; clash: Record<string, string[]>; canWrite?: boolean; todos?: CalTodo[]; agenda?: CalAgenda[]; meetings?: AgendaItem[];
+    showSessions?: boolean; showTodos?: boolean; showAgenda?: boolean; newSess?: string; returnTo?: string; onChanged?: () => void }) {
   const ctx = useContextMenu();
+  const ds = useDaySheet();
+  const grid = showSessions || showAgenda;
+  const sessUrl = (day: number, start: number) => `/jadwal/new?starts_at=${wall(monday, day, start)}&ends_at=${wall(monday, day, start + 60)}${newSess ? `&${newSess}` : ""}&_return=${encodeURIComponent(returnTo)}`;
   const router = useRouter();
   const toast = useToast();
   const mark = async (id: string, patch: Record<string, unknown>) => {
     const r = await quickUpdate("jadwal", id, patch);
-    if (r?.error) toast(r.error, "err"); else { toast("Absensi disimpan"); router.refresh(); }
+    if (r?.error) toast(r.error, "err"); else { toast("Absensi disimpan"); router.refresh(); onChanged?.(); }
   };
   const todayJkt = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
   const { list: todoList, toggle: toggleTodo, move: moveTodo } = useCalTodos(todos);
@@ -58,13 +78,18 @@ export function WeekGrid({ monday, sessions, clash, canWrite, todos = [], agenda
   const dragMoved = useRef(false);
   const move = async (id: string, day: number, start: number, len: number) => {
     const r = await quickUpdate("jadwal", id, { starts_at: `${wall(monday, day, start)}:00+07:00`, ends_at: `${wall(monday, day, start + len)}:00+07:00` });
-    if (r?.error) toast(r.error, "err"); else { toast(`Sesi dipindah ke ${DAYS[day]} ${hhmm(start)}`); router.refresh(); }
+    if (r?.error) toast(r.error, "err"); else { toast(`Sesi dipindah ke ${DAYS[day]} ${hhmm(start)}`); router.refresh(); onChanged?.(); }
   };
-  const items = sessions.map((s) => {
-    const a = pos(s.starts_at, monday), b = pos(s.ends_at, monday);
+  const span = (starts: string, ends: string | null) => {
+    const a = pos(starts, monday), b = ends ? pos(ends, monday) : { day: a.day, min: a.min + 60 };
     const end = b.day === a.day ? b.min : 1440;
-    return { s, day: a.day, start: a.min, end: Math.max(end, a.min + 20), lane: 0, lanes: 1 };
-  }).filter((x) => x.day >= 0 && x.day < 7);
+    return { day: a.day, start: a.min, end: Math.max(end, a.min + 20), lane: 0, lanes: 1 };
+  };
+  const allDayMeet = showAgenda ? meetings.filter((m) => m.all_day) : [];
+  const items: It[] = [
+    ...(showSessions ? sessions.map((s) => ({ id: s.id, s, ...span(s.starts_at, s.ends_at) })) : []),
+    ...(showAgenda ? meetings.filter((m) => !m.all_day).map((a) => ({ id: a.id, a, ...span(a.starts_at, a.ends_at) })) : []),
+  ].filter((x) => x.day >= 0 && x.day < 7);
   // lane layout per day
   for (let d = 0; d < 7; d++) {
     const day = items.filter((x) => x.day === d).sort((p, q) => p.start - q.start);
@@ -83,8 +108,10 @@ export function WeekGrid({ monday, sessions, clash, canWrite, todos = [], agenda
   const hours = Array.from({ length: maxH - minH }, (_, i) => minH + i);
   const dates = DAYS.map((_, i) => { const d = new Date(`${monday}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + i); return d.toISOString().slice(0, 10); });
 
-  const card = (it: (typeof items)[number], i: number, absolute: boolean) => {
-    const s = it.s; const bad = clash[s.id];
+  const meetCard = (it: It, i: number, absolute: boolean) => <MeetBlock key={it.id} it={it} i={i} absolute={absolute} minH={minH} onOpen={() => ds.open(dates[it.day], { agenda: it.a!.id })} />;
+  const card = (it: It, i: number, absolute: boolean) => {
+    if (it.a) return meetCard(it, i, absolute);
+    const s = it.s!; const bad = clash[s.id];
     const tone = s.status === "batal" ? "bg-slate-400/25 line-through opacity-70" : s.mode === "online" ? "bg-sky-500/20" : "bg-amber-400/25";
     return (
       <motion.div key={s.id}
@@ -138,19 +165,21 @@ export function WeekGrid({ monday, sessions, clash, canWrite, todos = [], agenda
     <>
       {/* desktop week grid */}
       <div className="glass hidden overflow-hidden rounded-[24px] md:block">
-        <div className={clsx("grid border-b border-[var(--line)]", showSessions ? "grid-cols-[56px_repeat(7,minmax(0,1fr))]" : "grid-cols-7")}>
-          {showSessions && <div />}
+        <div className={clsx("grid border-b border-[var(--line)]", grid ? "grid-cols-[56px_repeat(7,minmax(0,1fr))]" : "grid-cols-7")}>
+          {grid && <div />}
           {DAYS.map((d, i) => (
-            <div key={d} className={clsx("px-2 py-2.5 text-center text-xs", dates[i] === todayJkt && "font-bold text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]")}>
+            <button type="button" key={d} onClick={() => ds.open(dates[i])} title="Buka agenda hari ini"
+              className={clsx("px-2 py-2.5 text-center text-xs transition hover:bg-[var(--color-navy)]/6", dates[i] === todayJkt && "font-bold text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]")}>
               {d}<div className="text-lg font-bold tabular-nums">{Number(dates[i].slice(8))}</div>
-            </div>
+            </button>
           ))}
         </div>
-        {showSessions && (todoList.length > 0 || agenda.length > 0 || showTodos) && (
+        {grid && (todoList.length > 0 || agenda.length > 0 || allDayMeet.length > 0 || showTodos) && (
           <div className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))] border-b border-[var(--line)]">
-            <div className="flex flex-col items-end gap-0.5 pt-1.5 pr-2 text-[10px] leading-tight text-[var(--ink-2)]">{agenda.length > 0 && <span>Agenda</span>}{showTodos && <span>To Do</span>}</div>
+            <div className="flex flex-col items-end gap-0.5 pt-1.5 pr-2 text-[10px] leading-tight text-[var(--ink-2)]">{(agenda.length > 0 || allDayMeet.length > 0) && <span>Agenda</span>}{showTodos && <span>To Do</span>}</div>
             {dates.map((d) => (
               <div key={d} {...(showTodos ? dropDay(d, moveTodo, setHot) : {})} className={clsx("group/ad max-h-32 space-y-1 overflow-y-auto border-l border-[var(--line)] p-1 transition-colors", hot === d && "bg-violet-500/10")}>
+                {allDayMeet.filter((m) => jktYmd(m.starts_at) === d).map((m) => <MeetChip key={m.id} a={m} onOpen={() => ds.open(d, { agenda: m.id })} />)}
                 {agenda.filter((a) => a.date === d).map((a) => <AgendaChip key={a.id} a={a} />)}
                 {todoList.filter((t) => t.due_date === d).map((t) => <TodoChip key={t.id} t={t} onToggle={toggleTodo} draggable />)}
                 {showTodos && <div className="opacity-0 transition-opacity group-hover/ad:opacity-100 focus-within:opacity-100"><DayTodoAdd date={d} compact /></div>}
@@ -158,7 +187,7 @@ export function WeekGrid({ monday, sessions, clash, canWrite, todos = [], agenda
             ))}
           </div>
         )}
-        {!showSessions && (
+        {!grid && (
           <div className="grid min-h-[56vh] grid-cols-7">
             {dates.map((d) => {
               const ts = todoList.filter((t) => t.due_date === d);
@@ -171,18 +200,23 @@ export function WeekGrid({ monday, sessions, clash, canWrite, todos = [], agenda
             })}
           </div>
         )}
-        {showSessions && <div className="max-h-[68vh] overflow-y-auto">
+        {grid && <div className="max-h-[68vh] overflow-y-auto">
           <div ref={gridRef} className="relative grid grid-cols-[56px_repeat(7,minmax(0,1fr))]" style={{ height: hours.length * HOUR_PX }}>
             <div>{hours.map((h) => <div key={h} style={{ height: HOUR_PX }} className="pr-2 text-right text-[10px] text-[var(--ink-2)] tabular-nums">{String(h).padStart(2, "0")}.00</div>)}</div>
             {DAYS.map((d, di) => (
-              <div key={d} className={clsx("group/day relative border-l border-[var(--line)]", dates[di] === todayJkt && "bg-[var(--color-gold)]/5", canWrite && "cursor-cell")}
-                title={canWrite ? "Klik slot kosong untuk menambah sesi" : undefined}
-                onClick={canWrite ? (e) => {
+              <div key={d} className={clsx("group/day relative cursor-cell border-l border-[var(--line)]", dates[di] === todayJkt && "bg-[var(--color-gold)]/5")}
+                title="Klik slot kosong untuk menambah agenda atau sesi"
+                onClick={(e) => {
                   if (e.target !== e.currentTarget && !(e.target as HTMLElement).dataset.slot) return;
                   const y = e.clientY - e.currentTarget.getBoundingClientRect().top;
-                  const start = Math.round((minH * 60 + (y / HOUR_PX) * 60 - 30) / 30) * 30;
-                  router.push(`/jadwal/new?starts_at=${wall(monday, di, start)}&ends_at=${wall(monday, di, start + 60)}&_return=/kalender`);
-                } : undefined}>
+                  const start = Math.max(0, Math.min(23 * 60, Math.round((minH * 60 + (y / HOUR_PX) * 60 - 30) / 30) * 30));
+                  const hm = `${pad(Math.floor(start / 60))}:${pad(start % 60)}`;
+                  ctx.open(e, [
+                    ...(showAgenda ? [{ label: `Agenda / rapat · ${hhmm(start)}`, icon: CalendarPlus, onSelect: () => ds.open(dates[di], { agenda: "new", jam: hm }) }] : []),
+                    ...(canWrite && showSessions ? [{ label: `Sesi belajar · ${hhmm(start)}`, icon: GraduationCap, onSelect: () => router.push(sessUrl(di, start)) }] : []),
+                    { label: showAgenda ? "Lihat agenda hari ini" : "Lihat detail hari ini", icon: CalendarDays, onSelect: () => ds.open(dates[di]) },
+                  ], `${DAYS[di]}, ${Number(dates[di].slice(8))} · ${hhmm(start)}`, { only: true });
+                }}>
                 {hours.map((h) => <div key={h} data-slot="1" style={{ height: HOUR_PX }} className="border-b border-dashed border-[var(--line)]/70 hover:bg-[var(--color-gold)]/5" />)}
                 {items.filter((x) => x.day === di).map((it, i) => card(it, i, true))}
               </div>
@@ -191,15 +225,37 @@ export function WeekGrid({ monday, sessions, clash, canWrite, todos = [], agenda
         </div>}
       </div>
       {/* phones: week strip + one day at a time (swipe left/right) */}
-      <MobileDay dates={dates} todayJkt={todayJkt} items={items} card={card} canWrite={!!canWrite && showSessions} monday={monday} todos={todoList} onToggle={toggleTodo} agenda={agenda} showSessions={showSessions} showTodos={showTodos} />
-      <CalLegend sessions={showSessions} todos={showTodos} agenda={showSessions} clash={showSessions} />
+      <MobileDay dates={dates} todayJkt={todayJkt} items={items} card={card} canWrite={!!canWrite && showSessions} sessUrl={sessUrl} todos={todoList} onToggle={toggleTodo} agenda={agenda}
+        allDay={allDayMeet} grid={grid} showAgenda={showAgenda} showTodos={showTodos} onOpen={(d, extra) => ds.open(d, extra)} />
+      <CalLegend sessions={showSessions} todos={showTodos} agenda={showAgenda && agenda.length > 0} meet={showAgenda} clash={showSessions} />
     </>
   );
 }
 
-type It = { s: Sess; day: number; start: number; end: number; lane: number; lanes: number };
-function MobileDay({ dates, todayJkt, items, card, canWrite, monday, todos, onToggle, agenda, showSessions, showTodos }:
-  { dates: string[]; todayJkt: string; items: It[]; card: (it: It, i: number, absolute: boolean) => React.ReactNode; canWrite: boolean; monday: string; todos: CalTodo[]; onToggle: (t: CalTodo) => void; agenda: CalAgenda[]; showSessions: boolean; showTodos: boolean }) {
+function MeetBlock({ it, i, absolute, minH, onOpen }: { it: It; i: number; absolute: boolean; minH: number; onOpen: () => void }) {
+  const a = it.a!;
+  const now = useNow();
+  const st = meetingState(a.starts_at, a.ends_at, now);
+  const tall = absolute ? ((it.end - it.start) / 60) * HOUR_PX > 60 : true;
+  return (
+    <motion.div role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(); } }}
+      initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.4, ease: [0.32, 0.72, 0, 1], delay: Math.min(i * 0.015, 0.4) }}
+      style={absolute ? { top: (it.start / 60 - minH) * HOUR_PX, height: Math.max(26, ((it.end - it.start) / 60) * HOUR_PX - 3), left: `calc(${(it.lane / it.lanes) * 100}% + 2px)`, width: `calc(${100 / it.lanes}% - 4px)` } : undefined}
+      className={clsx(absolute && "absolute", "cursor-pointer overflow-hidden rounded-xl border border-emerald-500/45 bg-emerald-500/15 px-2 py-1 text-[11px] leading-tight transition hover:bg-emerald-500/22",
+        st === "selesai" && "opacity-60", st === "berlangsung" && "ring-2 ring-emerald-500/60")}>
+      <div className="flex items-center gap-1 font-semibold text-emerald-900 dark:text-emerald-200">
+        {a.meeting_link && <Video size={11} className="shrink-0" />}
+        <span className="truncate">{hhmm(it.start)} {a.title}</span>
+      </div>
+      <div className="truncate text-[var(--ink-2)]">{KIND_LABEL[a.kind]}{a.location ? ` · ${a.location}` : ""}</div>
+      {a.meeting_link && st !== "selesai" && tall && <JoinButton link={a.meeting_link} starts={a.starts_at} ends={a.ends_at} size="sm" label="Gabung" className="mt-1" />}
+    </motion.div>
+  );
+}
+
+function MobileDay({ dates, todayJkt, items, card, canWrite, sessUrl, todos, onToggle, agenda, allDay, grid, showAgenda, showTodos, onOpen }:
+  { dates: string[]; todayJkt: string; items: It[]; card: (it: It, i: number, absolute: boolean) => React.ReactNode; canWrite: boolean; sessUrl: (day: number, start: number) => string;
+    todos: CalTodo[]; onToggle: (t: CalTodo) => void; agenda: CalAgenda[]; allDay: AgendaItem[]; grid: boolean; showAgenda: boolean; showTodos: boolean; onOpen: (d: string, extra?: Record<string, string | null>) => void }) {
   const [day, setDay] = useState(() => Math.max(0, dates.indexOf(todayJkt)));
   const [dir, setDir] = useState(0);
   useEffect(() => { setDay(Math.max(0, dates.indexOf(todayJkt))); }, [dates, todayJkt]);
@@ -209,7 +265,7 @@ function MobileDay({ dates, todayJkt, items, card, canWrite, monday, todos, onTo
     <div className="md:hidden">
       <div className="glass mb-3 grid grid-cols-7 gap-1 rounded-[22px] p-1.5" role="tablist" aria-label="Hari">
         {DAYS.map((d, i) => {
-          const n = items.filter((x) => x.day === i).length + todos.filter((t) => t.due_date === dates[i] && !t.done_at).length + agenda.filter((a) => a.date === dates[i]).length;
+          const n = items.filter((x) => x.day === i).length + todos.filter((t) => t.due_date === dates[i] && !t.done_at).length + agenda.filter((a) => a.date === dates[i]).length + allDay.filter((m) => jktYmd(m.starts_at) === dates[i]).length;
           return (
             <button key={d} role="tab" aria-selected={day === i} aria-label={`${d} ${Number(dates[i].slice(8))}, ${n} item`} onClick={() => go(i)}
               className={clsx("relative flex min-h-14 flex-col items-center justify-center rounded-2xl text-[11px]", day === i ? "text-white" : dates[i] === todayJkt ? "text-[var(--color-gold-dk)]" : "text-[var(--ink-2)]")}>
@@ -226,9 +282,15 @@ function MobileDay({ dates, todayJkt, items, card, canWrite, monday, todos, onTo
           initial={{ x: dir * 60, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: dir * -60, opacity: 0 }} transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
           drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.25} dragDirectionLock
           onDragEnd={(_, i) => { if (i.offset.x < -60) go(day + 1); else if (i.offset.x > 60) go(day - 1); }}>
-          <h3 className="mb-2 px-1 text-sm font-bold">{DAYS[day]}, {new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${dates[day]}T00:00:00Z`))}</h3>
-          {agenda.some((a) => a.date === dates[day]) && (
-            <div className="mb-2 space-y-1">{agenda.filter((a) => a.date === dates[day]).map((a) => <AgendaChip key={a.id} a={a} />)}</div>
+          <div className="mb-2 flex items-center justify-between gap-2 px-1">
+            <h3 className="text-sm font-bold">{DAYS[day]}, {new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${dates[day]}T00:00:00Z`))}</h3>
+            {grid && <button type="button" onClick={() => onOpen(dates[day])} className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-navy-2)] dark:text-[var(--color-academic)]"><CalendarDays size={13} /> Detail hari</button>}
+          </div>
+          {(agenda.some((a) => a.date === dates[day]) || allDay.some((m) => jktYmd(m.starts_at) === dates[day])) && (
+            <div className="mb-2 space-y-1">
+              {allDay.filter((m) => jktYmd(m.starts_at) === dates[day]).map((m) => <MeetChip key={m.id} a={m} onOpen={() => onOpen(dates[day], { agenda: m.id })} />)}
+              {agenda.filter((a) => a.date === dates[day]).map((a) => <AgendaChip key={a.id} a={a} />)}
+            </div>
           )}
           {showTodos && (
             <div className="mb-2 space-y-1">
@@ -236,9 +298,12 @@ function MobileDay({ dates, todayJkt, items, card, canWrite, monday, todos, onTo
               <DayTodoAdd date={dates[day]} />
             </div>
           )}
-          {showSessions && (list.length ? <div className="flex flex-col gap-1.5">{list.map((it, i) => card(it, i, false))}</div> : <p className="px-1 py-6 text-center text-sm text-[var(--ink-2)]">Tidak ada sesi.</p>)}
-          {canWrite && (
-            <Link href={`/jadwal/new?starts_at=${wall(monday, day, 9 * 60)}&ends_at=${wall(monday, day, 10 * 60)}&_return=/kalender`} className="btn btn-sm mt-3 w-full"><Plus size={14} /> Sesi di hari ini</Link>
+          {grid && (list.length ? <div className="flex flex-col gap-1.5">{list.map((it, i) => card(it, i, false))}</div> : <p className="px-1 py-6 text-center text-sm text-[var(--ink-2)]">Tidak ada jadwal.</p>)}
+          {(canWrite || showAgenda) && (
+            <div className="mt-3 flex gap-2">
+              {showAgenda && <button type="button" onClick={() => onOpen(dates[day], { agenda: "new" })} className="btn btn-sm flex-1"><CalendarPlus size={14} /> Agenda</button>}
+              {canWrite && <Link href={sessUrl(day, 9 * 60)} className="btn btn-sm flex-1"><Plus size={14} /> Sesi</Link>}
+            </div>
           )}
         </motion.section>
       </AnimatePresence>
@@ -246,13 +311,14 @@ function MobileDay({ dates, todayJkt, items, card, canWrite, monday, todos, onTo
   );
 }
 
-export function CalLegend({ sessions, todos, agenda, clash }: { sessions?: boolean; todos?: boolean; agenda?: boolean; clash?: boolean }) {
+export function CalLegend({ sessions, todos, agenda, meet, clash }: { sessions?: boolean; todos?: boolean; agenda?: boolean; meet?: boolean; clash?: boolean }) {
   return (
     <div className="mt-3 flex flex-wrap gap-3 text-xs text-[var(--ink-2)]">
       {sessions && <span className="inline-flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-sky-500/40" /> Online</span>}
       {sessions && <span className="inline-flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-amber-400/50" /> Tatap muka</span>}
       {clash && <span className="inline-flex items-center gap-1.5"><i className="h-3 w-3 rounded ring-2 ring-red-500" /> Bentrok jadwal</span>}
-      {agenda && <span className="inline-flex items-center gap-1.5"><i className="h-3 w-3 rounded border border-[var(--color-gold)] bg-[var(--color-gold)]/25" /> Agenda (LC Day, ujian)</span>}
+      {meet && <span className="inline-flex items-center gap-1.5"><i className="h-3 w-3 rounded border border-emerald-500/60 bg-emerald-500/25" /> Agenda & rapat<span className="hidden md:inline"> · klik tanggal/slot untuk menambah</span></span>}
+      {agenda && <span className="inline-flex items-center gap-1.5"><i className="h-3 w-3 rounded border border-[var(--color-gold)] bg-[var(--color-gold)]/25" /> Acara sekolah (LC Day, ujian)</span>}
       {todos && <span className="inline-flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-violet-500/40" /> To Do (pribadi & bersama)<span className="hidden md:inline"> · seret untuk pindah tanggal</span></span>}
     </div>
   );

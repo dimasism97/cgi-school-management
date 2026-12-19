@@ -6,6 +6,7 @@ import { motion } from "motion/react";
 import clsx from "clsx";
 import { addDays, addMonths, monthEnd, DOW, MONTHS, fmtLong, asDate } from "@/lib/calendar";
 import { haptic } from "@/lib/prefs";
+import { useDaySheet } from "./DaySheet";
 
 export type DayCount = { day: string; sessions: number; todos: number; todos_done: number; agenda: number };
 
@@ -16,6 +17,7 @@ export function YearGrid({ from, today, counts, showSessions, showTodos, qs, pre
   from: string; today: string; counts: DayCount[]; showSessions: boolean; showTodos: boolean; qs: string; prevHref: string; nextHref: string;
 }) {
   const router = useRouter();
+  const ds = useDaySheet();
   const by = useMemo(() => Object.fromEntries(counts.map((c) => [c.day, c])), [counts]);
   const todoOnly = !showSessions;
   const val = (c?: DayCount) => (!c ? 0 : todoOnly ? c.todos : c.sessions + c.agenda);
@@ -67,13 +69,13 @@ export function YearGrid({ from, today, counts, showSessions, showTodos, qs, pre
                   const c = by[d]; const lv = level(val(c));
                   const open = showTodos && !todoOnly && c && c.todos > c.todos_done;
                   return (
-                    <Link key={d} href={href(`v=minggu&d=${d}`)} title={`${fmtLong(d)}: ${label(c)}`} aria-label={`${fmtLong(d)}: ${label(c)}`}
+                    <button type="button" key={d} onClick={() => ds.open(d)} title={`${fmtLong(d)}: ${label(c)}`} aria-label={`${fmtLong(d)}: ${label(c)}`}
                       className={clsx("relative flex aspect-square items-center justify-center rounded-[5px] text-[9px] tabular-nums transition hover:scale-110 hover:ring-2 hover:ring-[var(--color-navy)]/30 sm:text-[10px]",
                         lv ? (todoOnly ? VIOLET : NAVY)[lv] : "bg-[var(--ink)]/[.045] text-[var(--ink-2)]",
                         d === today && "ring-2 ring-[var(--color-gold)]")}>
                       {Number(d.slice(8))}
                       {open && <i className="absolute top-[2px] right-[2px] h-[5px] w-[5px] rounded-full bg-violet-500 ring-1 ring-white/80" />}
-                    </Link>
+                    </button>
                   );
                 })}
               </div>
@@ -85,7 +87,7 @@ export function YearGrid({ from, today, counts, showSessions, showTodos, qs, pre
         <span className="inline-flex items-center gap-1">Sedikit {[1, 2, 3, 4].map((l) => <i key={l} className={clsx("h-3 w-3 rounded-[3px]", (todoOnly ? VIOLET : NAVY)[l])} />)} Banyak</span>
         <span>{todoOnly ? "Jumlah tugas bertenggat per hari" : "Sesi + agenda per hari"}</span>
         {showTodos && !todoOnly && <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-violet-500" /> Ada tugas belum selesai</span>}
-        <span className="hidden sm:inline">Klik tanggal → minggu itu · klik nama bulan → tampilan bulan</span>
+        <span className="hidden sm:inline">Klik tanggal → agenda hari itu · klik nama bulan → tampilan bulan</span>
       </div>
     </>
   );

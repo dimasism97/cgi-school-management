@@ -9,6 +9,7 @@ import { listViews } from "@/app/(console)/list-actions";
 import { PageHeader } from "@/components/data/PageHeader";
 import { ListView } from "@/components/data/ListView";
 import { GlassLink } from "@/components/glass/GlassButton";
+import { ShareRegistration } from "@/components/ppdb/ShareRegistration";
 import { NoAccess } from "@/components/data/NoAccess";
 import { AddButton } from "@/components/data/AddButton";
 
@@ -42,6 +43,7 @@ export default async function ListPage({ params, searchParams }: { params: Promi
   return (
     <div>
       <PageHeader title={res.title} subtitle={`${count} ${res.singular.toLowerCase()}`} icon={res.icon}>
+        {key === "ppdb" && <ShareRegistration />}
         {EXTRA[key]?.map((x) => <GlassLink key={x.href} href={x.href}>{x.label}</GlassLink>)}
         {perms[res.module]?.write && <GlassLink href={`/${key}/impor`}><Upload size={16} /> Impor</GlassLink>}
         {perms[res.module]?.write && <AddButton resKey={key} singular={res.singular} />}

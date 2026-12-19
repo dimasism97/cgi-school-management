@@ -7,7 +7,9 @@ import { YearGrid, type DayCount } from "@/components/calendar/YearGrid";
 import { CalFilters } from "@/components/calendar/CalFilters";
 import { CalControls } from "@/components/calendar/CalControls";
 import type { MiniSess } from "@/components/calendar/parts";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { DaySheet } from "@/components/calendar/DaySheet";
+import { AGENDA_COLS, type AgendaItem } from "@/lib/agenda";
+import { ChevronLeft, ChevronRight, Plus, CalendarPlus } from "lucide-react";
 import { addDays, isYmd, jktToday, rangeOf, shift, titleOf, type CalAgenda, type CalSrc, type CalView } from "@/lib/calendar";
 
 export const metadata = { title: "Kalender" };
@@ -17,9 +19,9 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
   const { supabase, perms } = await getMe();
   const canSessions = !!perms.jadwal?.read;
   const view: CalView = sp.v === "bulan" || sp.v === "tahun" ? sp.v : "minggu";
-  // without schedule access the calendar is the personal To Do calendar
-  const src: CalSrc = !canSessions ? "todo" : sp.src === "umum" || sp.src === "todo" ? sp.src : "semua";
-  const showSessions = src !== "todo", showTodos = src !== "umum";
+  // Umum = sessions (if allowed) + meetings/agenda + school events; To Do = tasks only
+  const src: CalSrc = sp.src === "umum" || sp.src === "todo" ? sp.src : "semua";
+  const showAgenda = src !== "todo", showSessions = canSessions && showAgenda, showTodos = src !== "umum";
   const today = jktToday();
   const anchor = isYmd(sp.d) ? sp.d : isYmd(sp.w) ? sp.w : today;
   const last12 = view === "tahun" && sp.r === "12";
@@ -27,7 +29,7 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
   const fromTs = `${from}T00:00:00+07:00`, toTs = `${addDays(to, 1)}T00:00:00+07:00`;
 
   // query string kept across navigation (filters, view, source), minus the date
-  const keep = new URLSearchParams(Object.entries(sp).filter(([k, v]) => !["d", "w", "all"].includes(k) && v) as [string, string][]).toString();
+  const keep = new URLSearchParams(Object.entries(sp).filter(([k, v]) => !["d", "w", "all", "hari", "agenda", "jam"].includes(k) && v) as [string, string][]).toString();
   const href = (d: string) => `/kalender?${keep}${keep ? "&" : ""}d=${d}`;
   const prevHref = href(shift(view, anchor, -1)), nextHref = href(shift(view, anchor, 1));
   const nowLabel = view === "minggu" ? "Minggu ini" : view === "bulan" ? "Bulan ini" : "Tahun ini";
@@ -38,9 +40,10 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
         <GlassLink href={prevHref} icon title="Sebelumnya"><ChevronLeft size={17} /></GlassLink>
         <GlassLink href={`/kalender${keep ? `?${keep}` : ""}`}>{nowLabel}</GlassLink>
         <GlassLink href={nextHref} icon title="Berikutnya"><ChevronRight size={17} /></GlassLink>
+        {showAgenda && <GlassLink href={`${href(anchor)}&hari=${from <= today && today <= to ? today : anchor}&agenda=new`} variant={showSessions && perms.jadwal?.write ? undefined : "primary"}><CalendarPlus size={16} /> Agenda</GlassLink>}
         {showSessions && perms.jadwal?.write && <GlassLink href="/jadwal/new?_return=/kalender" variant="primary"><Plus size={16} /> Sesi</GlassLink>}
       </PageHeader>
-      <CalControls view={view} src={src} canSessions={canSessions} last12={last12} />
+      <CalControls view={view} src={src} canSessions last12={last12} />
     </>
   );
   const filters = async () => {
@@ -56,23 +59,24 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
   // ── year: one aggregated RPC ──
   if (view === "tahun") {
     const [{ data: counts, error }, filterBar] = await Promise.all([
-      supabase.rpc("calendar_day_counts", { p_from: from, p_to: to, p_teacher: sp.t || null, p_student: sp.s || null, p_location: sp.l || null, p_sessions: showSessions, p_todos: showTodos }),
+      supabase.rpc("calendar_day_counts", { p_from: from, p_to: to, p_teacher: sp.t || null, p_student: sp.s || null, p_location: sp.l || null, p_sessions: showAgenda, p_todos: showTodos }),
       filters(),
     ]);
     const rows = (counts ?? []) as DayCount[];
-    const n = rows.reduce((a, c) => a + (showSessions ? c.sessions : c.todos), 0);
+    const n = rows.reduce((a, c) => a + (showSessions ? c.sessions : showAgenda ? c.agenda : c.todos), 0);
     return (
       <div>
-        {header(`${titleOf(view, anchor, last12)} · ${n} ${showSessions ? "sesi" : "tugas"}${error ? " · gagal memuat ringkasan" : ""}`)}
+        {header(`${titleOf(view, anchor, last12)} · ${n} ${showSessions ? "sesi" : showAgenda ? "agenda" : "tugas"}${error ? " · gagal memuat ringkasan" : ""}`)}
         {filterBar}
-        <YearGrid from={from} today={today} counts={rows} showSessions={showSessions} showTodos={showTodos} qs={keep} prevHref={prevHref} nextHref={nextHref} />
+        <YearGrid from={from} today={today} counts={rows} showSessions={showAgenda} showTodos={showTodos} qs={keep} prevHref={prevHref} nextHref={nextHref} />
+        <DaySheet />
       </div>
     );
   }
 
   // ── week / month: items in range ──
   const agendaQ = async (): Promise<CalAgenda[]> => {
-    if (!showSessions) return [];
+    if (!showAgenda) return [];
     const [lc, ex] = await Promise.all([
       perms.lokasi?.read ? supabase.from("lc_events").select("id, title, theme, event_date").is("deleted_at", null).gte("event_date", from).lte("event_date", to).limit(200) : Promise.resolve({ data: [] }),
       perms.ujian?.read ? supabase.from("exams").select("id, name, entry_deadline, exam_start").is("deleted_at", null)
@@ -87,6 +91,10 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
     }
     return out;
   };
+  // meetings & agenda items (RLS: own, shared with all staff, or where I'm an attendee)
+  const meetQ = showAgenda
+    ? supabase.from("agenda_items").select(AGENDA_COLS).is("deleted_at", null).gte("starts_at", fromTs).lt("starts_at", toTs).order("starts_at").limit(500)
+    : Promise.resolve({ data: [] });
   const todosQ = showTodos
     // personal, assigned and shared to-dos (RLS decides what is visible)
     ? supabase.from("todos").select("id, title, due_date, due_time, done_at, important, shared, list_name").is("deleted_at", null)
@@ -100,14 +108,16 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
     if (sp.s) mq = mq.eq("student_id", sp.s);
     if (sp.l) mq = mq.eq("location_id", sp.l);
     const sessQ = showSessions ? mq : Promise.resolve({ data: [] });
-    const [{ data: sessions }, { data: todos }, agenda, filterBar] = await Promise.all([sessQ, todosQ, agendaQ(), filters()]);
-    const ns = (sessions ?? []).length, nt = (todos ?? []).filter((t) => !(t as CalTodo).done_at).length;
+    const [{ data: sessions }, { data: todos }, agenda, { data: meetings }, filterBar] = await Promise.all([sessQ, todosQ, agendaQ(), meetQ, filters()]);
+    const ns = (sessions ?? []).length, nt = (todos ?? []).filter((t) => !(t as CalTodo).done_at).length, nm = (meetings ?? []).length;
     return (
       <div>
-        {header([titleOf(view, anchor), showSessions && `${ns} sesi`, showTodos && `${nt} tugas terbuka`].filter(Boolean).join(" · "))}
+        {header([titleOf(view, anchor), showSessions && `${ns} sesi`, showAgenda && nm && `${nm} agenda`, showTodos && `${nt} tugas terbuka`].filter(Boolean).join(" · "))}
         {filterBar}
         <MonthGrid anchor={anchor} from={from} today={today} sessions={(sessions ?? []) as unknown as MiniSess[]} todos={(todos ?? []) as CalTodo[]} agenda={agenda}
+          meetings={(meetings ?? []) as AgendaItem[]} showAgenda={showAgenda}
           showSessions={showSessions} showTodos={showTodos} canWrite={!!perms.jadwal?.write} qs={keep} prevHref={prevHref} nextHref={nextHref} />
+        <DaySheet />
       </div>
     );
   }
@@ -119,10 +129,10 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
   if (sp.s) wq = wq.eq("student_id", sp.s);
   if (sp.l) wq = wq.eq("location_id", sp.l);
   const sessQ = showSessions ? wq : Promise.resolve({ data: [] });
-  const [{ data: sessions }, { data: conflicts }, { data: todos }, agenda, filterBar] = await Promise.all([
+  const [{ data: sessions }, { data: conflicts }, { data: todos }, agenda, { data: meetings }, filterBar] = await Promise.all([
     sessQ,
     showSessions ? supabase.rpc("session_conflicts", { p_from: fromTs, p_to: toTs }) : Promise.resolve({ data: [] }),
-    todosQ, agendaQ(), filters(),
+    todosQ, agendaQ(), meetQ, filters(),
   ]);
   const clash: Record<string, string[]> = {};
   ((conflicts ?? []) as { a: string; b: string; reason: string }[]).forEach((c) => {
@@ -132,10 +142,11 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
   const nt = (todos ?? []).filter((t) => !(t as CalTodo).done_at).length;
   return (
     <div>
-      {header([titleOf(view, anchor), showSessions && `${(sessions ?? []).length} sesi`, nClash && `${nClash} sesi bentrok`, showTodos && `${nt} tugas terbuka`].filter(Boolean).join(" · "))}
+      {header([titleOf(view, anchor), showSessions && `${(sessions ?? []).length} sesi`, showAgenda && (meetings ?? []).length && `${(meetings ?? []).length} agenda`, nClash && `${nClash} sesi bentrok`, showTodos && `${nt} tugas terbuka`].filter(Boolean).join(" · "))}
       {filterBar}
       <WeekGrid monday={from} sessions={(sessions ?? []) as unknown as Sess[]} clash={clash} canWrite={!!perms.jadwal?.write}
-        todos={(todos ?? []) as CalTodo[]} agenda={agenda} showSessions={showSessions} showTodos={showTodos} />
+        todos={(todos ?? []) as CalTodo[]} agenda={agenda} meetings={(meetings ?? []) as AgendaItem[]} showAgenda={showAgenda} showSessions={showSessions} showTodos={showTodos} />
+      <DaySheet />
     </div>
   );
 }

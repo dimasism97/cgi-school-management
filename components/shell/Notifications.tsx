@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useDragControls } from "motion/react";
 import { useMediaNow } from "@/lib/prefs";
 import clsx from "clsx";
-import { Bell, BellRing, X, MessageCircle, Check, Loader2, Sparkles, ChevronRight } from "lucide-react";
+import { Bell, BellRing, X, MessageCircle, Check, Loader2, Sparkles, ChevronRight, Video } from "lucide-react";
 import { getNotifications, runNoticeUpdate, type Notice, type NAction } from "@/app/(console)/notify-actions";
 import { autofillReport } from "@/app/(console)/actions";
 import { waLink } from "@/components/contact/Contact";
@@ -32,7 +32,13 @@ function ActionButton({ a, onDone }: { a: NAction; onDone: () => void }) {
   const [busy, start] = useTransition();
   const toast = useToast();
   const router = useRouter();
-  if (a.kind === "link") return <Link href={a.href} className="btn btn-sm" onClick={onDone}>{a.label}</Link>;
+  if (a.kind === "link" && a.newTab) return (
+    <a href={a.href} target="_blank" rel="noopener noreferrer" onClick={onDone}
+      className={clsx("btn btn-sm", a.join ? "!border-emerald-600 !bg-emerald-600 !text-white hover:!bg-emerald-700" : a.primary && "btn-primary")}>
+      {a.join && <Video size={13} />} {a.label}
+    </a>
+  );
+  if (a.kind === "link") return <Link href={a.href} className={clsx("btn btn-sm", a.primary && "btn-primary")} onClick={onDone}>{a.label}</Link>;
   if (a.kind === "wa") return <a href={waLink(a.phone, a.text)} target="_blank" rel="noreferrer" className="btn btn-sm !border-[#25D366]/40 !bg-[#25D366]/15 !text-[#128C7E] dark:!text-[#4ce08a]"><MessageCircle size={13} /> {a.label}</a>;
   const run = () => start(async () => {
     const r = a.kind === "autofill" ? await autofillReport(a.id) : await runNoticeUpdate(a.res, a.id, a.patch);

@@ -17,6 +17,8 @@ import { DetailBar, DetailTabs } from "@/components/data/DetailBar";
 import { PrevNext, RefHover } from "@/components/data/RecordExtras";
 import { PhotoEdit } from "@/components/files/PhotoEdit";
 import { ProofCard } from "@/components/files/ProofCard";
+import { JoinButton, CopyLink } from "@/components/calendar/Join";
+import { PersonSchedule } from "@/components/calendar/PersonSchedule";
 
 export async function generateMetadata({ params }: { params: Promise<{ res: string; id: string }> }) {
   const { res: key, id } = await params;
@@ -107,7 +109,11 @@ export default async function DetailPage({ params }: { params: Promise<{ res: st
           );
         })}
       </div>
-      {children.map(({ c, cr, rows, count, crefs, canWrite }) => (
+      {children.map(({ c, cr, rows, count, crefs, canWrite }) => c.res === "jadwal" && (key === "siswa" || key === "pendidik") ? (
+        <section key={c.res} id={slug("c-" + c.res)} className="mt-6 scroll-mt-36">
+          <PersonSchedule who={key} id={id} name={String(row.nickname || row.full_name || label)} total={count} canWrite={canWrite} />
+        </section>
+      ) : (
         <section key={c.res} id={slug("c-" + c.res)} className="mt-6 scroll-mt-36">
           <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
             <h2 className="text-base font-bold text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>{c.title} <span className="ml-1 text-sm font-medium text-[var(--ink-2)]">{count}</span></h2>
@@ -165,6 +171,15 @@ async function Extras({ resKey, row }: { resKey: string; row: R }) {
   }
   if (resKey === "ppdb") {
     return <div className="mb-4"><ContactCard title="Hubungi orang tua calon siswa" siswa={str(row.child_name) ?? undefined} people={[{ role: "Orang tua", name: str(row.parent_name), phone: str(row.phone), email: str(row.email), stifin: null }]} /></div>;
+  }
+  if (resKey === "jadwal" && row.meeting_link && row.status !== "batal") {
+    return (
+      <div className="glass mb-4 flex flex-wrap items-center gap-2 rounded-2xl p-3">
+        <span className="mr-auto text-sm text-[var(--ink-2)]">Sesi online — bergabung dengan satu klik</span>
+        <JoinButton link={String(row.meeting_link)} starts={String(row.starts_at)} ends={str(row.ends_at)} />
+        <CopyLink link={String(row.meeting_link)} />
+      </div>
+    );
   }
   if (resKey === "tagihan" && row.student_id) {
     const { supabase } = await getMe();

@@ -1,9 +1,10 @@
 "use server";
 import { getMe } from "@/lib/data";
+import { AGENDA_COLS, KIND_LABEL, hmDot, jktYmd, platformOf, type AgendaItem } from "@/lib/agenda";
 
 /** One-click actions the notification sheet can run. kind decides which server action the client calls. */
 export type NAction =
-  | { kind: "link"; label: string; href: string; newTab?: boolean }
+  | { kind: "link"; label: string; href: string; newTab?: boolean; primary?: boolean; join?: boolean }
   | { kind: "wa"; label: string; phone: string; text: string }
   | { kind: "update"; label: string; res: string; id: string; patch: Record<string, unknown>; primary?: boolean }
   | { kind: "autofill"; label: string; id: string };
@@ -42,6 +43,18 @@ export async function getNotifications(): Promise<Notice[]> {
     const { data } = await supabase.from("payroll").select("id, period_month, net, teacher:teachers(full_name)").eq("status", "draft").is("deleted_at", null).limit(15);
     (data ?? []).forEach((p) => out.push({ id: `pay-${p.id}`, group: "Persetujuan", tone: "amber", title: `Honor menunggu persetujuan · ${(p.teacher as unknown as { full_name: string } | null)?.full_name ?? ""}`, detail: `Periode ${String(p.period_month).slice(0, 7)} · ${rp(Number(p.net))}`, href: `/honor/${p.id}`,
       actions: [{ kind: "update", label: "Setujui", res: "honor", id: p.id, patch: { status: "disetujui" }, primary: true }] }));
+  })());
+
+  // new sign-ups from the public /daftar link that nobody has scheduled a follow-up for yet
+  if (perms.ppdb?.read) jobs.push((async () => {
+    const { data } = await supabase.from("leads").select("id, child_name, parent_name, phone, received_at, phase_interest").eq("source", "Website").eq("stage", "lead")
+      .is("next_followup", null).gte("received_at", addDays(t, -14)).is("deleted_at", null).order("received_at", { ascending: false }).limit(20);
+    (data ?? []).forEach((l) => {
+      const acts: NAction[] = [];
+      if (l.phone) acts.push({ kind: "wa", label: "Sapa via WA", phone: l.phone, text: `Halo ${l.parent_name ?? "Bapak/Ibu"}, terima kasih sudah mendaftarkan ${l.child_name ?? "ananda"} di CGI Homeschool 🙏 Kami ingin menjadwalkan konsultasi singkat. Kapan waktu yang nyaman untuk Bapak/Ibu?` });
+      if (perms.ppdb?.write) acts.push({ kind: "update", label: "Sudah dihubungi", res: "ppdb", id: l.id, patch: { next_followup: addDays(t, 3) }, primary: true });
+      out.push({ id: `new-${l.id}`, group: "Pendaftar baru", tone: "amber", title: `Pendaftar baru · ${l.child_name ?? "calon siswa"}`, detail: `${l.parent_name ?? ""}${l.phase_interest ? ` · ${l.phase_interest}` : ""} · lewat link pendaftaran ${dmy(l.received_at)}`, href: `/ppdb/${l.id}`, actions: acts });
+    });
   })());
 
   if (perms.ppdb?.read) jobs.push((async () => {
@@ -94,6 +107,36 @@ export async function getNotifications(): Promise<Notice[]> {
     });
   })());
 
+  // meetings about to start / running: one-click join
+  jobs.push((async () => {
+    const now = Date.now();
+    const [{ data: ag }, { data: ss }] = await Promise.all([
+      supabase.from("agenda_items").select(AGENDA_COLS).is("deleted_at", null).eq("all_day", false)
+        .gte("starts_at", new Date(now - 4 * 36e5).toISOString()).lte("starts_at", new Date(now + 60 * 6e4).toISOString()).order("starts_at").limit(15),
+      perms.jadwal?.read
+        ? supabase.from("sessions").select("id, subject, starts_at, ends_at, meeting_link, student:students(full_name, nickname), teacher:teachers(full_name)")
+          .not("meeting_link", "is", null).neq("status", "batal").is("deleted_at", null)
+          .gte("ends_at", new Date(now).toISOString()).lte("starts_at", new Date(now + 30 * 6e4).toISOString()).order("starts_at").limit(15)
+        : Promise.resolve({ data: [] }),
+    ]);
+    const when = (st: string, en: string | null) => {
+      const s0 = new Date(st).getTime(), e0 = en ? new Date(en).getTime() : s0 + 36e5;
+      return now >= s0 ? `berlangsung · sampai ${hmDot(new Date(e0).toISOString())}` : `mulai ${hmDot(st)} (${Math.max(1, Math.round((s0 - now) / 6e4))} menit lagi)`;
+    };
+    for (const a of (ag ?? []) as AgendaItem[]) {
+      const end = a.ends_at ? new Date(a.ends_at).getTime() : new Date(a.starts_at).getTime() + 36e5;
+      if (end <= now) continue;
+      const acts: NAction[] = [];
+      if (a.meeting_link) acts.push({ kind: "link", label: `Gabung ${platformOf(a.meeting_link).short}`, href: a.meeting_link, newTab: true, primary: true, join: true });
+      acts.push({ kind: "link", label: "Detail", href: `/kalender?d=${jktYmd(a.starts_at)}&hari=${jktYmd(a.starts_at)}&agenda=${a.id}` });
+      out.push({ id: `ag-${a.id}`, group: "Rapat", tone: "green", title: `${KIND_LABEL[a.kind]} · ${a.title}`, detail: `${when(a.starts_at, a.ends_at)}${a.location ? ` · ${a.location}` : ""}`, href: `/kalender?d=${jktYmd(a.starts_at)}&hari=${jktYmd(a.starts_at)}&agenda=${a.id}`, actions: acts });
+    }
+    for (const s of (ss ?? []) as unknown as { id: string; subject: string | null; starts_at: string; ends_at: string; meeting_link: string; student: { full_name: string; nickname: string | null } | null; teacher: { full_name: string } | null }[]) {
+      out.push({ id: `live-${s.id}`, group: "Rapat", tone: "green", title: `Sesi online · ${s.subject ?? "Sesi"} · ${s.student?.nickname || s.student?.full_name || ""}`, detail: `${when(s.starts_at, s.ends_at)} · ${s.teacher?.full_name ?? ""}`, href: `/jadwal/${s.id}`,
+        actions: [{ kind: "link", label: `Gabung ${platformOf(s.meeting_link).short}`, href: s.meeting_link, newTab: true, primary: true, join: true }] });
+    }
+  })());
+
   jobs.push((async () => {
     const { data } = await supabase.from("todos").select("id, title, due_date, list_name, shared").is("done_at", null).is("deleted_at", null)
       .or(`due_date.lte.${t},remind_at.lte.${new Date().toISOString()}`)
@@ -104,7 +147,9 @@ export async function getNotifications(): Promise<Notice[]> {
 
   await Promise.all(jobs);
   const order = { red: 0, amber: 1, blue: 2, green: 3 };
-  return out.sort((a, b) => order[a.tone] - order[b.tone]);
+  // live meetings first, then by urgency
+  const rank = (n: Notice) => (n.group === "Rapat" ? -1 : order[n.tone]);
+  return out.sort((a, b) => rank(a) - rank(b));
 }
 
 /** Update whitelisted by notification kind (todos are not a generic resource) */

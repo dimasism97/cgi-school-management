@@ -4,6 +4,7 @@ import { NoAccess } from "@/components/data/NoAccess";
 import { GlassLink } from "@/components/glass/GlassButton";
 import { Board, type Lead } from "@/components/ppdb/Board";
 import { Plus, List } from "lucide-react";
+import { ShareRegistration } from "@/components/ppdb/ShareRegistration";
 
 export const metadata = { title: "Papan PPDB" };
 
@@ -16,6 +17,7 @@ export default async function PapanPPDB() {
   return (
     <div>
       <PageHeader title="Papan PPDB" subtitle="Seret kartu untuk memindah tahap. Kartu di tahap Aktif bisa dikonversi menjadi siswa." icon="KanbanSquare">
+        <ShareRegistration />
         <GlassLink href="/ppdb"><List size={16} /> Tampilan daftar</GlassLink>
         {perms.ppdb.write && <GlassLink href="/ppdb/new?_return=/papan-ppdb" variant="primary"><Plus size={16} /> Calon siswa</GlassLink>}
       </PageHeader>

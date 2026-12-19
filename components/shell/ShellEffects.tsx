@@ -6,6 +6,7 @@ import { RotateCw, WifiOff, Plus, Hand, MoveHorizontal, Menu as MenuIcon, ArrowD
 import { useToast } from "@/components/glass/Toast";
 import { haptic, usePrefs, useMediaNow } from "@/lib/prefs";
 import { registerServiceWorker } from "@/lib/pwa";
+import { useMeetingAlerts } from "@/components/calendar/MeetingAlerts";
 
 /** Toast queued before a redirect (e.g. "Siswa tersimpan") shows once the new page is on screen. */
 function useFlash() {
@@ -187,5 +188,6 @@ export function ShellEffects() {
   useFlash();
   useLongPressMenu();
   useServiceWorker();
+  useMeetingAlerts();
   return <><PullToRefresh /><OfflineBanner /><PhoneTour /></>;
 }

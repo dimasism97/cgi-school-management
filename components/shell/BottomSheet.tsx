@@ -13,8 +13,8 @@ const EASE = [0.32, 0.72, 0, 1] as const;
  * Generic sheet: bottom sheet on phones (drag the handle down to close), centred card on larger screens.
  * Rendered in a portal so it sits above the shell (and the bottom nav).
  */
-export function BottomSheet({ open, onClose, title, children, footer, className }:
-  { open: boolean; onClose: () => void; title?: React.ReactNode; children: React.ReactNode; footer?: React.ReactNode; className?: string }) {
+export function BottomSheet({ open, onClose, title, children, footer, className, bare }:
+  { open: boolean; onClose: () => void; title?: React.ReactNode; children: React.ReactNode; footer?: React.ReactNode; className?: string; /** children bring their own padding (edge-to-edge sticky footers) */ bare?: boolean }) {
   const [mounted, setMounted] = useState(false);
   const drag = useDragControls();
   const box = useRef<HTMLDivElement>(null);
@@ -46,7 +46,7 @@ export function BottomSheet({ open, onClose, title, children, footer, className 
                 <button className="btn btn-icon btn-sm" onClick={onClose} aria-label="Tutup"><X size={15} /></button>
               </header>
             )}
-            <div className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4">{children}</div>
+            <div className={clsx("scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-contain", !bare && "px-5 pb-4")}>{children}</div>
             {footer && <div className="shrink-0 border-t border-[var(--line)] px-5 py-3">{footer}</div>}
           </motion.div>
         </div>
