@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import clsx from "clsx";
 import {
@@ -15,6 +16,7 @@ import {
   SMART, REPEAT_LABEL, LIST_COLORS, todayJkt, addDays, nextMonday, dueLabel, wallJkt, remindLabel,
   type Todo, type TodoList, type Person, type Step, type Repeat, type SmartKey,
 } from "@/lib/todo";
+import { TodaySummary, CarryOver, QuickAddFab, QuickAddSheet, PresetSheet, usePresets, draftFrom, type Draft, type Preset } from "./TodoExtras";
 import { addTodo, updateTodo, setDone, removeTodo, restoreTodo, addList, updateList, removeList, restoreList, loadTodo } from "@/app/(console)/todo/actions";
 
 type SortKey = "baru" | "jatuh-tempo" | "penting" | "abjad";
@@ -105,6 +107,16 @@ export function TodoApp({ me, initialTodos, initialLists, people }: { me: string
     if ("error" in r) { toast(r.error, "err"); return false; }
     replace(r.data); haptic(8);
     return true;
+  };
+  const createDraft = async (d: Draft) => {
+    const r = await addTodo({ title: d.title, my_day: d.my_day ? today : null, important: d.important, due_date: d.due_date, due_time: d.due_time, repeat: d.repeat, assigned_to: d.assigned_to, list_id: d.list_id, notes: d.notes || null });
+    if ("error" in r) { toast(r.error, "err"); return false; }
+    replace(r.data); haptic(8);
+    return true;
+  };
+  const bringAll = async (ts: Todo[]) => {
+    await Promise.all(ts.map((t) => patch(t.id, { my_day: today })));
+    toast(`${ts.length} tugas dibawa ke Hari Ini`);
   };
   const refresh = async () => { const d = await loadTodo(); setTodos(d.todos); setLists(d.lists); };
 
@@ -208,7 +220,7 @@ export function TodoApp({ me, initialTodos, initialLists, people }: { me: string
       if (el.closest("input, textarea, [contenteditable=true], [role=dialog]") || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === "Escape" && openId) { e.preventDefault(); openTask(null); }
     };
-    const n = (e: Event) => { e.preventDefault(); addRef.current?.focus(); };
+    const n = (e: Event) => { e.preventDefault(); if (addRef.current) addRef.current.focus(); else openQuick(); };
     window.addEventListener("keydown", k);
     window.addEventListener("cgi:new", n);
     return () => { window.removeEventListener("keydown", k); window.removeEventListener("cgi:new", n); };
@@ -216,11 +228,26 @@ export function TodoApp({ me, initialTodos, initialLists, people }: { me: string
 
   const [shareOpen, setShareOpen] = useState(false);
 
+  // ---------- floating add: tap = current view's defaults, hold = presets ----------
+  const presets = usePresets();
+  const [quick, setQuick] = useState<{ draft: Draft; name?: string; expand?: boolean } | null>(null);
+  const [managePresets, setManagePresets] = useState(false);
+  const viewDefaults = (k: string | null): Partial<Preset> =>
+    !k || k === "hari-ini" ? { my_day: true } : k === "penting" ? { important: true } : k === "terjadwal" ? { due: "today" } : k === "untuk-saya" ? { assign: me } : isSmart(k) ? {} : { list_id: k };
+  const openQuick = (p?: Preset) => setQuick({ draft: draftFrom(p ?? viewDefaults(current), today), name: p?.label, expand: p?.assign === "pick" });
+  const jump = (k: string) => {
+    if (k === "#carry") { if (current !== "hari-ini") go("hari-ini"); setTimeout(() => document.getElementById("carry")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120); return; }
+    go(k);
+  };
+
   return (
-    <div className={clsx("grid gap-4", wide && "grid-cols-[230px_minmax(0,1fr)]", xl && selected && "grid-cols-[230px_minmax(0,1fr)_360px]")}>
+    <div className={clsx("grid gap-4 pb-20 lg:pb-16", wide && "grid-cols-[230px_minmax(0,1fr)]", xl && selected && "grid-cols-[230px_minmax(0,1fr)_360px]")}>
       {/* lists column (desktop) / lists screen (phone) */}
       {(wide || !current) && (
-        <ListsNav current={current} lists={lists} me={me} count={count} go={go} onNewList={newList} wide={wide} />
+        <div className="min-w-0 space-y-3">
+          {!wide && <TodaySummary todos={todos} me={me} today={today} onGo={jump} onOpen={() => go("hari-ini")} compact />}
+          <ListsNav current={current} lists={lists} me={me} count={count} go={go} onNewList={newList} wide={wide} />
+        </div>
       )}
 
       {current && (
@@ -233,6 +260,9 @@ export function TodoApp({ me, initialTodos, initialLists, people }: { me: string
             <div className="ml-auto flex items-center gap-1.5">
               {current === "hari-ini" && <Suggestions todos={todos.filter((t) => !t.done_at && mine(t) && t.my_day !== today && !!t.due_date && t.due_date <= addDays(today, 1))} today={today} onAdd={(t) => patch(t.id, { my_day: today })} />}
               {curList && <button type="button" className="btn btn-sm" onClick={() => setShareOpen(true)} title="Bagikan daftar"><Share2 size={15} /><span className="hidden sm:inline">{curList.shared ? "Semua staf" : curList.members.length ? `${curList.members.length} orang` : "Bagikan"}</span></button>}
+              <Link href={`/kalender?src=todo&v=${current === "hari-ini" ? "minggu" : "bulan"}`} className="btn btn-sm" title="Lihat tugas di kalender">
+                <CalendarDays size={15} /><span className="hidden sm:inline">Kalender</span>
+              </Link>
               <button type="button" className="btn btn-sm" title="Urutkan"
                 onClick={(e) => ctx.open(e, (Object.keys(SORT_LABEL) as SortKey[]).map((s) => ({ label: `${sort === s ? "✓ " : ""}${SORT_LABEL[s]}`, onSelect: () => chooseSort(s) })), "Urutkan", { only: true })}>
                 <ArrowUpDown size={15} /><span className="hidden sm:inline">{SORT_LABEL[sort]}</span>
@@ -252,7 +282,13 @@ export function TodoApp({ me, initialTodos, initialLists, people }: { me: string
           </header>
           {current === "hari-ini" && <p className="-mt-3 mb-4 text-sm text-[var(--ink-2)]">{new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Jakarta" }).format(new Date())}</p>}
 
-          <AddTask inputRef={addRef} onAdd={(t) => create(t, current)} placeholder={current === "hari-ini" ? "Tambah tugas untuk hari ini" : "Tambah tugas"} />
+          {current === "hari-ini" && (
+            <div className="mb-4 space-y-3">
+              <TodaySummary todos={todos} me={me} today={today} onGo={jump} />
+              <CarryOver todos={todos} me={me} today={today} onBring={(t) => patch(t.id, { my_day: today })} onBringAll={bringAll} onOpen={(t) => openTask(t.id)} onMoveDue={(t) => patch(t.id, { due_date: today })} />
+            </div>
+          )}
+          {wide && <AddTask inputRef={addRef} onAdd={(t) => create(t, current)} placeholder={current === "hari-ini" ? "Tambah tugas untuk hari ini" : "Tambah tugas"} />}
 
           {current === "terjadwal" ? (
             <Scheduled todos={open} today={today} render={renderRow} />
@@ -279,6 +315,10 @@ export function TodoApp({ me, initialTodos, initialLists, people }: { me: string
       )}
       {curList && <ShareSheet open={shareOpen} onClose={() => setShareOpen(false)} list={curList} people={people.filter((p) => p.id !== curList.owner)} canEdit={curList.owner === me} owner={peopleById[curList.owner]?.full_name}
         onSave={(p) => editList(curList.id, p)} />}
+      <QuickAddFab onTap={() => openQuick()} onPreset={openQuick} presets={presets.visible} onManage={() => setManagePresets(true)} />
+      <QuickAddSheet open={!!quick} onClose={() => setQuick(null)} initial={quick?.draft ?? draftFrom({}, today)} presetName={quick?.name} expand={quick?.expand}
+        onAdd={createDraft} lists={lists} people={people} me={me} today={today} onSavePreset={(p) => { presets.add(p); toast(`Pintasan "${p.label}" disimpan · tahan tombol + untuk memakainya`); }} />
+      <PresetSheet open={managePresets} onClose={() => setManagePresets(false)} presets={presets} />
     </div>
   );
 

@@ -37,10 +37,14 @@ function cleanPatch(p: Record<string, unknown>) {
   return out;
 }
 
-export async function addTodo(input: { title: string; list_id?: string | null; important?: boolean; my_day?: string | null; due_date?: string | null; assigned_to?: string | null }): Promise<R<Todo>> {
+export async function addTodo(input: { title: string; list_id?: string | null; important?: boolean; my_day?: string | null; due_date?: string | null; due_time?: string | null; assigned_to?: string | null; repeat?: Repeat | null; notes?: string | null }): Promise<R<Todo>> {
   const { supabase } = await getMe();
   let row: Record<string, unknown>;
-  try { row = cleanPatch({ title: input.title, list_id: input.list_id ?? null, important: !!input.important, my_day: input.my_day ?? null, due_date: input.due_date ?? null, assigned_to: input.assigned_to ?? null }); }
+  try {
+    row = cleanPatch({ title: input.title, list_id: input.list_id ?? null, important: !!input.important, my_day: input.my_day ?? null, due_date: input.due_date ?? null, assigned_to: input.assigned_to ?? null,
+      due_time: input.due_date ? input.due_time ?? null : null, repeat: input.repeat ?? null, notes: input.notes ?? null });
+    if (row.repeat && !row.due_date) row.due_date = todayJkt();
+  }
   catch (e) { return { error: (e as Error).message }; }
   const { data, error } = await supabase.from("todos").insert(row).select(TODO_COLS).single();
   if (error) return { error: friendly(error.message) };
