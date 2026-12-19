@@ -1,3 +1,4 @@
+import { DetailTabs } from "@/components/data/DetailBar";
 import { getMe, MODULES, ROLE_LABEL } from "@/lib/data";
 import { PageHeader } from "@/components/data/PageHeader";
 import { AccountForms } from "@/components/settings/AccountForms";
@@ -31,12 +32,15 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
           <p><b>Ganti password sementara Anda dulu.</b> Setelah password baru disimpan, semua menu aplikasi terbuka.</p>
         </div>
       )}
-      <AccountForms fullName={profile.full_name} title={profile.title ?? ""} username={profile.username} avatar={profile.avatar_path ?? null} />
+      <DetailTabs tabs={[{ id: "sec-akun", label: "Profil saya" }, { id: "tampilan", label: "Tampilan" },
+        ...(isBoss ? [{ id: "sec-pengguna", label: "Pengguna", count: (users ?? []).length }] : []), { id: "sec-akses", label: "Hak akses" },
+        ...(isBoss || canImport ? [{ id: "sec-data", label: "Data" }] : [])]} />
+      <div id="sec-akun"><AccountForms fullName={profile.full_name} title={profile.title ?? ""} username={profile.username} avatar={profile.avatar_path ?? null} /></div>
       <DisplayPrefs />
-      {isBoss && <UserAdmin users={(users ?? []) as U[]} roles={roleList} me={profile.id} />}
-      <PermMatrix roles={roleList} modules={MODULES} matrix={(matrix ?? []) as { role: string; module: string; can_read: boolean; can_write: boolean }[]}
-        editable={isBoss} myRole={profile.role} />
-      {(isBoss || canImport) && <DataTools isBoss={isBoss} demoCount={demoCount ?? 0} perms={perms} />}
+      {isBoss && <div id="sec-pengguna"><UserAdmin users={(users ?? []) as U[]} roles={roleList} me={profile.id} /></div>}
+      <div id="sec-akses"><PermMatrix roles={roleList} modules={MODULES} matrix={(matrix ?? []) as { role: string; module: string; can_read: boolean; can_write: boolean }[]}
+        editable={isBoss} myRole={profile.role} /></div>
+      {(isBoss || canImport) && <div id="sec-data"><DataTools isBoss={isBoss} demoCount={demoCount ?? 0} perms={perms} /></div>}
     </div>
   );
 }

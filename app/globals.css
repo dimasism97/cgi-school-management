@@ -113,6 +113,7 @@ body {
 .btn-primary { color: #fff; background: linear-gradient(160deg, rgba(44,85,119,.92), rgba(21,59,89,.88)); border-color: rgba(255,255,255,.35); }
 .dark .btn-primary { color: #fff; background: linear-gradient(160deg, rgba(109,145,172,.55), rgba(21,59,89,.75)); }
 .btn-gold { color: #1b2a38; background: linear-gradient(160deg, rgba(240,205,140,.95), rgba(207,157,70,.9)); border-color: rgba(255,255,255,.6); }
+.btn-wa, .dark .btn-wa { color: #fff; background: linear-gradient(160deg, rgba(48,214,112,.96), rgba(18,150,92,.94)); border-color: rgba(255,255,255,.4); }
 .btn-danger { color: #fff; background: linear-gradient(160deg, rgba(214,84,84,.92), rgba(170,45,45,.9)); border-color: rgba(255,255,255,.35); }
 .btn-sm { height: 2rem; padding: 0 .8rem; font-size: .8rem; }
 .btn-icon { width: 2.5rem; padding: 0; }

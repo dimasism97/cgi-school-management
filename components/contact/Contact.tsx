@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { MessageCircle, Phone, Mail, ChevronDown } from "lucide-react";
 import { StifinBadge } from "@/components/stifin/StifinBadge";
 import { HoldMenu, type HoldItem } from "@/components/glass/HoldMenu";
+import { WaIcon } from "@/components/contact/WaIcon";
 
 /** 0812… / +62 812… / 62812… → 62812… for wa.me */
 export function waNumber(phone: string) {
@@ -27,7 +28,7 @@ function WaChip({ phone, text, label }: { phone: string; text?: string; label?: 
   return (
     <a href={waLink(phone, text)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} title="Chat WhatsApp"
       className="inline-flex h-6 items-center gap-1 rounded-full bg-[#25D366]/15 px-1.5 text-[#128C7E] transition hover:bg-[#25D366]/30 dark:text-[#4ce08a]">
-      <MessageCircle size={13} />{label && <span className="text-xs font-semibold">{label}</span>}
+      <WaIcon size={13} />{label && <span className="text-xs font-semibold">{label}</span>}
     </a>
   );
 }
@@ -54,9 +55,9 @@ function WaMenu({ phone, wali, siswa }: { phone: string; wali: string; siswa?: s
   return (
     <div className="relative inline-flex">
       <HoldMenu title="Kirim WhatsApp" items={waItems(phone, wali, siswa)}>
-        <a href={waLink(phone, fill(TEMPLATES[0].text))} target="_blank" rel="noreferrer" title="Tahan untuk memilih template" className="btn btn-sm rounded-r-none !bg-[#25D366] !text-white !border-[#25D366]"><MessageCircle size={14} /> WhatsApp</a>
+        <a href={waLink(phone, fill(TEMPLATES[0].text))} target="_blank" rel="noreferrer" title="Chat WhatsApp · tahan untuk memilih template" aria-label="WhatsApp" className="btn btn-sm btn-icon btn-wa !w-12 rounded-r-none"><WaIcon size={18} /></a>
       </HoldMenu>
-      <button type="button" className="btn btn-sm btn-icon rounded-l-none !bg-[#1fb85a] !text-white !border-[#1fb85a]" onClick={() => setOpen((o) => !o)} aria-label="Pilih template pesan"><ChevronDown size={14} /></button>
+      <button type="button" className="btn btn-sm btn-icon btn-wa !w-8 rounded-l-none !border-l-white/40" onClick={() => setOpen((o) => !o)} aria-label="Pilih template pesan"><ChevronDown size={14} /></button>
       <AnimatePresence>
         {open && (
           <motion.div initial={{ opacity: 0, y: -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6 }} onMouseLeave={() => setOpen(false)}

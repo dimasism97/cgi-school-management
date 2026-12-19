@@ -48,7 +48,8 @@ export default async function DetailPage({ params }: { params: Promise<{ res: st
   const statusVal = (row.status ?? row.stage) as string | undefined;
   const canWrite = !!perms[res.module]?.write;
   const slug = (t: string) => "sec-" + t.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-  const tabs = [...(key === "pembayaran" ? [{ id: "sec-bukti", label: "Bukti" }] : []), ...sections.map((s) => ({ id: slug(s), label: s })), ...children.map(({ c, count }) => ({ id: slug("c-" + c.res), label: c.title, count })), { id: "sec-riwayat", label: "Riwayat" }];
+  const summary = key === "siswa" || key === "pendidik" || key === "ppdb";
+  const tabs = [...(summary ? [{ id: "sec-ringkasan", label: "Ringkasan" }] : []), ...(key === "pembayaran" ? [{ id: "sec-bukti", label: "Bukti" }] : []), ...sections.map((s) => ({ id: slug(s), label: s })), ...children.map(({ c, count }) => ({ id: slug("c-" + c.res), label: c.title, count })), { id: "sec-riwayat", label: "Riwayat" }];
   const phone = (row.guardian_phone ?? row.phone ?? null) as string | null;
   const printHref = key === "tagihan" ? `/cetak/invoice/${id}` : key === "pembayaran" ? `/cetak/kuitansi/${id}` : key === "laporan" ? `/cetak/laporan/${id}` : undefined;
   return (
@@ -65,6 +66,7 @@ export default async function DetailPage({ params }: { params: Promise<{ res: st
         {key === "tagihan" && <span className="chip chip-blue">Sisa {rupiah(Number(row.total) - Number(row.paid))}</span>}
         <span className="ml-auto hidden md:inline-flex"><PrevNext resKey={key} id={id} /></span>
       </div>
+      <DetailTabs tabs={tabs} />
       {key === "tagihan" && Number(row.total) > 0 && (
         <div className="pane mb-4 rounded-2xl p-4">
           <div className="mb-2 flex items-baseline justify-between gap-3 text-sm">
@@ -75,9 +77,8 @@ export default async function DetailPage({ params }: { params: Promise<{ res: st
         </div>
       )}
       {key === "pembayaran" && <ProofCard id={id} path={(row.proof_path as string) ?? null} canWrite={canWrite} />}
-      <Extras resKey={key} row={row} />
+      {summary ? <div id="sec-ringkasan"><Extras resKey={key} row={row} /></div> : <Extras resKey={key} row={row} />}
       {key === "jadwal" && <div className="mb-4"><AttendanceBar id={id} value={(row.attendance as string) ?? null} canWrite={!!perms.jadwal?.write} /></div>}
-      <DetailTabs tabs={tabs} />
       <div className="grid gap-4 lg:grid-cols-2">
         {sections.map((sec) => {
           const fs = res.fields.filter((f) => (f.section ?? "Data") === sec);
