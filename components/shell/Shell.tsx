@@ -121,7 +121,7 @@ function ShellInner({ nav, perms, user, children, signOut, sheet }: ShellProps) 
     return () => { el.removeAttribute("data-drawer"); document.body.style.overflow = prev; window.removeEventListener("keydown", k); };
   }, [mobile]);
   useEffect(() => setMobile(false), [path]);
-  const isRoot = crumbs.length <= 1;
+  const isHome = path === "/" || path === "/dashboard";
   const title = crumbs.at(-1)?.label ?? "";
   const sbw = collapsed ? 76 : prefs.sidebarWidth;
   // search button: tap = palette (grows out of the button), hold = voice search
@@ -143,11 +143,10 @@ function ShellInner({ nav, perms, user, children, signOut, sheet }: ShellProps) 
           style={{ "--sbw": `${sbw + 24}px` } as React.CSSProperties}>
           <header className={clsx("sticky top-0 z-30 px-3 pt-3 transition-transform before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-6 before:bg-[linear-gradient(to_bottom,var(--bg-1)_45%,transparent)] before:content-[''] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] lg:pr-3 lg:pl-0 print:hidden", hidden && "-translate-y-[calc(100%+4px)]")}>
             <div className="glass flex h-14 items-center gap-2 rounded-[22px] px-2.5">
-              {/* phones: ☰ (root pages) or back · a wide search pill that gives way to the page title once it scrolls away */}
+              {/* phones: back (every page but Beranda) + ☰ · a wide search pill that gives way to the page title once it scrolls away */}
               <div className="flex min-w-0 flex-1 items-center gap-1.5 md:hidden">
-                {isRoot
-                  ? <button onClick={() => setMobile(true)} className="btn btn-icon btn-sm shrink-0" aria-label="Buka menu" aria-expanded={mobile}><Menu size={18} /></button>
-                  : <button onClick={back} className="btn btn-icon btn-sm shrink-0" aria-label="Kembali"><ChevronLeft size={18} /></button>}
+                {!isHome && <button onClick={back} className="btn btn-icon btn-sm shrink-0" aria-label="Kembali"><ChevronLeft size={19} /></button>}
+                <button onClick={() => setMobile(true)} className="btn btn-icon btn-sm shrink-0" aria-label="Buka menu" aria-expanded={mobile}><Menu size={18} /></button>
                 <div className="relative h-10 min-w-0 flex-1">
                   <motion.button ref={pillBtn} {...pillHold.bind} onClick={(e) => searchFrom(e.currentTarget, "cgi:search")} data-search-btn
                     initial={false} animate={{ opacity: scrolled ? 0 : 1, y: scrolled ? -8 : 0 }} transition={{ duration: 0.22 }}
@@ -165,6 +164,7 @@ function ShellInner({ nav, perms, user, children, signOut, sheet }: ShellProps) 
                   <button tabIndex={scrolled ? 0 : -1} onClick={(e) => searchFrom(e.currentTarget, "cgi:search")} aria-label="Cari" className={clsx("btn btn-icon btn-sm", !scrolled && "pointer-events-none")}><Search size={16} /></button>
                 </motion.div>
               </div>
+              {!isHome && <button onClick={back} className="btn btn-icon btn-sm hidden shrink-0 md:inline-flex lg:hidden" aria-label="Kembali"><ChevronLeft size={19} /></button>}
               <button onClick={() => setMobile(true)} className="btn btn-icon btn-sm hidden shrink-0 md:inline-flex lg:hidden" aria-label="Buka menu"><Menu size={18} /></button>
               <div className="hidden min-w-0 flex-1 md:block"><Breadcrumbs /></div>
               <button ref={searchBtn} {...searchHold.bind} onClick={(e) => searchFrom(e.currentTarget, "cgi:search")} aria-label="Cari (Ctrl K) — tahan untuk cari dengan suara" title={`Cari & perintah (${mod} K) · tahan = suara`} data-search-btn

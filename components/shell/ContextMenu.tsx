@@ -183,7 +183,7 @@ export function ContextMenuProvider({ children, onToggleSidebar, onToggleTheme }
             className="glass fixed z-[90] w-60 rounded-2xl p-1.5 shadow-2xl">
             {menu.title && <p className="truncate px-2.5 pt-1 pb-1.5 text-[11px] font-semibold tracking-wide text-[var(--ink-2)] uppercase">{menu.title}</p>}
             {list(menu.items)}
-            <p className="px-2.5 pt-1 text-[10px] text-[var(--ink-2)]/70">Shift + klik kanan = menu browser</p>
+            <p className="px-2.5 pt-1 text-[11px] text-[var(--ink-2)]">Shift + klik kanan = menu browser</p>
           </motion.div>
         )}
       </AnimatePresence>

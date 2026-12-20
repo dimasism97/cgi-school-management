@@ -46,3 +46,25 @@ export function syncStatusBar() {
 export function hideSplash() {
   plugin("SplashScreen")?.hide({ fadeOutDuration: 200 }).catch(() => {});
 }
+
+/** Android back key: closes an open sheet / drawer / dialog first (they all close on Escape), then goes
+ *  back in history, then home; on the home page it sends the app to the background instead of closing it. */
+export function handleBackKey(): () => void {
+  const app = plugin("App") as unknown as {
+    addListener?: (ev: string, cb: (e: { canGoBack?: boolean }) => void) => Promise<{ remove: () => void }>;
+    minimizeApp?: () => Promise<void>;
+  } | undefined;
+  if (!app?.addListener || nativePlatform() !== "android") return () => {};
+  const html = document.documentElement;
+  const h = app.addListener("backButton", (e) => {
+    if (html.classList.contains("intro")) { html.classList.remove("intro", "intro-go"); return; }
+    if (html.hasAttribute("data-drawer") || document.querySelector('[role="dialog"], [aria-modal="true"]')) {
+      (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true }));
+      return;
+    }
+    if (e?.canGoBack) { history.back(); return; }
+    if (!/^\/(dashboard|portal|login)?\/?$/.test(location.pathname)) { location.assign(location.pathname.startsWith("/portal") ? "/portal" : "/dashboard"); return; }
+    app.minimizeApp?.().catch(() => {});
+  });
+  return () => { h.then((x) => x.remove()).catch(() => {}); };
+}

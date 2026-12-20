@@ -63,7 +63,7 @@ export function YearGrid({ from, today, counts, showSessions, showTodos, qs, pre
                 <span className="shrink-0 text-[11px] whitespace-nowrap text-[var(--ink-2)] tabular-nums">{mTot ? `${mTot}${todoOnly ? " tugas" : ""}` : ""}<span className="hidden sm:inline">{mTot && !todoOnly ? " item" : ""}{!todoOnly && showTodos && mOpen > 0 ? ` · ${mOpen} tugas` : ""}</span></span>
               </Link>
               <div className="grid grid-cols-7 gap-[3px]">
-                {DOW.map((d) => <span key={d} className="text-center text-[10px] font-semibold text-[var(--ink-2)]/80">{d.slice(0, 1)}</span>)}
+                {DOW.map((d) => <span key={d} className="text-center text-[10px] font-semibold text-[var(--ink-2)]">{d.slice(0, 1)}</span>)}
                 {Array.from({ length: lead }, (_, i) => <span key={`x${i}`} />)}
                 {days.map((d) => {
                   const c = by[d]; const lv = level(val(c));

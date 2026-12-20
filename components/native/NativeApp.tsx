@@ -1,6 +1,6 @@
 "use client";
 import { useEffect } from "react";
-import { hideSplash, isNativeApp, nativePlatform, nativeSharePdf, PDF_LINK, syncStatusBar } from "@/lib/native";
+import { handleBackKey, hideSplash, isNativeApp, nativePlatform, nativeSharePdf, PDF_LINK, syncStatusBar } from "@/lib/native";
 
 /** Only active inside the Android / iOS app (folder `mobile/`): PDF links become a share sheet,
  *  printing explains itself, the status bar follows the theme and the splash hides once we're up. */
@@ -30,9 +30,10 @@ export function NativeApp() {
     };
     document.addEventListener("click", onClick, true);
 
+    const offBack = handleBackKey();
     const print = window.print;
     window.print = () => alert("Mencetak belum bisa dari aplikasi. Gunakan tombol PDF / Bagikan, atau buka halaman ini di browser.");
-    return () => { document.removeEventListener("click", onClick, true); themeWatch.disconnect(); window.clearTimeout(introEnd); window.print = print; };
+    return () => { offBack(); document.removeEventListener("click", onClick, true); themeWatch.disconnect(); window.clearTimeout(introEnd); window.print = print; };
   }, []);
   return null;
 }

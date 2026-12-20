@@ -358,9 +358,11 @@ html.intro-go #intro .rb { animation: rib-in .95s cubic-bezier(.16,1,.3,1) calc(
 .dark .login-page { --sheet: #0f2131; }
 .login-page .rib { position: fixed; z-index: -1; }
 .login-main { display: flex; flex: 1; flex-direction: column; justify-content: flex-end; padding-top: calc(env(safe-area-inset-top) + 84px); }
-.login-head { padding: 0 26px 26px; color: #fff; }
-.login-title { font: 400 38px/1.04 var(--font-dmserif), Georgia, serif; letter-spacing: -.005em; text-shadow: 0 2px 18px rgba(6,22,36,.35); }
-.login-sub { margin-top: 8px; font-size: 14px; color: rgba(232,240,246,.92); text-shadow: 0 1px 10px rgba(6,22,36,.55); }
+.login-head { position: relative; padding: 0 26px 26px; color: #fff; }
+/* soft dark pool behind the title so it stays readable where the light bands run underneath */
+.login-head::before { content: ""; position: absolute; z-index: -1; inset: -70px -40px -40px; pointer-events: none; background: radial-gradient(closest-side at 45% 58%, rgba(7,24,39,.7), rgba(7,24,39,.45) 55%, rgba(7,24,39,0)); }
+.login-title { font: 400 38px/1.04 var(--font-dmserif), Georgia, serif; letter-spacing: -.005em; text-shadow: 0 1px 2px rgba(6,22,36,.5), 0 2px 18px rgba(6,22,36,.45); }
+.login-sub { margin-top: 8px; font-size: 14.5px; font-weight: 500; color: #fff; text-shadow: 0 1px 2px rgba(6,22,36,.7), 0 1px 12px rgba(6,22,36,.6); }
 .login-sheet { position: relative; display: flex; flex-direction: column; min-height: min(50vh, 470px); background: var(--sheet); padding: 6px 24px calc(env(safe-area-inset-bottom) + 20px); }
 .login-sheet > form { flex: none; }
 .login-tag { margin-top: auto; padding-top: 20px; }
@@ -391,6 +393,8 @@ html.intro .login-page :is(.login-head, .login-sheet) { animation-play-state: pa
 /* brand header cards (portal, shared schedule): ribbons sweep in behind the content, content rises after */
 .rib-card { position: relative; isolation: isolate; overflow: hidden; }
 .rib-card > .rib { z-index: -1; inset: 0 0 auto 0; height: max(320%, 560px); }
+/* keep header text readable over the light bands: darker on the text side, ribbons still show on the right */
+.rib-card::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(100deg, rgba(8,26,42,.72) 0%, rgba(8,26,42,.5) 45%, rgba(8,26,42,.18) 100%); }
 .rib-card .rb { animation: rib-in .9s cubic-bezier(.16,1,.3,1) calc(.05s + var(--i) * 55ms) both; }
 .rib-card > :not(.rib) { animation: login-rise .6s cubic-bezier(.22,1,.36,1) .35s both; }
 .rise-in { animation: login-rise .6s cubic-bezier(.22,1,.36,1) .5s both; }
