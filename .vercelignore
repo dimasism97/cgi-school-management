@@ -1,0 +1,4 @@
+# The phone app shell is built by GitHub Actions, not by Vercel
+mobile/
+.github/
+.preview-portal/
