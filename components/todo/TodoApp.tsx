@@ -516,7 +516,7 @@ function Suggestions({ todos, today, onAdd }: { todos: Todo[]; today: string; on
   return (
     <>
       <button type="button" className="btn btn-sm" onClick={() => setOpen(true)} title="Saran untuk Hari Ini">
-        <Lightbulb size={15} /><span className="hidden sm:inline">Saran</span>{todos.length > 0 && <span className="chip chip-amber !px-1.5 !py-0 text-[10px]">{todos.length}</span>}
+        <Lightbulb size={15} /><span className="hidden sm:inline">Saran</span>{todos.length > 0 && <span className="chip chip-amber !px-1.5 !py-0 text-[11px]">{todos.length}</span>}
       </button>
       <BottomSheet open={open} onClose={() => setOpen(false)} title="Saran untuk Hari Ini">
         <div className="py-1">

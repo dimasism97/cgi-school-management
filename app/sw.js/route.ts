@@ -23,7 +23,7 @@ self.addEventListener("install", (event) => {
     await cache.put(OFFLINE, res.clone());
     // Cache the scripts, styles and fonts the offline page needs to render without a connection
     const html = await res.text();
-    const urls = new Set(["/pwa/icon-192.png", "/manifest.webmanifest"]);
+    const urls = new Set(["/pwa/icon-192.png", "/manifest.webmanifest", "/brand/mark_white.webp", "/brand/mark_parts.webp"]);
     for (const m of html.matchAll(/(?:src|href)="(\\/_next\\/static\\/[^"]+)"/g)) urls.add(m[1]);
     const assets = await caches.open(ASSETS);
     await Promise.all([...urls].map((u) => assets.add(u).catch(() => {})));

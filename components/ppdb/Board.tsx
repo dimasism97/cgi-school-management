@@ -91,7 +91,7 @@ export function Board({ leads, canWrite }: { leads: Lead[]; canWrite: boolean })
                 over === st.value && "ring-2 ring-[var(--color-gold)]/70")}>
               <header className="flex items-center justify-between px-2 pb-2 pt-1">
                 <h2 className="flex items-center gap-1.5 text-sm font-bold">{st.label}
-                  {col.some(isDue) && <span className="chip chip-red !px-1.5 text-[10px]" title="Follow-up jatuh tempo"><BellRing size={10} /> {col.filter(isDue).length}</span>}
+                  {col.some(isDue) && <span className="chip chip-red !px-1.5 text-[11px]" title="Follow-up jatuh tempo"><BellRing size={10} /> {col.filter(isDue).length}</span>}
                 </h2>
                 <motion.span key={col.length} initial={{ scale: 1.4 }} animate={{ scale: 1 }} className="chip chip-gray tabular-nums">{col.length}</motion.span>
               </header>

@@ -60,17 +60,17 @@ export function YearGrid({ from, today, counts, showSessions, showTodos, qs, pre
                 <span className={clsx("text-sm font-bold", m.slice(0, 7) === today.slice(0, 7) && "text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]")}>
                   {MONTHS[Number(m.slice(5, 7)) - 1]}{m.slice(0, 4) !== from.slice(0, 4) || mi === 0 ? <span className="ml-1 hidden font-normal text-[var(--ink-2)] sm:inline">{m.slice(0, 4)}</span> : null}
                 </span>
-                <span className="shrink-0 text-[10px] whitespace-nowrap text-[var(--ink-2)] tabular-nums">{mTot ? `${mTot}${todoOnly ? " tugas" : ""}` : ""}<span className="hidden sm:inline">{mTot && !todoOnly ? " item" : ""}{!todoOnly && showTodos && mOpen > 0 ? ` · ${mOpen} tugas` : ""}</span></span>
+                <span className="shrink-0 text-[11px] whitespace-nowrap text-[var(--ink-2)] tabular-nums">{mTot ? `${mTot}${todoOnly ? " tugas" : ""}` : ""}<span className="hidden sm:inline">{mTot && !todoOnly ? " item" : ""}{!todoOnly && showTodos && mOpen > 0 ? ` · ${mOpen} tugas` : ""}</span></span>
               </Link>
               <div className="grid grid-cols-7 gap-[3px]">
-                {DOW.map((d) => <span key={d} className="text-center text-[9px] font-semibold text-[var(--ink-2)]/80">{d.slice(0, 1)}</span>)}
+                {DOW.map((d) => <span key={d} className="text-center text-[10px] font-semibold text-[var(--ink-2)]/80">{d.slice(0, 1)}</span>)}
                 {Array.from({ length: lead }, (_, i) => <span key={`x${i}`} />)}
                 {days.map((d) => {
                   const c = by[d]; const lv = level(val(c));
                   const open = showTodos && !todoOnly && c && c.todos > c.todos_done;
                   return (
                     <button type="button" key={d} onClick={() => ds.open(d)} title={`${fmtLong(d)}: ${label(c)}`} aria-label={`${fmtLong(d)}: ${label(c)}`}
-                      className={clsx("relative flex aspect-square items-center justify-center rounded-[5px] text-[9px] tabular-nums transition hover:scale-110 hover:ring-2 hover:ring-[var(--color-navy)]/30 sm:text-[10px]",
+                      className={clsx("relative flex aspect-square items-center justify-center rounded-[5px] text-[10px] tabular-nums transition hover:scale-110 hover:ring-2 hover:ring-[var(--color-navy)]/30 sm:text-[10px]",
                         lv ? (todoOnly ? VIOLET : NAVY)[lv] : "bg-[var(--ink)]/[.045] text-[var(--ink-2)]",
                         d === today && "ring-2 ring-[var(--color-gold)]")}>
                       {Number(d.slice(8))}

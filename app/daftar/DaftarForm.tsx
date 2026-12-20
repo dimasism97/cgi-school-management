@@ -22,32 +22,23 @@ export function DaftarForm() {
   useEffect(() => { if (state?.ok) window.scrollTo({ top: 0, behavior: "smooth" }); }, [state]);
 
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: EASE }}
-      className="glass w-full max-w-[640px] self-start rounded-[32px] p-6 sm:p-9">
-      <div className="flex flex-col items-center text-center">
-        <img src="/brand/logo_lockup.png" alt="CGI Homeschool" className="h-20 w-auto dark:hidden" />
-        <img src="/brand/lockup_white.png" alt="CGI Homeschool" className="hidden h-20 w-auto dark:block" />
-      </div>
+    <div className="w-full">
       <AnimatePresence mode="wait" initial={false}>
         {state?.ok ? (
           <motion.div key="ok" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.4, ease: EASE }} className="py-8 text-center">
             <motion.div initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 380, damping: 18, delay: 0.1 }}>
               <CheckCircle2 size={64} className="mx-auto text-emerald-500" />
             </motion.div>
-            <h1 className="mt-4 text-2xl font-extrabold text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>
+            <h2 className="mt-4 text-2xl font-extrabold text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>
               Terima kasih{state.name ? `, ${state.name}` : ""}!
-            </h1>
+            </h2>
             <p className="mx-auto mt-2 max-w-md text-[15px] text-[var(--ink-2)]">
               Pendaftaran Anda sudah kami terima. Tim CGI Homeschool akan menghubungi Anda lewat <b>WhatsApp</b> dalam 1×24 jam kerja untuk menjadwalkan konsultasi.
             </p>
             <button type="button" onClick={() => location.reload()} className="btn mt-6">Daftarkan anak lain</button>
           </motion.div>
         ) : (
-          <motion.form key="form" action={action} exit={{ opacity: 0 }} className="mt-5">
-            <h1 className="text-center text-[22px] font-extrabold tracking-tight text-[var(--color-navy)] sm:text-2xl dark:text-white" style={{ fontFamily: "var(--font-display)" }}>
-              Formulir Pendaftaran Calon Siswa
-            </h1>
-            <p className="mx-auto mt-1.5 max-w-md text-center text-sm text-[var(--ink-2)]">Isi sekitar 2 menit. Setelah terkirim, tim kami menghubungi Anda untuk konsultasi gratis.</p>
+          <motion.form key="form" action={action} exit={{ opacity: 0 }}>
 
             {/* honeypot + time trap */}
             <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" />
@@ -117,13 +108,13 @@ export function DaftarForm() {
         )}
       </AnimatePresence>
       <p className="mt-6 text-center text-xs text-[var(--ink-2)]">Yayasan Cendekia Global Intrapersona · Discover Yourself. Develop Your World.</p>
-    </motion.div>
+    </div>
   );
 }
 
 function Section({ icon: I, title, children }: { icon: typeof Users; title: string; children: React.ReactNode }) {
   return (
-    <fieldset className="mt-6 space-y-3">
+    <fieldset className="mt-6 space-y-3 first-of-type:mt-3">
       <legend className="mb-2 flex items-center gap-2 text-[13px] font-bold tracking-wide text-[var(--color-navy)] uppercase dark:text-white" style={{ fontFamily: "var(--font-display)" }}>
         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--color-gold)]/20 text-[var(--color-gold-dk)]"><I size={15} /></span>{title}
       </legend>

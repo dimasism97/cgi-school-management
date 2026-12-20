@@ -19,6 +19,7 @@ import { JoinButton } from "@/components/calendar/Join";
 import { ScheduleDays } from "@/components/schedule/ScheduleDays";
 import { PasswordFirst } from "@/components/portal/PasswordFirst";
 import { portalFeed } from "@/app/portal/actions";
+import { Ribbons } from "@/components/brand/Ribbons";
 
 /* ───────────── types (portal_home) ───────────── */
 type Student = { id: string; full_name: string; nickname: string | null; phase: string | null; year_level: string | null; learning_mode: string | null; stifin_type: string | null; stifin_drive: string | null; status?: string | null; homeroom?: string | null; location?: string | null; interests?: string | null; special_needs?: string | null };
@@ -58,9 +59,9 @@ function Frame({ eyebrow, name, sub, onPassword, children, right }: { eyebrow: s
   const greet = hour < 11 ? "Selamat pagi" : hour < 15 ? "Selamat siang" : hour < 18 ? "Selamat sore" : "Selamat malam";
   return (
     <>
-      <header className="relative overflow-hidden rounded-[26px] bg-[var(--color-navy)] px-5 pt-4 pb-5 text-white shadow-[0_20px_50px_-24px_rgba(21,59,89,.8)] sm:px-7 sm:pt-6">
+      <header className="rib-card rounded-[26px] bg-[var(--color-navy)] px-5 pt-4 pb-5 text-white shadow-[0_20px_50px_-24px_rgba(21,59,89,.8)] sm:px-7 sm:pt-6">
+        <Ribbons id="pr" />
         <div className="absolute inset-x-0 bottom-0 h-[3px] bg-[var(--color-gold)]" />
-        <div className="pointer-events-none absolute -top-16 -right-10 h-48 w-48 rounded-full bg-[var(--color-academic)]/25 blur-2xl" aria-hidden />
         <div className="relative flex items-center justify-between gap-3">
           <img src="/brand/lockup_white.png" alt="CGI Homeschool" className="h-10 w-auto sm:h-12" />
           <button type="button" onClick={() => setMenu(true)} className="flex items-center gap-2 rounded-full bg-white/10 py-1 pr-3 pl-1 text-[13px] font-semibold ring-1 ring-white/20 transition hover:bg-white/20" aria-label="Akun">
@@ -73,7 +74,7 @@ function Frame({ eyebrow, name, sub, onPassword, children, right }: { eyebrow: s
         {sub && <p className="relative mt-1 text-[13.5px] text-[var(--color-silver)]">{sub}</p>}
         {right && <div className="relative mt-4">{right}</div>}
       </header>
-      <div className="mt-4">{children}</div>
+      <div className="rise-in mt-4">{children}</div>
       <footer className="mt-10 text-center text-[11.5px] text-[var(--ink-2)]">
         Portal ini hanya untuk melihat informasi. Perubahan jadwal, absensi, dan pembayaran diurus oleh admin CGI Homeschool.
         <div className="mt-1"><b className="font-semibold text-[var(--color-navy)] dark:text-white">CGI Homeschool</b> · Yayasan Cendekia Global Intrapersona</div>
@@ -197,7 +198,7 @@ function NextUp({ scope, today, who }: { scope: SchedScope; today: string; who: 
       </div>
       <div className="mt-2 flex items-center gap-3">
         <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[var(--color-navy)] text-center leading-tight text-white">
-          <div><b className="block text-[17px]" style={{ fontFamily: "var(--font-display)" }}>{hmDot(next.starts_at)}</b><span className="text-[10px] text-[var(--color-silver)]">{isToday ? "hari ini" : fmtIso(next.starts_at, { weekday: "short", day: "numeric" })}</span></div>
+          <div><b className="block text-[17px]" style={{ fontFamily: "var(--font-display)" }}>{hmDot(next.starts_at)}</b><span className="text-[11px] text-[var(--color-silver)]">{isToday ? "hari ini" : fmtIso(next.starts_at, { weekday: "short", day: "numeric" })}</span></div>
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15.5px] font-bold">{next.subject ?? "Sesi"}</p>

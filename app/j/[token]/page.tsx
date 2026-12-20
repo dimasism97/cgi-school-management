@@ -7,6 +7,7 @@ import { jktYmd } from "@/lib/agenda";
 import { jktToday } from "@/lib/calendar";
 import type { SchedFeed } from "@/lib/schedule";
 import { ScheduleDays } from "@/components/schedule/ScheduleDays";
+import { Ribbons } from "@/components/brand/Ribbons";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +52,8 @@ export default async function SharedSchedule({ params }: { params: Promise<{ tok
     : `${fmt(feed.from, { day: "numeric", month: "short" })} – ${fmt(new Date(Date.parse(feed.to) - 1).toISOString(), { day: "numeric", month: "short", year: "numeric" })}`;
   return (
     <main className="mx-auto min-h-dvh max-w-[760px] px-3 pt-[max(12px,env(safe-area-inset-top))] pb-12 sm:px-6 sm:pt-8">
-      <header className="relative overflow-hidden rounded-[26px] bg-[var(--color-navy)] px-5 pt-5 pb-6 text-white shadow-[0_20px_50px_-24px_rgba(21,59,89,.8)] sm:px-8 sm:pt-7">
+      <header className="rib-card rounded-[26px] bg-[var(--color-navy)] px-5 pt-5 pb-6 text-white shadow-[0_20px_50px_-24px_rgba(21,59,89,.8)] sm:px-8 sm:pt-7">
+        <Ribbons id="jr" />
         <div className="absolute inset-x-0 bottom-0 h-[3px] bg-[var(--color-gold)]" />
         <div className="flex items-start justify-between gap-4">
           <img src="/brand/lockup_white.png" alt="CGI Homeschool" className="h-12 w-auto sm:h-14" />
@@ -72,7 +74,7 @@ export default async function SharedSchedule({ params }: { params: Promise<{ tok
         </div>
       </header>
 
-      <div className="mt-4">
+      <div className="rise-in mt-4">
         <ScheduleDays feed={feed} from={from} to={to} publicView today={jktToday()} />
       </div>
 

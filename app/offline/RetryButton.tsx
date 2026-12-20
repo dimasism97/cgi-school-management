@@ -11,7 +11,7 @@ export function RetryButton() {
     return () => window.removeEventListener("online", up);
   }, []);
   return (
-    <button type="button" className="btn btn-primary mt-6" disabled={busy}
+    <button type="button" className="btn btn-primary mt-6 h-12 w-full" disabled={busy}
       onClick={() => { setBusy(true); location.reload(); }}>
       <RotateCw size={16} className={busy ? "animate-spin" : ""} /> Coba lagi
     </button>

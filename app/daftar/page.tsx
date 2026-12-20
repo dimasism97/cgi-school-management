@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Ribbons } from "@/components/brand/Ribbons";
+import { Lockup } from "@/components/brand/Lockup";
 import { DaftarForm } from "./DaftarForm";
 
 export const metadata: Metadata = {
@@ -12,11 +14,23 @@ export const metadata: Metadata = {
   robots: { index: true, follow: false },
 };
 
-/** Public registration link (no sign-in): submissions land in PPDB as new leads. */
+/** Public registration link (no sign-in): submissions land in PPDB as new leads. Same ribbons + sheet as /login. */
 export default function DaftarPage() {
   return (
-    <main className="flex min-h-dvh justify-center px-4 py-8 sm:py-14">
-      <DaftarForm />
-    </main>
+    <div className="login-page login-wide">
+      <Ribbons id="dr" />
+      <Lockup className="login-lock lock-pos" />
+      <main className="login-main">
+        <div className="login-head">
+          <p className="login-eyebrow">Pendaftaran siswa baru</p>
+          <h1 className="login-title">Daftar calon siswa</h1>
+          <p className="login-sub">Isi sekitar 2 menit. Setelah terkirim, tim kami menghubungi Anda lewat WhatsApp untuk konsultasi gratis.</p>
+        </div>
+        <div className="login-sheet">
+          <svg className="login-wave" viewBox="0 0 390 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40V26C80 30 160 22 240 12S350 0 390 4V40Z" /></svg>
+          <DaftarForm />
+        </div>
+      </main>
+    </div>
   );
 }

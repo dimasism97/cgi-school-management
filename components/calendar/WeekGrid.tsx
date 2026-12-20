@@ -176,7 +176,7 @@ export function WeekGrid({ monday, sessions, clash, canWrite, todos = [], agenda
         </div>
         {grid && (todoList.length > 0 || agenda.length > 0 || allDayMeet.length > 0 || showTodos) && (
           <div className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))] border-b border-[var(--line)]">
-            <div className="flex flex-col items-end gap-0.5 pt-1.5 pr-2 text-[10px] leading-tight text-[var(--ink-2)]">{(agenda.length > 0 || allDayMeet.length > 0) && <span>Agenda</span>}{showTodos && <span>To Do</span>}</div>
+            <div className="flex flex-col items-end gap-0.5 pt-1.5 pr-2 text-[11px] leading-tight text-[var(--ink-2)]">{(agenda.length > 0 || allDayMeet.length > 0) && <span>Agenda</span>}{showTodos && <span>To Do</span>}</div>
             {dates.map((d) => (
               <div key={d} {...(showTodos ? dropDay(d, moveTodo, setHot) : {})} className={clsx("group/ad max-h-32 space-y-1 overflow-y-auto border-l border-[var(--line)] p-1 transition-colors", hot === d && "bg-violet-500/10")}>
                 {allDayMeet.filter((m) => jktYmd(m.starts_at) === d).map((m) => <MeetChip key={m.id} a={m} onOpen={() => ds.open(d, { agenda: m.id })} />)}
@@ -202,7 +202,7 @@ export function WeekGrid({ monday, sessions, clash, canWrite, todos = [], agenda
         )}
         {grid && <div className="max-h-[68vh] overflow-y-auto">
           <div ref={gridRef} className="relative grid grid-cols-[56px_repeat(7,minmax(0,1fr))]" style={{ height: hours.length * HOUR_PX }}>
-            <div>{hours.map((h) => <div key={h} style={{ height: HOUR_PX }} className="pr-2 text-right text-[10px] text-[var(--ink-2)] tabular-nums">{String(h).padStart(2, "0")}.00</div>)}</div>
+            <div>{hours.map((h) => <div key={h} style={{ height: HOUR_PX }} className="pr-2 text-right text-[11px] text-[var(--ink-2)] tabular-nums">{String(h).padStart(2, "0")}.00</div>)}</div>
             {DAYS.map((d, di) => (
               <div key={d} className={clsx("group/day relative cursor-cell border-l border-[var(--line)]", dates[di] === todayJkt && "bg-[var(--color-gold)]/5")}
                 title="Klik slot kosong untuk menambah agenda atau sesi"

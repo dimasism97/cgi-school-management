@@ -96,7 +96,7 @@ export function MonthGrid({ anchor, from, today, sessions, todos, agenda, meetin
       <div className="md:hidden">
         <motion.div className="glass touch-pan-y rounded-[22px] p-2" drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.2} dragDirectionLock
           onDragEnd={(_, i) => { if (i.offset.x < -70) goNext(); else if (i.offset.x > 70) goPrev(); }}>
-          <div className="grid grid-cols-7 pb-1">{DOW.map((d) => <div key={d} className="text-center text-[10px] font-semibold text-[var(--ink-2)]">{d.slice(0, 2)}</div>)}</div>
+          <div className="grid grid-cols-7 pb-1">{DOW.map((d) => <div key={d} className="text-center text-[11px] font-semibold text-[var(--ink-2)]">{d.slice(0, 2)}</div>)}</div>
           <div className="grid grid-cols-7 gap-y-0.5">
             {days.slice(0, rows * 7).map((d) => {
               const c = byDay[d]; const out = d.slice(0, 7) !== month;
