@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CGI Homeschool</title>
+<style>
+  html,body{margin:0;height:100%;background:#F5F6F4;color:#153B59;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;box-sizing:border-box;text-align:center}
+  img{width:88px;height:88px;border-radius:22px;box-shadow:0 12px 30px -14px rgba(21,59,89,.45)}
+  h1{font-size:20px;margin:24px 0 6px}
+  p{margin:0 0 26px;color:#6D91AC;font-size:15px;line-height:1.5;max-width:300px}
+  button{border:0;border-radius:999px;background:#153B59;color:#fff;font-weight:600;font-size:15px;padding:14px 28px}
+  button:active{opacity:.85}
+  small{margin-top:18px;color:#9aa8b5;font-size:12px}
+</style>
+</head>
+<body>
+<main>
+  <img src="icon.png" alt="">
+  <h1>Tidak ada koneksi</h1>
+  <p>Aplikasi CGI Homeschool butuh internet. Periksa Wi-Fi atau data seluler, lalu coba lagi.</p>
+  <button id="retry">Coba lagi</button>
+  <small id="auto">Akan mencoba otomatis saat koneksi kembali.</small>
+</main>
+<script>
+  var URL_APP = "https://cgi-school-management.vercel.app/dashboard";
+  function go(){ location.href = URL_APP; }
+  document.getElementById("retry").onclick = go;
+  window.addEventListener("online", go);
+</script>
+</body>
+</html>

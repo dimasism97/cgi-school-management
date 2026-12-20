@@ -1,0 +1,25 @@
+{
+  "name": "cgi-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CGI Homeschool app shell (Android / iOS) around the live web app",
+  "scripts": {
+    "sync": "cap sync",
+    "assets": "capacitor-assets generate --android --ios --iconBackgroundColor '#F5F6F4' --splashBackgroundColor '#F5F6F4' --splashBackgroundColorDark '#0B1724'",
+    "android:debug": "cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/share": "^9.0.0",
+    "@capacitor/splash-screen": "^9.0.0",
+    "@capacitor/status-bar": "^9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.0"
+  }
+}

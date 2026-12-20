@@ -369,7 +369,7 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
                   onEdit={() => { setSwiped(null); router.push(`/${res.key}/${r.id}/edit`); }}
                   onDelete={() => { setSwiped(null); undoDelete(res.key, String(r.id), () => router.refresh()); }}
                   initial={firstPaint.current ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 10) * 0.02, duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
-                  data-href={`/${res.key}/${r.id}`} data-ctx-title={titleOf(r) || res.singular}
+                  data-cv="" data-href={`/${res.key}/${r.id}`} data-ctx-title={titleOf(r) || res.singular}
                   onClick={(e) => go(r, e.currentTarget)} className="flex min-h-16 cursor-pointer items-center gap-3 px-4 py-3 active:bg-black/5 dark:active:bg-white/5">
                   {photos && <span data-morph-avatar className="inline-flex shrink-0 rounded-full"><Avatar path={r.photo_path as string | null} name={String(r.full_name ?? titleOf(r) ?? "")} size={40} /></span>}
                   <div className="min-w-0 flex-1">

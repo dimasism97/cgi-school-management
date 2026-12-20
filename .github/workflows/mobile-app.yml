@@ -1,0 +1,95 @@
+# Builds the CGI Homeschool app shell (folder mobile/) for phones.
+# Android: a debug-signed APK for testing, attached to the "app-preview" pre-release and the run's artifacts.
+# iOS: compiled for the Simulator only (installing on an iPhone needs an Apple Developer account).
+name: Mobile app
+
+on:
+  workflow_dispatch:
+    inputs:
+      ios:
+        description: "Also build iOS (Simulator)"
+        type: boolean
+        default: false
+  push:
+    paths:
+      - "mobile/**"
+      - ".github/workflows/mobile-app.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - run: npx cap sync android
+      - name: Build debug APK
+        working-directory: mobile/android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - name: Name the APK
+        run: |
+          mkdir -p ../dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk ../dist/CGI-Homeschool.apk
+          ls -la ../dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CGI-Homeschool-android
+          path: dist/CGI-Homeschool.apk
+          retention-days: 30
+      - name: Publish to the app-preview release
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="Versi uji aplikasi Android (debug). Build dari ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}. Unduh CGI-Homeschool.apk di HP Android, lalu izinkan 'Instal aplikasi tak dikenal'."
+          if gh release view app-preview >/dev/null 2>&1; then
+            gh release upload app-preview dist/CGI-Homeschool.apk --clobber
+            gh release edit app-preview --notes "$notes" --prerelease
+          else
+            gh release create app-preview dist/CGI-Homeschool.apk --title "Aplikasi CGI Homeschool (uji coba)" --notes "$notes" --prerelease --target "$GITHUB_SHA"
+          fi
+
+  ios:
+    if: github.event_name == 'workflow_dispatch' && inputs.ios
+    runs-on: macos-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx cap sync ios
+      - name: Build for the iOS Simulator
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CGI-Homeschool-ios-simulator
+          path: mobile/build/Build/Products/Debug-iphonesimulator/App.app
+          retention-days: 14

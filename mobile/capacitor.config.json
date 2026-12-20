@@ -1,0 +1,38 @@
+{
+  "appId": "id.cgihomeschool.app",
+  "appName": "CGI Homeschool",
+  "webDir": "www",
+  "server": {
+    "url": "https://cgi-school-management.vercel.app/dashboard",
+    "errorPath": "offline.html",
+    "allowNavigation": [
+      "cgi-school-management.vercel.app"
+    ]
+  },
+  "android": {
+    "appendUserAgent": "CGIApp/1.0",
+    "backgroundColor": "#F5F6F4"
+  },
+  "ios": {
+    "appendUserAgent": "CGIApp/1.0",
+    "backgroundColor": "#F5F6F4",
+    "contentInset": "never"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 4000,
+      "launchAutoHide": true,
+      "launchFadeOutDuration": 250,
+      "backgroundColor": "#F5F6F4",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_CROP"
+    },
+    "StatusBar": {
+      "style": "DEFAULT"
+    },
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

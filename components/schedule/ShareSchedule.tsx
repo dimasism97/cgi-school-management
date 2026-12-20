@@ -6,6 +6,7 @@ import { BottomSheet } from "@/components/shell/BottomSheet";
 import { useToast } from "@/components/glass/Toast";
 import { haptic } from "@/lib/prefs";
 import { asDate, jktToday } from "@/lib/calendar";
+import { nativeSharePdf } from "@/lib/native";
 import { daySpan, MAX_DAYS, nextRange, pdfHref, RANGES, rangeFor, type RangeKind, type SchedScope } from "@/lib/schedule";
 import { createShare, listShares, revokeShare, shareOptions, type ShareLink, type ShareOptions } from "@/app/(console)/share-actions";
 
@@ -87,6 +88,7 @@ function Body({ fixedScope, fixedLabel, anchor: a0, range0, pickScope }: { fixed
     if (!ready) return;
     setSharing(true);
     try {
+      if (await nativeSharePdf(view, `Jadwal ${label}`)) return;
       const res = await fetch(view);
       if (!res.ok) throw new Error(await res.text());
       const blob = await res.blob();
@@ -95,7 +97,7 @@ function Body({ fixedScope, fixedLabel, anchor: a0, range0, pickScope }: { fixed
       if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: `Jadwal ${label}` });
       else { const u = URL.createObjectURL(blob); const el = Object.assign(document.createElement("a"), { href: u, download: name }); el.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); toast("PDF diunduh — bagikan dari folder unduhan"); }
     } catch (e) { if ((e as Error)?.name !== "AbortError") toast((e as Error)?.message?.slice(0, 120) || "Gagal membuat PDF", "err"); }
-    setSharing(false);
+    finally { setSharing(false); }
   };
 
   return (

@@ -58,6 +58,7 @@ export function PrefsProvider({ children }: { children: React.ReactNode }) {
     const reduce = prefs.motion === "reduce" || sysReduce;
     el.style.fontSize = prefs.textSize === 100 ? "" : `${prefs.textSize}%`;
     el.classList.toggle("reduce-motion", reduce);
+    el.classList.toggle("glass-full", prefs.glass === "on");
     el.classList.toggle("no-glass", prefs.glass === "off" || (prefs.glass === "auto" && (lowPower || reduce)));
     el.classList.toggle("nav-compact", prefs.navSize === "compact");
   }, [prefs, lowPower]);

@@ -4,6 +4,7 @@ import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useRedu
 import { useContext, useEffect, useRef } from "react";
 import { LayoutRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { peekMorphOrigin } from "@/lib/morph";
+import { nativePlatform } from "@/lib/native";
 
 /** While a page is on screen it follows the live router (so streamed data and loading states update);
  *  only the page that is animating out is frozen on its last content. */
@@ -22,7 +23,7 @@ function useEdgeSwipeBack(enabled: boolean) {
   const router = useRouter();
   const x = useMotionValue(0);
   useEffect(() => {
-    if (!enabled || !matchMedia("(display-mode: standalone)").matches) return;
+    if (!enabled || !(matchMedia("(display-mode: standalone)").matches || nativePlatform() === "ios")) return;
     let sx = 0, sy = 0, active = false, locked = false;
     const down = (e: TouchEvent) => {
       const t = e.touches[0];
@@ -80,7 +81,7 @@ export function StackView({ children }: { children: React.ReactNode }) {
       <AnimatePresence mode="popLayout" custom={dir} initial={false}>
         <motion.div key={path} custom={dir} variants={variants} initial="enter" animate="center" exit="exit"
           transition={{ x: { duration: 0.42, ease: EASE }, default: { duration: 0.26, ease: EASE } }}
-          className="w-full will-change-transform" style={{ zIndex: dir === 1 ? 2 : 1 }}>
+          className="w-full" style={{ zIndex: dir === 1 ? 2 : 1 }}>
           <FrozenRouter>{children}</FrozenRouter>
         </motion.div>
       </AnimatePresence>

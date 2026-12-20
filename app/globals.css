@@ -221,6 +221,25 @@ body { overscroll-behavior-y: contain; } /* our pull-to-refresh replaces the bro
 .no-glass .glass, .no-glass .glass-thin { background: rgba(250, 251, 250, .97); }
 .dark.no-glass .glass, .dark.no-glass .glass-thin { background: rgba(19, 34, 50, .98); }
 .no-glass .glass::before { display: none; }
+
+/* Phones and tablets: blur only on floating chrome (header, bottom nav, sheets, menus).
+   Page cards scroll over the fixed ambient background, so a backdrop blur there is
+   recomputed on every scroll frame (the main cause of jank on Android). The background is
+   already soft, so the cards look the same without it. Tampilan → Efek kaca "Selalu" keeps it. */
+@media (max-width: 1023px), (pointer: coarse) {
+  html:not(.glass-full) :is(main, [data-lite]) :is(.glass, .glass-thin):not(.sticky, .fixed, .absolute) {
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  html:not(.glass-full) :is(main, [data-lite]) .glass:not(.sticky, .fixed, .absolute) {
+    background: linear-gradient(145deg, rgba(255,255,255,.80), rgba(255,255,255,.56));
+  }
+  html.dark:not(.glass-full) :is(main, [data-lite]) .glass:not(.sticky, .fixed, .absolute) {
+    background: linear-gradient(145deg, rgba(30,48,68,.82), rgba(20,36,54,.74));
+  }
+  html:not(.glass-full) :is(main, [data-lite]) .glass:not(.sticky, .fixed, .absolute)::before { mix-blend-mode: normal; opacity: .28; }
+  /* off-screen list rows skip layout and paint until scrolled near */
+  [data-cv] { content-visibility: auto; contain-intrinsic-size: auto 76px; }
+}
 .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 .nav-compact .nav-label { display: none; }
 

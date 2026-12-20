@@ -19,7 +19,7 @@ export function useInstall() {
   const prompt = useSyncExternalStore(subscribe, () => deferred, () => null);
   const [env, setEnv] = useState({ standalone: false, ios: false });
   useEffect(() => {
-    const standalone = matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
+    const standalone = matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true || /CGIApp\//.test(navigator.userAgent);
     const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     setEnv({ standalone, ios });
   }, []);
