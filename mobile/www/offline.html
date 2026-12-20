@@ -5,27 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CGI Homeschool</title>
 <style>
-  html,body{margin:0;height:100%;background:#F5F6F4;color:#153B59;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  html,body{margin:0;height:100%;background:#153B59;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none}
+  body{background:radial-gradient(55% 38% at 50% 44%,rgba(109,145,172,.30),transparent 72%),radial-gradient(120% 90% at 50% 50%,transparent 55%,rgba(6,22,36,.55)),#153B59}
   main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;box-sizing:border-box;text-align:center}
-  img{width:88px;height:88px;border-radius:22px;box-shadow:0 12px 30px -14px rgba(21,59,89,.45)}
-  h1{font-size:20px;margin:24px 0 6px}
-  p{margin:0 0 26px;color:#6D91AC;font-size:15px;line-height:1.5;max-width:300px}
-  button{border:0;border-radius:999px;background:#153B59;color:#fff;font-weight:600;font-size:15px;padding:14px 28px}
-  button:active{opacity:.85}
-  small{margin-top:18px;color:#9aa8b5;font-size:12px}
+  img{width:132px;height:auto;opacity:.95}
+  .rule{width:56px;height:1px;margin:26px auto 22px;background:linear-gradient(90deg,transparent,#CF9D46 20%,#F1D9A6 50%,#CF9D46 80%,transparent)}
+  h1{font-size:19px;font-weight:600;margin:0 0 8px;letter-spacing:.01em}
+  p{margin:0 0 28px;color:rgba(212,221,229,.8);font-size:14.5px;line-height:1.55;max-width:290px}
+  button{border:1px solid rgba(207,157,70,.75);border-radius:999px;background:transparent;color:#F1D9A6;font-weight:600;font-size:14px;letter-spacing:.06em;padding:13px 30px}
+  button:active{background:rgba(207,157,70,.15)}
+  small{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 28px);color:rgba(212,221,229,.5);font-size:9.5px;letter-spacing:.28em;text-transform:uppercase}
 </style>
 </head>
 <body>
 <main>
-  <img src="icon.png" alt="">
+  <img src="mark.png" alt="CGI Homeschool">
+  <div class="rule"></div>
   <h1>Tidak ada koneksi</h1>
-  <p>Aplikasi CGI Homeschool butuh internet. Periksa Wi-Fi atau data seluler, lalu coba lagi.</p>
+  <p>Periksa Wi-Fi atau data seluler. Aplikasi akan tersambung lagi otomatis.</p>
   <button id="retry">Coba lagi</button>
-  <small id="auto">Akan mencoba otomatis saat koneksi kembali.</small>
 </main>
+<small>Yayasan Cendekia Global Intrapersona</small>
 <script>
-  var URL_APP = "https://cgi-school-management.vercel.app/dashboard";
-  function go(){ location.href = URL_APP; }
+  var APP = "https://cgi-school-management.vercel.app/dashboard";
+  function go(){ location.href = APP; }
   document.getElementById("retry").onclick = go;
   window.addEventListener("online", go);
 </script>

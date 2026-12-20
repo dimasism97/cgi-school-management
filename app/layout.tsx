@@ -19,7 +19,10 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { themeColor: "#153b59", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
-const themeScript = `try{var t=localStorage.getItem('cgi-theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark');if(/Chrome\\//.test(navigator.userAgent)&&!/Edg\\/|OPR\\//.test('x'))document.documentElement.classList.add('refract');if(/CGIApp\\//.test(navigator.userAgent))document.documentElement.classList.add('native-app')}catch(e){}`;
+const themeScript = `try{var t=localStorage.getItem('cgi-theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark');if(/Chrome\\//.test(navigator.userAgent)&&!/Edg\\/|OPR\\//.test('x'))document.documentElement.classList.add('refract');var h=document.documentElement,app=/CGIApp\\//.test(navigator.userAgent);if(app)h.classList.add('native-app');if((app||matchMedia('(display-mode: standalone)').matches||navigator.standalone)&&!sessionStorage.getItem('cgi-intro')){sessionStorage.setItem('cgi-intro','1');h.classList.add('intro')}}catch(e){}`;
+
+// Opening animation (app / installed PWA, once per launch): waits for the mark, hides the native splash, then plays.
+const introScript = `(function(){var h=document.documentElement;if(!h.classList.contains('intro'))return;var done=0;function go(){if(done++)return;var c=window.Capacitor,sp=c&&c.Plugins&&c.Plugins.SplashScreen;if(sp&&sp.hide){try{sp.hide({fadeOutDuration:300})}catch(e){}setTimeout(function(){h.classList.add('intro-go')},240)}else h.classList.add('intro-go')}var im=new Image();im.onload=im.onerror=function(){requestAnimationFrame(go)};im.src='/brand/mark_white.webp';setTimeout(go,1200);setTimeout(function(){h.classList.remove('intro','intro-go')},5000)})()`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -28,6 +31,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
+        <div id="intro" aria-hidden="true">
+          <div className="intro-glow" />
+          <div className="intro-mark"><i className="intro-sheen" /></div>
+          <div className="intro-text">
+            <div className="intro-rule" />
+            <div className="intro-name">CGI HOMESCHOOL</div>
+            <div className="intro-tag">Discover Yourself. Develop Your World.</div>
+          </div>
+          <div className="intro-foot">Yayasan Cendekia Global Intrapersona</div>
+        </div>
+        <script dangerouslySetInnerHTML={{ __html: introScript }} />
         <div className="ambient" aria-hidden="true"><i /><i /><i /></div>
         <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
           <filter id="lg-refraction" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">

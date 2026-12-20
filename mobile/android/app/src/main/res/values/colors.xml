@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- CGI navy: launch splash and the WebView background while the site loads -->
+    <color name="cgi_navy">#153B59</color>
+</resources>

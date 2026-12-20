@@ -11,24 +11,24 @@
   },
   "android": {
     "appendUserAgent": "CGIApp/1.0",
-    "backgroundColor": "#F5F6F4"
+    "backgroundColor": "#153B59"
   },
   "ios": {
     "appendUserAgent": "CGIApp/1.0",
-    "backgroundColor": "#F5F6F4",
+    "backgroundColor": "#153B59",
     "contentInset": "never"
   },
   "plugins": {
     "SplashScreen": {
-      "launchShowDuration": 4000,
+      "launchShowDuration": 5000,
       "launchAutoHide": true,
-      "launchFadeOutDuration": 250,
-      "backgroundColor": "#F5F6F4",
+      "launchFadeOutDuration": 300,
+      "backgroundColor": "#153B59",
       "showSpinner": false,
       "androidScaleType": "CENTER_CROP"
     },
     "StatusBar": {
-      "style": "DEFAULT"
+      "style": "DARK"
     },
     "SystemBars": {
       "insetsHandling": "native",

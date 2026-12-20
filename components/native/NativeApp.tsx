@@ -9,9 +9,11 @@ export function NativeApp() {
     if (!isNativeApp()) return;
     const html = document.documentElement;
     html.classList.add("native-app", `native-${nativePlatform()}`);
-    hideSplash();
-    syncStatusBar();
-    const themeWatch = new MutationObserver(syncStatusBar);
+    // the opening (#intro in app/layout.tsx) hides the splash itself and sits on navy: light icons until it ends
+    const intro = html.classList.contains("intro");
+    if (!intro) { hideSplash(); syncStatusBar(); }
+    const introEnd = intro ? window.setTimeout(syncStatusBar, 2700) : 0;
+    const themeWatch = new MutationObserver(() => { if (!html.classList.contains("intro")) syncStatusBar(); });
     themeWatch.observe(html, { attributes: true, attributeFilter: ["class"] });
 
     const onClick = (e: MouseEvent) => {
@@ -30,7 +32,7 @@ export function NativeApp() {
 
     const print = window.print;
     window.print = () => alert("Mencetak belum bisa dari aplikasi. Gunakan tombol PDF / Bagikan, atau buka halaman ini di browser.");
-    return () => { document.removeEventListener("click", onClick, true); themeWatch.disconnect(); window.print = print; };
+    return () => { document.removeEventListener("click", onClick, true); themeWatch.disconnect(); window.clearTimeout(introEnd); window.print = print; };
   }, []);
   return null;
 }
