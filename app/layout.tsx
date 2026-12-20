@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { NativeApp } from "@/components/native/NativeApp";
+import { Ribbons } from "@/components/brand/Ribbons";
+import { Lockup } from "@/components/brand/Lockup";
 
 // Self-hosted fonts: no request to Google Fonts before first paint
 const inter = localFont({ src: "../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2", variable: "--font-inter", display: "swap", weight: "100 900" });
@@ -19,10 +21,11 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { themeColor: "#153b59", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
-const themeScript = `try{var t=localStorage.getItem('cgi-theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark');if(/Chrome\\//.test(navigator.userAgent)&&!/Edg\\/|OPR\\//.test('x'))document.documentElement.classList.add('refract');var h=document.documentElement,app=/CGIApp\\//.test(navigator.userAgent);if(app)h.classList.add('native-app');if((app||matchMedia('(display-mode: standalone)').matches||navigator.standalone)&&!sessionStorage.getItem('cgi-intro')){sessionStorage.setItem('cgi-intro','1');h.classList.add('intro')}}catch(e){}`;
+const themeScript = `try{var t=localStorage.getItem('cgi-theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark');if(/Chrome\\//.test(navigator.userAgent)&&!/Edg\\/|OPR\\//.test('x'))document.documentElement.classList.add('refract');var h=document.documentElement,app=/CGIApp\\//.test(navigator.userAgent);if(app)h.classList.add('native-app');if((app||matchMedia('(display-mode: standalone)').matches||navigator.standalone)&&!sessionStorage.getItem('cgi-intro')){sessionStorage.setItem('cgi-intro','1');h.classList.add('intro','intro-ran')}}catch(e){}`;
 
-// Opening animation (app / installed PWA, once per launch): waits for the mark, hides the native splash, then plays.
-const introScript = `(function(){var h=document.documentElement;if(!h.classList.contains('intro'))return;var done=0;function go(){if(done++)return;var c=window.Capacitor,sp=c&&c.Plugins&&c.Plugins.SplashScreen;if(sp&&sp.hide){try{sp.hide({fadeOutDuration:300})}catch(e){}setTimeout(function(){h.classList.add('intro-go')},240)}else h.classList.add('intro-go')}var im=new Image();im.onload=im.onerror=function(){requestAnimationFrame(go)};im.src='/brand/mark_white.webp';setTimeout(go,1200);setTimeout(function(){h.classList.remove('intro','intro-go')},5000)})()`;
+// Opening animation (app / installed PWA, once per launch). Waits for the mark sprite and the name's font
+// (max 1.2 s), measures the lockup, hides the native splash, then plays ~3 s (see "opening" in globals.css).
+const introScript = `(function(){var h=document.documentElement;if(!h.classList.contains('intro'))return;var done=0,rm=matchMedia('(prefers-reduced-motion: reduce)').matches;function end(){h.classList.remove('intro','intro-go')}function go(){if(done++)return;var l=document.querySelector('#intro .cgi-lock');if(l)h.style.setProperty('--lw',l.offsetWidth+'px');var c=window.Capacitor,sp=c&&c.Plugins&&c.Plugins.SplashScreen,d=0;if(sp&&sp.hide){try{sp.hide({fadeOutDuration:250})}catch(e){}d=200}setTimeout(function(){h.classList.add('intro-go');setTimeout(end,rm?1400:3300)},d)}var n=2,f=function(){if(!--n)requestAnimationFrame(go)},im=new Image();im.onload=im.onerror=f;im.src='/brand/mark_parts.webp';(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(f,f);setTimeout(go,1200);setTimeout(end,6000)})()`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -33,13 +36,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <div id="intro" aria-hidden="true">
           <div className="intro-glow" />
-          <div className="intro-mark"><i className="intro-sheen" /></div>
-          <div className="intro-text">
-            <div className="intro-rule" />
-            <div className="intro-name">CGI HOMESCHOOL</div>
-            <div className="intro-tag">Discover Yourself. Develop Your World.</div>
-          </div>
-          <div className="intro-foot">Yayasan Cendekia Global Intrapersona</div>
+          <Ribbons id="ir" />
+          <Lockup parts className="intro-lock lock-pos" />
         </div>
         <script dangerouslySetInnerHTML={{ __html: introScript }} />
         <div className="ambient" aria-hidden="true"><i /><i /><i /></div>

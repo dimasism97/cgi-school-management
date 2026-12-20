@@ -12,7 +12,7 @@ export function NativeApp() {
     // the opening (#intro in app/layout.tsx) hides the splash itself and sits on navy: light icons until it ends
     const intro = html.classList.contains("intro");
     if (!intro) { hideSplash(); syncStatusBar(); }
-    const introEnd = intro ? window.setTimeout(syncStatusBar, 2700) : 0;
+    const introEnd = intro ? window.setTimeout(syncStatusBar, 3400) : 0;
     const themeWatch = new MutationObserver(() => { if (!html.classList.contains("intro")) syncStatusBar(); });
     themeWatch.observe(html, { attributes: true, attributeFilter: ["class"] });
 

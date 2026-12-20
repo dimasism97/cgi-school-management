@@ -35,11 +35,11 @@ export async function nativeSharePdf(url: string, title = "Jadwal"): Promise<boo
   return true;
 }
 
-/** Status bar icons follow the theme (the bar overlays our header). */
+/** Status bar icons follow the theme (the bar overlays our header); the sign-in screen is navy on top. */
 export function syncStatusBar() {
   const sb = plugin("StatusBar");
   if (!sb) return;
-  const dark = document.documentElement.classList.contains("dark");
+  const dark = document.documentElement.classList.contains("dark") || !!document.querySelector(".login-page");
   sb.setStyle({ style: dark ? "DARK" : "LIGHT" }).catch(() => {});
 }
 
