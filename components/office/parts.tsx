@@ -22,9 +22,20 @@ export function Btn({ on, active, title, children, disabled, className }: { on: 
 }
 export const Sep = () => <span className="mx-0.5 h-5 w-px shrink-0 bg-[var(--line)]" />;
 
+/** Phone tool chips (Finansia-style): 36px, outlined, bold label; active = filled navy. */
+export const CHIP = "flex h-9 shrink-0 items-center justify-center gap-1 rounded-[10px] border border-[#9FAEBB]/70 bg-white px-2.5 text-[12.5px] font-bold text-[#153B59] transition active:scale-95 disabled:opacity-35 dark:border-white/15 dark:bg-white/[.06] dark:text-white";
+export const CHIP_ON = "!border-[#153B59] !bg-[#153B59] !text-white dark:!border-[var(--color-gold)] dark:!bg-[var(--color-gold)] dark:!text-[#153B59]";
+export function Chip({ on, active, title, children, disabled, className }: { on: () => void; active?: boolean; title: string; children: React.ReactNode; disabled?: boolean; className?: string }) {
+  return (
+    <button type="button" title={title} aria-label={title} aria-pressed={active} disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={on}
+      className={clsx(CHIP, active && CHIP_ON, className)}>{children}</button>
+  );
+}
+
 /** Button + floating panel in a portal (toolbars scroll sideways, so an absolute panel would be clipped). */
-export function Pop({ label, title, children, active, width = 240, disabled }: {
-  label: React.ReactNode; title: string; active?: boolean; width?: number; disabled?: boolean;
+export function Pop({ label, title, children, active, width = 240, disabled, chip, btnClass }: {
+  label: React.ReactNode; title: string; active?: boolean; width?: number; disabled?: boolean; chip?: boolean;
+  /** replaces the trigger's own look (no caret) */ btnClass?: string;
   children: (close: () => void) => React.ReactNode;
 }) {
   const btn = useRef<HTMLButtonElement>(null);
@@ -50,9 +61,9 @@ export function Pop({ label, title, children, active, width = 240, disabled }: {
     <>
       <button ref={btn} type="button" title={title} aria-label={title} aria-haspopup="true" aria-expanded={!!at} disabled={disabled}
         onMouseDown={(e) => e.preventDefault()} onClick={() => (at ? close() : open())}
-        className={clsx("flex h-8 shrink-0 items-center gap-0.5 rounded-lg px-1.5 text-[13px] transition active:scale-95 disabled:opacity-30",
-          active || at ? "bg-white/70 dark:bg-white/10" : "hover:bg-white/60 dark:hover:bg-white/10")}>
-        {label}<ChevronDown size={12} className="opacity-60" />
+        className={btnClass ?? (chip ? clsx(CHIP, (active || at) && CHIP_ON) : clsx("flex h-8 shrink-0 items-center gap-0.5 rounded-lg px-1.5 text-[13px] transition active:scale-95 disabled:opacity-30",
+          active || at ? "bg-white/70 dark:bg-white/10" : "hover:bg-white/60 dark:hover:bg-white/10"))}>
+        {label}{!btnClass && <ChevronDown size={12} className="opacity-60" />}
       </button>
       {at && typeof document !== "undefined" && createPortal(
         <div ref={panel} role="menu" className="glass fixed z-[70] rounded-2xl p-2 text-[13px] text-[var(--ink)] shadow-xl"
@@ -91,6 +102,27 @@ export function Swatches({ colors, onPick, onNone, noneLabel, custom }: { colors
           </label>
         )}
       </div>
+    </div>
+  );
+}
+
+/* ---------- phone or not (null until mounted, so the server render never picks the wrong screen) ---------- */
+export function useIsPhone() {
+  const [m, setM] = useState(false);
+  useEffect(() => setM(true), []);
+  const phone = useMediaNowLocal("(max-width: 767px)");
+  return m ? phone : null;
+}
+function useMediaNowLocal(q: string) {
+  const [v, setV] = useState(false);
+  useEffect(() => { const mq = matchMedia(q); setV(mq.matches); const f = () => setV(mq.matches); mq.addEventListener("change", f); return () => mq.removeEventListener("change", f); }, [q]);
+  return v;
+}
+export function DocSkeleton() {
+  return (
+    <div aria-busy className="animate-pulse">
+      <div className="glass mb-3 h-[60px] rounded-[22px]" />
+      <div className="doc-page mx-auto space-y-3"><div className="h-6 w-2/3 rounded bg-[#e4eaee]" /><div className="h-3 rounded bg-[#eef2f5]" /><div className="h-3 w-5/6 rounded bg-[#eef2f5]" /><div className="h-3 w-4/6 rounded bg-[#eef2f5]" /></div>
     </div>
   );
 }
@@ -211,14 +243,14 @@ export function useFindKeys(onOpen: (replace: boolean) => void, canReplace: bool
 
 /* ---------- status bar ---------- */
 const nf = new Intl.NumberFormat("id-ID");
-export function StatusBar({ ed, zoom, setZoom, extra }: { ed: Editor; zoom: number; setZoom: (z: number) => void; extra?: React.ReactNode }) {
+export function StatusBar({ ed, zoom, setZoom, extra, className }: { ed: Editor; zoom: number; setZoom: (z: number) => void; extra?: React.ReactNode; className?: string }) {
   useEdTick(ed);
   const c = countOf(ed);
   const { from, to, empty } = ed.state.selection;
   const selWords = empty ? 0 : (ed.state.doc.textBetween(from, to, " ", " ").match(/\S+/g)?.length ?? 0);
   const words = c?.words() ?? 0;
   return (
-    <div className="no-print glass z-10 mx-auto mt-3 flex w-fit max-w-full items-center gap-2 rounded-full px-3 py-1 text-xs text-[var(--ink-2)] lg:sticky lg:bottom-3">
+    <div className={clsx("no-print glass z-10 mx-auto mt-3 flex w-fit max-w-full items-center gap-2 rounded-full px-3 py-1 text-xs text-[var(--ink-2)] lg:sticky lg:bottom-3", className)}>
       <span className="tabular-nums">{selWords ? `${nf.format(selWords)} dari ` : ""}{nf.format(words)} kata · {nf.format(c?.characters() ?? 0)} karakter</span>
       {extra}
       <span className="hidden items-center gap-0.5 md:flex">

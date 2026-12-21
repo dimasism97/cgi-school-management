@@ -4,13 +4,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Lock, Check, Loader2, History, Trash2, CloudOff, BookOpen } from "lucide-react";
-import { acquireLock, releaseLock, saveDocument, restoreVersion, deleteDocument } from "@/app/(console)/doc-actions";
+import { restoreVersion, deleteDocument } from "@/app/(console)/doc-actions";
+import { useDocSession } from "./session";
 import { ConfirmMorph } from "@/components/glass/ConfirmMorph";
 import { GlassButton } from "@/components/glass/GlassButton";
 import { useToast } from "@/components/glass/Toast";
 import { tgl } from "@/lib/format";
 import { DocEditor } from "./DocEditor";
-import { VersionsPanel, type Ver } from "./parts";
+import { VersionsPanel, useIsPhone, DocSkeleton, type Ver } from "./parts";
+import { MobileDoc } from "./MobileDoc";
 import type { FSheet } from "@/lib/office/xlsx";
 
 const SheetEditor = dynamic(() => import("./SheetEditor").then((m) => m.SheetEditor), {
@@ -18,67 +20,21 @@ const SheetEditor = dynamic(() => import("./SheetEditor").then((m) => m.SheetEdi
 });
 
 type Doc = { id: string; title: string; kind: "doc" | "sheet"; folder: string | null; html: string | null; content: FSheet[] | null; updated_at: string };
-type Status = "idle" | "dirty" | "saving" | "saved" | "error";
 
 /** The editing screen (/dokumen/[id]/editor): takes the edit lock, autosaves, snapshots versions. Reading lives at /dokumen/[id]. */
-export function OfficeShell({ doc, versions, canWrite }: { doc: Doc; versions: Ver[]; canWrite: boolean }) {
+export function OfficeShell(props: { doc: Doc; versions: Ver[]; canWrite: boolean }) {
+  const phone = useIsPhone();
+  if (phone === null) return <DocSkeleton />;
+  return phone ? <MobileDoc {...props} startEditing /> : <DesktopEditor {...props} />;
+}
+
+function DesktopEditor({ doc, versions, canWrite }: { doc: Doc; versions: Ver[]; canWrite: boolean }) {
   const toast = useToast();
   const router = useRouter();
-  const [lockedBy, setLockedBy] = useState<string | null>(null);
-  const [ready, setReady] = useState(!canWrite);
   const [title, setTitle] = useState(doc.title);
   const [folder, setFolder] = useState(doc.folder ?? "Umum");
-  const [status, setStatus] = useState<Status>("idle");
-  const [savedAt, setSavedAt] = useState(doc.updated_at);
   const [showVer, setShowVer] = useState(false);
-  const pending = useRef<{ html?: string; content?: unknown; title?: string; folder?: string }>({});
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastSnap = useRef(0);
-  const editable = canWrite && ready && !lockedBy;
-
-  // acquire lock & heartbeat
-  useEffect(() => {
-    if (!canWrite) return;
-    let alive = true;
-    const beat = async () => {
-      const r = await acquireLock(doc.id);
-      if (!alive) return;
-      if ("lockedBy" in r && r.lockedBy) setLockedBy(r.lockedBy); else setLockedBy(null);
-      setReady(true);
-    };
-    beat();
-    const iv = setInterval(beat, 4 * 60e3);
-    const bye = () => { navigator.sendBeacon?.("/api/unlock", JSON.stringify({ id: doc.id })); };
-    window.addEventListener("beforeunload", bye);
-    return () => { alive = false; clearInterval(iv); window.removeEventListener("beforeunload", bye); releaseLock(doc.id); };
-  }, [doc.id, canWrite]);
-
-  const flush = useCallback(async () => {
-    if (timer.current) clearTimeout(timer.current);
-    const patch = pending.current; pending.current = {};
-    if (!Object.keys(patch).length) return;
-    setStatus("saving");
-    const snap = Date.now() - lastSnap.current > 10 * 60e3;
-    if (snap) lastSnap.current = Date.now();
-    const r = await saveDocument(doc.id, patch, snap && ("html" in patch || "content" in patch));
-    if (r.error) { setStatus("error"); toast(r.error, "err"); pending.current = { ...patch, ...pending.current }; return; }
-    setStatus("saved"); setSavedAt(r.at!);
-  }, [doc.id, toast]);
-
-  const queue = useCallback((p: typeof pending.current) => {
-    if (!editable) return;
-    pending.current = { ...pending.current, ...p };
-    setStatus("dirty");
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(flush, 1500);
-  }, [editable, flush]);
-
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") { e.preventDefault(); flush(); } };
-    window.addEventListener("keydown", k);
-    return () => { window.removeEventListener("keydown", k); };
-  }, [flush]);
-  useEffect(() => () => { if (Object.keys(pending.current).length) void flush(); }, [flush]);
+  const { lockedBy, canSave: editable, status, savedAt, queue, flush } = useDocSession(doc.id, canWrite, doc.updated_at);
 
   const badge = {
     idle: <span className="inline-flex items-center gap-1"><Check size={13} /> Tersimpan {tgl(savedAt, true)}</span>,

@@ -15,6 +15,8 @@ import { docExtensions } from "@/lib/office/extensions";
 import type { FSheet } from "@/lib/office/xlsx";
 import { DocSurface, FindBar, useFindKeys, StatusBar, useZoom, useOutline, Outline, VersionsPanel, Pop, MenuItem, type Ver } from "./parts";
 import { exportDocx } from "./DocEditor";
+import { MobileDoc } from "./MobileDoc";
+import { useIsPhone, DocSkeleton } from "./parts";
 
 const SheetEditor = dynamic(() => import("./SheetEditor").then((m) => m.SheetEditor), {
   ssr: false, loading: () => <div className="glass flex h-[70vh] items-center justify-center rounded-[24px] text-sm text-[var(--ink-2)]"><Loader2 className="mr-2 animate-spin" size={16} /> Memuat spreadsheet…</div>,
@@ -23,7 +25,16 @@ const SheetEditor = dynamic(() => import("./SheetEditor").then((m) => m.SheetEdi
 type Doc = { id: string; title: string; kind: "doc" | "sheet"; folder: string | null; html: string | null; content: FSheet[] | null; updated_at: string };
 type Preview = { id: number; at: string; html: string | null; content: FSheet[] | null };
 
-export function DocViewer({ doc, versions, canWrite, lockedBy, updatedBy }: { doc: Doc; versions: Ver[]; canWrite: boolean; lockedBy: string | null; updatedBy: string | null }) {
+type Props = { doc: Doc; versions: Ver[]; canWrite: boolean; lockedBy: string | null; updatedBy: string | null };
+
+/** Phones get the full-page Finansia-style screen; tablets and desktops the page below. */
+export function DocViewer(props: Props) {
+  const phone = useIsPhone();
+  if (phone === null) return <DocSkeleton />;
+  return phone ? <MobileDoc {...props} /> : <DesktopViewer {...props} />;
+}
+
+function DesktopViewer({ doc, versions, canWrite, lockedBy, updatedBy }: Props) {
   const toast = useToast();
   const router = useRouter();
   const [zoom, setZoom] = useZoom();

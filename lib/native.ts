@@ -62,6 +62,8 @@ export function handleBackKey(): () => void {
       (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true }));
       return;
     }
+    // phone document editor: back leaves edit mode (saves) instead of leaving the page
+    if (html.hasAttribute("data-doc-editing")) { window.dispatchEvent(new Event("cgi:doc-back")); return; }
     if (e?.canGoBack) { history.back(); return; }
     if (!/^\/(dashboard|portal|login)?\/?$/.test(location.pathname)) { location.assign(location.pathname.startsWith("/portal") ? "/portal" : "/dashboard"); return; }
     app.minimizeApp?.().catch(() => {});

@@ -307,6 +307,12 @@ body { overscroll-behavior-y: contain; } /* our pull-to-refresh replaces the bro
 html[data-drawer] body { overflow-x: hidden; }
 html[data-drawer] [data-app-shell] { transform: translateX(min(80vw, 304px)) scale(.9); transform-origin: 0 var(--push-oy, 50vh); pointer-events: none; }
 html[data-drawer] [data-bnav] { transform: translateX(min(80vw, 304px)) scale(.9); transform-origin: 0 calc(100% - 50dvh); pointer-events: none; }
+/* phone document screen (MobileDoc) owns the whole page: no shell header, bottom nav or main padding */
+@media (max-width: 767px) {
+  html[data-fullpage] { --hdr: 0px !important; }
+  html[data-fullpage] [data-app-shell] > header, html[data-fullpage] [data-bnav] { display: none !important; }
+  html[data-fullpage] main { padding: 0 !important; }
+}
 .no-glass [data-drawer-dim] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 
 /* ---------- phone fit (checked against antislop-layoutmobile + ui-ux-pro-max: no sideways scroll,

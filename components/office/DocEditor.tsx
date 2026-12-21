@@ -14,7 +14,7 @@ import { useToast } from "@/components/glass/Toast";
 import { docExtensions, htmlForDocx, FONTS, SIZES, TEXT_COLORS, MARK_COLORS, CELL_COLORS } from "@/lib/office/extensions";
 import { Btn, Sep, Pop, MenuItem, Swatches, useEdTick, DocSurface, FindBar, useFindKeys, StatusBar, useZoom } from "./parts";
 
-const KOP = `<p style="text-align:center"><strong>CGI HOMESCHOOL</strong></p><p style="text-align:center">Yayasan Cendekia Global Intrapersona · Jakarta · Melayani seluruh Indonesia</p><hr>`;
+export const KOP = `<p style="text-align:center"><strong>CGI HOMESCHOOL</strong></p><p style="text-align:center">Yayasan Cendekia Global Intrapersona · Jakarta · Melayani seluruh Indonesia</p><hr>`;
 const sel = "h-8 shrink-0 rounded-lg bg-transparent px-1 text-xs outline-none hover:bg-white/60 dark:hover:bg-white/10";
 
 export async function exportDocx(id: string, title: string, html: string, toast: ReturnType<typeof useToast>) {
@@ -23,7 +23,7 @@ export async function exportDocx(id: string, title: string, html: string, toast:
   download(await r.blob(), `${title || "dokumen"}.docx`);
 }
 
-function TableGrid({ onPick }: { onPick: (r: number, c: number) => void }) {
+export function TableGrid({ onPick }: { onPick: (r: number, c: number) => void }) {
   const [h, setH] = useState({ r: 0, c: 0 });
   return (
     <div>
@@ -40,7 +40,7 @@ function TableGrid({ onPick }: { onPick: (r: number, c: number) => void }) {
   );
 }
 
-function LinkForm({ ed, close }: { ed: Editor; close: () => void }) {
+export function LinkForm({ ed, close }: { ed: Editor; close: () => void }) {
   const [u, setU] = useState((ed.getAttributes("link").href as string | undefined) ?? "https://");
   const apply = () => {
     const v = u.trim();
@@ -174,14 +174,11 @@ function Toolbar({ ed, onPickImage, onImport, onExport, onFind, uploading }: { e
   );
 }
 
-export function DocEditor({ id, title, initial, editable, onChange }: { id: string; title: string; initial: string; editable: boolean; onChange: (html: string) => void }) {
+/** The TipTap instance plus image upload (button, paste, drop) and .docx import — shared by the desktop editor and the phone screen. */
+export function useDocEditor({ id, initial, editable, onChange, placeholder }: { id: string; initial: string; editable: boolean; onChange?: (html: string) => void; placeholder?: string }) {
   const toast = useToast();
-  const file = useRef<HTMLInputElement>(null);
-  const img = useRef<HTMLInputElement>(null);
   const cb = useRef(onChange); cb.current = onChange;
   const [uploading, setUploading] = useState(0);
-  const [find, setFind] = useState<{ open: boolean; replace: boolean }>({ open: false, replace: false });
-  const [zoom, setZoom] = useZoom();
   const edRef = useRef<Editor | null>(null);
 
   /** Upload picked/pasted/dropped pictures to documents/<id>/ and insert them (at `pos` when dropped). */
@@ -206,9 +203,9 @@ export function DocEditor({ id, title, initial, editable, onChange }: { id: stri
   const editor = useEditor({
     immediatelyRender: false,
     editable,
-    extensions: docExtensions({ placeholder: "Mulai menulis… (Ctrl/⌘+S menyimpan, Ctrl+Enter halaman baru)" }),
+    extensions: docExtensions({ placeholder }),
     content: initial,
-    onUpdate: ({ editor }) => cb.current(editor.getHTML()),
+    onUpdate: ({ editor, transaction }) => { if (transaction.getMeta("preventUpdate")) return; cb.current?.(editor.getHTML()); },
     editorProps: {
       handlePaste: (_v, e) => {
         const files = [...(e.clipboardData?.files ?? [])];
@@ -222,22 +219,32 @@ export function DocEditor({ id, title, initial, editable, onChange }: { id: stri
         void addImages(files, at?.pos); e.preventDefault(); return true;
       },
     },
-  });
+  }, [id]);
   edRef.current = editor;
-  useEffect(() => { editor?.setEditable(editable); }, [editor, editable]);
+  useEffect(() => { editor?.setEditable(editable, false); }, [editor, editable]);
+
+  const importDocx = useCallback(async (f: File) => {
+    try { const html = await docxToHtml(await f.arrayBuffer()); edRef.current?.commands.setContent(html, { emitUpdate: true }); toast("Isi diganti dari file .docx"); }
+    catch (e) { toast(`Gagal membaca file: ${(e as Error).message}`, "err"); }
+  }, [toast]);
+  return { editor, addImages, importDocx, uploading: uploading > 0 };
+}
+
+export function DocEditor({ id, title, initial, editable, onChange }: { id: string; title: string; initial: string; editable: boolean; onChange: (html: string) => void }) {
+  const toast = useToast();
+  const file = useRef<HTMLInputElement>(null);
+  const img = useRef<HTMLInputElement>(null);
+  const [find, setFind] = useState<{ open: boolean; replace: boolean }>({ open: false, replace: false });
+  const [zoom, setZoom] = useZoom();
+  const { editor, addImages, importDocx, uploading } = useDocEditor({ id, initial, editable, onChange, placeholder: "Mulai menulis… (Ctrl/⌘+S menyimpan, Ctrl+Enter halaman baru)" });
   const openFind = useCallback((replace: boolean) => setFind({ open: true, replace }), []);
   useFindKeys(openFind, editable);
-
-  const importDocx = async (f: File) => {
-    try { const html = await docxToHtml(await f.arrayBuffer()); editor?.commands.setContent(html, { emitUpdate: true }); toast("Isi diganti dari file .docx"); }
-    catch (e) { toast(`Gagal membaca file: ${(e as Error).message}`, "err"); }
-  };
   const onExport = () => editor && exportDocx(id, title, editor.getHTML(), toast);
 
   return (
     <div>
       <div className="sticky top-[calc(var(--hdr)+72px)] z-10 mb-3 transition-[top] duration-300">
-        {editor && editable && <Toolbar ed={editor} uploading={uploading > 0} onPickImage={() => img.current?.click()} onImport={() => file.current?.click()} onExport={onExport} onFind={() => openFind(false)} />}
+        {editor && editable && <Toolbar ed={editor} uploading={uploading} onPickImage={() => img.current?.click()} onImport={() => file.current?.click()} onExport={onExport} onFind={() => openFind(false)} />}
         {editor && <FindBar ed={editor} open={find.open} withReplace={find.replace} onClose={() => { setFind({ open: false, replace: false }); editor.commands.focus(); }}
           className="absolute right-0 top-full mt-2" />}
       </div>
