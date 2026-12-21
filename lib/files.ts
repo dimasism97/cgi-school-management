@@ -8,12 +8,12 @@ export const FILE_KIND: Record<FileKind, { table: string; column: string; folder
   avatar: { table: "profiles", column: "avatar_path", folder: "avatars", maxSide: 512, pdf: false, label: "Foto profil" },
 };
 
-export const FILE_FOLDERS = ["students", "teachers", "payments", "avatars"];
+export const FILE_FOLDERS = ["students", "teachers", "payments", "avatars", "documents"];
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
 /** Paths are `<folder>/<record id>/<timestamp>.<ext>`: new upload = new URL, so responses can be cached forever. */
 export function validPath(p: string) {
-  return /^(students|teachers|payments|avatars)\/[0-9a-f-]{36}\/[\w.-]{1,80}$/i.test(p) && !p.includes("..");
+  return /^(students|teachers|payments|avatars|documents)\/[0-9a-f-]{36}\/[\w.-]{1,80}$/i.test(p) && !p.includes("..");
 }
 
 export const fileUrl = (path: string | null | undefined, download = false) =>

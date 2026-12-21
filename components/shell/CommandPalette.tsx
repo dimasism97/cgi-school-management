@@ -265,7 +265,7 @@ function Palette({ voice, nav, perms, currentRes, onClose, onToggleTheme, onTogg
     if (!term) {
       const rec: Item[] = recents.map((r) => ({
         id: `r:${r.href}`, group: "Terakhir dibuka", label: r.title, sub: r.sub, href: r.href, recent: r,
-        editHref: RES[r.kind] && perms[RES[r.kind].module]?.write ? `${r.href}/edit` : undefined,
+        editHref: r.kind === "dokumen" ? (perms.dokumen?.write ? `${r.href}/editor` : undefined) : RES[r.kind] && perms[RES[r.kind].module]?.write ? `${r.href}/edit` : undefined,
         icon: r.kind === "page" ? <History size={16} /> : HIT_ICON[r.kind as SearchHit["kind"]] ?? <History size={16} />,
       }));
       const quick = actions.filter((a) => (a.hint && !touch) || (a.id === "a:help" && !touch));
@@ -278,7 +278,7 @@ function Palette({ voice, nav, perms, currentRes, onClose, onToggleTheme, onTogg
       id: `d:${h.kind}:${h.id}`, group: HIT_GROUP[h.kind], label: h.title, sub: h.subtitle, href: h.href,
       icon: h.kind === "dokumen" && h.subtitle.startsWith("Spreadsheet") ? <Sheet size={16} /> : HIT_ICON[h.kind],
       recent: { href: h.href, title: h.title, sub: h.subtitle, kind: h.kind },
-      editHref: RES[h.kind] && perms[RES[h.kind].module]?.write ? `${h.href}/edit` : undefined,
+      editHref: h.kind === "dokumen" ? (perms.dokumen?.write ? `${h.href}/editor` : undefined) : RES[h.kind] && perms[RES[h.kind].module]?.write ? `${h.href}/edit` : undefined,
     }));
     return [...rank(pages, 6), ...data, ...rank(touch ? actions.filter((a) => a.id !== "a:help") : actions, 6)];
   }, [q, hits, pages, actions, recents, touch, perms]);

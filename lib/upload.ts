@@ -42,3 +42,14 @@ export async function uploadFile(kind: FileKind, id: string, file: File): Promis
   }
   return path;
 }
+
+/** Picture inside an office document → `documents/<doc id>/<timestamp>.webp` (rights follow the dokumen module). Returns its /api/file URL. */
+export async function uploadDocImage(docId: string, file: File): Promise<string> {
+  if (file.type && !file.type.startsWith("image/")) throw new Error("Pilih file gambar (JPG, PNG, atau WEBP).");
+  const body = await shrink(file, 1600);
+  if (body.size > MAX_FILE_BYTES) throw new Error("Gambar terlalu besar (maks. 5 MB).");
+  const path = `documents/${docId}/${Date.now()}.${body.type === "image/webp" ? "webp" : "jpg"}`;
+  const { error } = await createClient().storage.from("files").upload(path, body, { contentType: body.type, cacheControl: "604800", upsert: false });
+  if (error) throw new Error(/row-level|permission|403|Unauthorized/i.test(error.message ?? "") ? "Anda tidak punya akses mengunggah gambar ke dokumen ini." : `Unggah gagal: ${error.message}`);
+  return `/api/file/${path}`;
+}

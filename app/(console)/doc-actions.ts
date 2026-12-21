@@ -15,7 +15,7 @@ export async function createDocument(kind: "doc" | "sheet", title: string, folde
   }).select("id").single();
   if (error) return { error: friendly(error.message) };
   revalidatePath("/dokumen");
-  redirect(`/dokumen/${data.id}`);
+  redirect(`/dokumen/${data.id}/editor`);
 }
 
 /** Take or refresh the edit lock. Returns who holds it if someone else does. */
@@ -51,15 +51,26 @@ export async function saveDocument(id: string, patch: { title?: string; folder?:
   return { ok: true, at: new Date().toISOString() };
 }
 
-export async function restoreVersion(docId: string, versionId: number) {
+/** One saved version, for the viewer's "Lihat" preview. */
+export async function getVersion(docId: string, versionId: number) {
   const { supabase } = await getMe();
-  const { data: v } = await supabase.from("document_versions").select("html, content").eq("id", versionId).single();
+  const { data: v } = await supabase.from("document_versions").select("html, content, created_at").eq("id", versionId).eq("document_id", docId).single();
   if (!v) return { error: "Versi tidak ditemukan" };
-  const { data: cur } = await supabase.from("documents").select("html, content").eq("id", docId).single();
+  return { html: v.html as string | null, content: v.content as unknown, at: v.created_at as string };
+}
+
+export async function restoreVersion(docId: string, versionId: number) {
+  const { supabase, user } = await getMe();
+  const { data: v } = await supabase.from("document_versions").select("html, content").eq("id", versionId).eq("document_id", docId).single();
+  if (!v) return { error: "Versi tidak ditemukan" };
+  const { data: cur } = await supabase.from("documents").select("html, content, locked_by, locked_at").eq("id", docId).single();
+  if (cur?.locked_by && cur.locked_by !== user.id && cur.locked_at && Date.now() - new Date(cur.locked_at).getTime() < LOCK_MINUTES * 60e3)
+    return { error: "Dokumen sedang diedit pengguna lain. Coba lagi setelah selesai." };
   if (cur) await supabase.from("document_versions").insert({ document_id: docId, html: cur.html, content: cur.content });
   const { error } = await supabase.from("documents").update({ html: v.html, content: v.content }).eq("id", docId);
   if (error) return { error: friendly(error.message) };
   revalidatePath(`/dokumen/${docId}`);
+  revalidatePath(`/dokumen/${docId}/editor`);
   return { ok: "Versi dipulihkan." };
 }
 
