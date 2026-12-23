@@ -4,6 +4,7 @@ import { jam, tgl } from "@/lib/format";
 import { PageHeader } from "@/components/data/PageHeader";
 import { Kpi, Bars, Split, NextUp } from "@/components/dash/Widgets";
 import { Chip } from "@/components/glass/Chip";
+import { Icon } from "@/components/glass/Icon";
 
 export const metadata = { title: "Dashboard" };
 
@@ -63,6 +64,7 @@ export default async function Dashboard() {
         {!!s.followups_due && <Link href="/papan-ppdb" className="glass shrink-0 snap-start rounded-full px-4 py-2.5 text-sm"><b>{s.followups_due}</b> follow-up PPDB jatuh tempo</Link>}
         {Number(s.overdue) > 0 && <Link href="/tagihan?f_status=belum" className="glass shrink-0 snap-start rounded-full px-4 py-2.5 text-sm text-red-600"><b>Rp{Number(s.overdue).toLocaleString("id-ID")}</b> tagihan lewat jatuh tempo</Link>}
         {!!s.conflicts_week && <Link href="/kalender" className="glass shrink-0 snap-start rounded-full px-4 py-2.5 text-sm text-red-600"><b>{s.conflicts_week}</b> jadwal bentrok minggu ini</Link>}
+        <Link href="/ringkasan" className="glass flex shrink-0 snap-start items-center gap-1.5 rounded-full px-4 py-2.5 text-sm"><Icon name="ClipboardList" size={15} /> Laporan ringkasan minggu ini →</Link>
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {kpis.sort((a, b) => order(a.key) - order(b.key)).map((k, i) => <Kpi key={k.key} i={i} {...k.props} />)}

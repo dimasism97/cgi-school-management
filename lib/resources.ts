@@ -632,6 +632,7 @@ export const getRes = (key: string) => RES[key];
 export const STATIC_PAGES: Record<string, { label: string; icon: string; group: string; module: string }> = {
   dashboard: { label: "Dashboard", icon: "LayoutDashboard", group: "Utama", module: "dashboard" },
   todo: { label: "To Do", icon: "ListTodo", group: "Utama", module: "dashboard" },
+  ringkasan: { label: "Laporan Ringkasan", icon: "ClipboardList", group: "Utama", module: "dashboard" },
   "papan-ppdb": { label: "Papan PPDB", icon: "KanbanSquare", group: "Utama", module: "ppdb" },
   kalender: { label: "Kalender", icon: "CalendarDays", group: "Operasional", module: "jadwal" },
   keuangan: { label: "Ringkasan Keuangan", icon: "PieChart", group: "Keuangan", module: "keuangan" },
@@ -646,7 +647,7 @@ export type NavItem = { href: string; label: string; icon: string; module: strin
 export function buildNav(): Record<string, NavItem[]> {
   const g: Record<string, NavItem[]> = Object.fromEntries(NAV_GROUPS.map((n) => [n, []]));
   const order: [string, string][] = [
-    ["Utama", "dashboard"], ["Utama", "todo"], ["Utama", "papan-ppdb"], ["Utama", "@ppdb"], ["Utama", "@siswa"], ["Utama", "@pendidik"],
+    ["Utama", "dashboard"], ["Utama", "ringkasan"], ["Utama", "todo"], ["Utama", "papan-ppdb"], ["Utama", "@ppdb"], ["Utama", "@siswa"], ["Utama", "@pendidik"],
     ["Operasional", "kalender"], ["Operasional", "@jadwal"], ["Operasional", "@lokasi"], ["Operasional", "@lc-day"], ["Operasional", "@insiden"],
     ["Akademik", "@plp"], ["Akademik", "@nilai"], ["Akademik", "@karakter"], ["Akademik", "@portofolio"], ["Akademik", "@laporan"], ["Akademik", "@ujian"],
     ["Keuangan", "keuangan"], ["Keuangan", "@tagihan"], ["Keuangan", "@kas"], ["Keuangan", "@honor"], ["Keuangan", "@tarif"],

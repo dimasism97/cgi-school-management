@@ -31,7 +31,7 @@ const PAGE_RES: Record<string, string> = { kalender: "jadwal", "papan-ppdb": "pp
 /** "g" + key → page. t = Tagihan until the To Do page (backlog step 4) exists. */
 export const GO: Record<string, { href: string; label: string }> = {
   d: { href: "/dashboard", label: "Dashboard" }, k: { href: "/kalender", label: "Kalender" }, t: { href: "/todo", label: "To Do" },
-  s: { href: "/siswa", label: "Siswa" }, p: { href: "/ppdb", label: "Pendaftaran (PPDB)" },
+  s: { href: "/siswa", label: "Siswa" }, p: { href: "/ppdb", label: "Pendaftaran (PPDB)" }, r: { href: "/ringkasan", label: "Laporan Ringkasan" },
 };
 const HIT_ICON: Record<SearchHit["kind"], React.ReactNode> = {
   siswa: <GraduationCap size={16} />, pendidik: <Presentation size={16} />, ppdb: <UserPlus size={16} />, tagihan: <ReceiptText size={16} />, dokumen: <FileText size={16} />,
