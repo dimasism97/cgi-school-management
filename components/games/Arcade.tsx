@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import { BookCopy, Brain, ChevronLeft, Grid3x3, LayoutGrid, Puzzle, RotateCcw, Sparkle, SpellCheck2, Wifi, Worm, type LucideIcon, Bomb, Timer } from "lucide-react";
 import { useFocusTrap } from "@/lib/focus";
 import { useMediaNow } from "@/lib/prefs";
+import { syncStatusBar } from "@/lib/native";
 import { BottomSheet } from "@/components/shell/BottomSheet";
 import { readBests, Result, saveBest, type Bests, type GameProps } from "./kit";
 import { Balok, Bintang, Lompat, Ular } from "./action";
@@ -51,6 +52,7 @@ export function GameStage({ id, onClose, online, onLeave }: { id: string; onClos
   const box = useRef<HTMLDivElement>(null);
   useFocusTrap(box, true);
   useEffect(() => { setBest(readBests()[id] ?? null); }, [id, run]);
+  useEffect(() => { syncStatusBar(); return () => { setTimeout(syncStatusBar, 0); }; }, []);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); onClose(); } };
     window.addEventListener("keydown", k); const o = document.body.style.overflow; document.body.style.overflow = "hidden";

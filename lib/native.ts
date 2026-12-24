@@ -56,11 +56,12 @@ export async function nativeShareUrl(url: string, title?: string): Promise<boole
 export const nativePrint = () => plugin("Phone")?.printPage({ title: document.title });
 export const nativeHaptic = (ms: number) => { plugin("Phone")?.haptic({ strong: ms >= 15 }).catch(() => {}); };
 
-/** Status bar icons follow the theme (the bar overlays our header); the sign-in screen is navy on top. */
+/** Status bar icons follow the theme (the bar overlays our header); the sign-in screen is navy on top,
+ *  unless a game (.stage) covers it. */
 export function syncStatusBar() {
   const sb = plugin("StatusBar");
   if (!sb) return;
-  const dark = document.documentElement.classList.contains("dark") || !!document.querySelector(".login-page");
+  const dark = document.documentElement.classList.contains("dark") || (!!document.querySelector(".login-page") && !document.querySelector(".stage"));
   sb.setStyle({ style: dark ? "DARK" : "LIGHT" }).catch(() => {});
 }
 
