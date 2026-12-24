@@ -1,4 +1,6 @@
 "use client";
+import { askConfirm, UNDO_HINT } from "@/components/glass/Confirm";
+import { Switch } from "@/components/glass/Switch";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -90,6 +92,7 @@ export function TodoApp({ me, initialTodos, initialLists, people }: { me: string
     if (r.data.next) { replace(r.data.next); toast(`Berulang · berikutnya ${dueLabel(r.data.next.due_date!, today).toLowerCase()}`); }
   };
   const remove = async (t: Todo) => {
+    if (!(await askConfirm({ title: `Hapus tugas “${t.title}”?`, message: UNDO_HINT }))) return;
     setTodos((all) => all.filter((x) => x.id !== t.id));
     if (openId === t.id) openTask(null);
     const r = await removeTodo(t.id);
@@ -136,6 +139,8 @@ export function TodoApp({ me, initialTodos, initialLists, people }: { me: string
     if ("name" in p || "shared" in p) setTodos((all) => all.map((t) => (t.list_id === id ? { ...t, list_name: r.data.name, shared: r.data.shared } : t)));
   };
   const dropList = async (l: TodoList) => {
+    const n = todos.filter((t) => t.list_id === l.id).length;
+    if (!(await askConfirm({ title: `Hapus daftar “${l.name}”?`, message: `${n ? `${n} tugas di dalamnya ikut terhapus. ` : ""}${UNDO_HINT}` }))) return;
     const r = await removeList(l.id);
     if ("error" in r) { toast(r.error, "err"); return; }
     setLists((ls) => ls.filter((x) => x.id !== l.id));
@@ -206,7 +211,7 @@ export function TodoApp({ me, initialTodos, initialLists, people }: { me: string
     ...(t.due_date ? [{ label: "Hapus tanggal jatuh tempo", icon: X, onSelect: () => patch(t.id, { due_date: null, due_time: null }) }] : []),
     { label: "Pindahkan ke…", icon: FolderInput, children: moveTargets(t) },
     { sep: true },
-    { label: "Hapus tugas", icon: Trash2, danger: true, confirm: "Klik lagi untuk menghapus", onSelect: () => remove(t) },
+    { label: "Hapus tugas", icon: Trash2, danger: true, onSelect: () => remove(t) },
   ], t.title, { only: true });
 
   const title = current ? (isSmart(current) ? SMART.find((s) => s.key === current)!.label : listById[current]?.name ?? "Daftar") : "To Do";
@@ -273,7 +278,7 @@ export function TodoApp({ me, initialTodos, initialLists, people }: { me: string
                     { label: "Warna", icon: Pencil, children: Object.keys(LIST_COLORS).map((c) => ({ label: `${curList.color === c ? "✓ " : ""}${COLOR_NAME[c]}`, onSelect: () => editList(curList.id, { color: c }) })) },
                     { label: "Bagikan…", icon: Share2, onSelect: () => setShareOpen(true) },
                     { sep: true },
-                    { label: "Hapus daftar", icon: Trash2, danger: true, confirm: "Klik lagi: daftar & semua tugasnya dihapus", onSelect: () => dropList(curList) },
+                    { label: "Hapus daftar", icon: Trash2, danger: true, onSelect: () => dropList(curList) },
                   ], curList.name, { only: true })}>
                   <MoreHorizontal size={17} />
                 </button>
@@ -546,7 +551,6 @@ function Detail({ t, today, lists, people, peopleById, me, onPatch, onToggle, on
   const [title, setTitle] = useState(t.title);
   const [notes, setNotes] = useState(t.notes ?? "");
   const [step, setStep] = useState("");
-  const [armed, setArmed] = useState(false);
   useEffect(() => setTitle(t.title), [t.title]);
   const steps = t.steps ?? [];
   const setSteps = (s: Step[]) => onPatch({ steps: s });
@@ -576,7 +580,7 @@ function Detail({ t, today, lists, people, peopleById, me, onPatch, onToggle, on
               <input className={clsx("h-8 min-w-0 flex-1 bg-transparent text-sm outline-none", s.done && "text-[var(--ink-2)] line-through")} defaultValue={s.title} maxLength={300} aria-label="Langkah"
                 onBlur={(e) => { const v = e.target.value.trim(); if (!v) setSteps(steps.filter((_, j) => j !== i)); else if (v !== s.title) setSteps(steps.map((x, j) => (j === i ? { ...x, title: v } : x))); }} />
               <button type="button" className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--ink-2)] opacity-60 hover:bg-white/50 hover:opacity-100 dark:hover:bg-white/10" aria-label={`Hapus langkah ${s.title}`}
-                onClick={() => setSteps(steps.filter((_, j) => j !== i))}><X size={14} /></button>
+                onClick={async () => { if (await askConfirm({ title: `Hapus langkah “${s.title}”?` })) setSteps(steps.filter((x) => x.id !== s.id)); }}><X size={14} /></button>
             </li>
           ))}
         </ul>
@@ -649,8 +653,8 @@ function Detail({ t, today, lists, people, peopleById, me, onPatch, onToggle, on
         <span className="min-w-0 flex-1 truncate">
           {t.done_at ? `Selesai ${dueLabel(wallJkt(t.done_at).slice(0, 10), today).toLowerCase()}` : `Dibuat ${dueLabel(wallJkt(t.created_at).slice(0, 10), today).toLowerCase()}`}{owner && t.owner !== me ? ` oleh ${owner}` : ""}
         </span>
-        <button type="button" className={clsx("btn btn-sm", armed && "btn-danger")} onClick={() => { if (armed) onDelete(); else { setArmed(true); setTimeout(() => setArmed(false), 3000); } }}>
-          <Trash2 size={14} /> {armed ? "Yakin hapus?" : "Hapus"}
+        <button type="button" className="btn btn-sm text-red-700 dark:text-red-300" onClick={onDelete}>
+          <Trash2 size={14} /> Hapus
         </button>
       </div>
     </div>
@@ -690,7 +694,7 @@ function ShareSheet({ open, onClose, list, people, canEdit, owner, onSave }: {
         <label className={clsx(TILE, "flex items-center gap-3 rounded-2xl px-3 py-3")}>
           <Users size={18} className="text-[var(--color-academic)]" />
           <span className="flex-1 text-sm"><span className="font-semibold">Semua staf</span><br /><span className="text-xs text-[var(--ink-2)]">Setiap staf dapat melihat dan mengerjakan tugas di daftar ini</span></span>
-          <input type="checkbox" className="h-5 w-5 accent-[var(--color-navy)]" checked={list.shared} disabled={!canEdit} onChange={(e) => onSave({ shared: e.target.checked })} />
+          <Switch checked={list.shared} disabled={!canEdit} onChange={(v) => onSave({ shared: v })} />
         </label>
         {!list.shared && (
           <>
@@ -702,7 +706,7 @@ function ShareSheet({ open, onClose, list, people, canEdit, owner, onSave }: {
                   <label className="flex cursor-pointer items-center gap-3 rounded-xl px-2 py-2 hover:bg-white/40 dark:hover:bg-white/5">
                     <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-academic)]/20 text-xs font-bold">{initials(p.full_name)}</span>
                     <span className="flex-1 text-sm">{p.full_name}</span>
-                    <input type="checkbox" className="h-5 w-5 accent-[var(--color-navy)]" checked={list.members.includes(p.id)} disabled={!canEdit} onChange={() => toggle(p.id)} />
+                    <input type="checkbox" className="h-5 w-5" checked={list.members.includes(p.id)} disabled={!canEdit} onChange={() => toggle(p.id)} />
                   </label>
                 </li>
               ))}

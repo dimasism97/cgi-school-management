@@ -1,4 +1,5 @@
 "use client";
+import { Switch } from "@/components/glass/Switch";
 import { motion } from "motion/react";
 import { MonitorSmartphone, RotateCcw } from "lucide-react";
 import clsx from "clsx";
@@ -16,16 +17,6 @@ function Seg<T extends string | number>({ value, options, onChange, label }: { v
         </button>
       ))}
     </div>
-  );
-}
-
-function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
-  return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}
-      className={clsx("relative h-8 w-14 shrink-0 rounded-full transition-colors", on ? "bg-[var(--color-gold)]" : "bg-black/15 dark:bg-white/20")}>
-      <motion.span layout transition={{ type: "spring", stiffness: 600, damping: 36 }}
-        className={clsx("absolute top-1 h-6 w-6 rounded-full bg-white shadow", on ? "right-1" : "left-1")} />
-    </button>
   );
 }
 
@@ -55,7 +46,7 @@ export function DisplayPrefs() {
       </div>
       <p className="mb-2 text-xs text-[var(--ink-2)]">Berlaku di perangkat ini saja.</p>
       <Row title="Sembunyikan header & navigasi saat menggulir" hint="Matikan agar menu atas dan bawah selalu terlihat.">
-        <Toggle on={prefs.collapseBars} onChange={(v) => set("collapseBars", v)} label="Sembunyikan saat menggulir" />
+        <Switch checked={prefs.collapseBars} onChange={(v) => set("collapseBars", v)} label="Sembunyikan saat menggulir" />
       </Row>
       <Row title="Ukuran navigasi bawah" hint="Ringkas = ikon saja, tanpa label (ponsel).">
         <Seg label="Ukuran navigasi" value={prefs.navSize} onChange={(v) => set("navSize", v)} options={[{ v: "normal", l: "Normal" }, { v: "compact", l: "Ringkas" }]} />
@@ -76,7 +67,7 @@ export function DisplayPrefs() {
         <Seg label="Efek kaca" value={prefs.glass} onChange={(v) => set("glass", v)} options={[{ v: "auto", l: "Otomatis" }, { v: "on", l: "Selalu" }, { v: "off", l: "Mati" }]} />
       </Row>
       <Row title="Tampilan terbagi" hint="Layar lebar: daftar dan detail berdampingan.">
-        <Toggle on={prefs.splitView} onChange={(v) => set("splitView", v)} label="Tampilan terbagi" />
+        <Switch checked={prefs.splitView} onChange={(v) => set("splitView", v)} label="Tampilan terbagi" />
       </Row>
       <InstallRow />
       <Row title="Tur pengenalan" hint="Tampilkan lagi panduan singkat di ponsel.">

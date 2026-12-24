@@ -9,6 +9,7 @@ import { Icon } from "@/components/glass/Icon";
 import { takeMorphOrigin } from "@/lib/morph";
 import { haptic, useMediaNow } from "@/lib/prefs";
 import { SHEET_OUT } from "@/lib/motion";
+import { useRecede } from "@/lib/recede";
 
 const EASE = [0.32, 0.72, 0, 1] as const;
 const SheetContext = createContext<(() => void) | null>(null);
@@ -48,12 +49,13 @@ export function SideSheet({ title, subtitle, icon, children }: { title: string; 
     : { initial: { x: "100%", y: 0 }, animate: { x: 0, y: 0 }, exit: { x: "100%", y: 0, transition: SHEET_OUT }, transition: { duration: 0.42, ease: EASE } };
   const asideRef = useRef<HTMLElement>(null);
   useFocusTrap(asideRef, true);
+  useRecede(open);
 
   return (
     <AnimatePresence onExitComplete={() => router.back()}>
       {open && (
         <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={title}>
-          <motion.div className="absolute inset-0 bg-[#0b1724]/30 backdrop-blur-[2px]" onClick={close}
+          <motion.div className="absolute inset-0 bg-[#0b1724]/30" onClick={close}
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} />
           <motion.div className="pointer-events-none absolute inset-0" initial={slide.initial} animate={slide.animate} exit={slide.exit} transition={slide.transition}>
             <motion.aside ref={asideRef}

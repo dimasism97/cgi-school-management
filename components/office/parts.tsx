@@ -250,7 +250,7 @@ export function StatusBar({ ed, zoom, setZoom, extra, className }: { ed: Editor;
   const selWords = empty ? 0 : (ed.state.doc.textBetween(from, to, " ", " ").match(/\S+/g)?.length ?? 0);
   const words = c?.words() ?? 0;
   return (
-    <div className={clsx("no-print glass z-10 mx-auto mt-3 flex w-fit max-w-full items-center gap-2 rounded-full px-3 py-1 text-xs text-[var(--ink-2)] lg:sticky lg:bottom-3", className)}>
+    <div className={clsx("no-print glass z-10 !border-[var(--line)] mx-auto mt-3 flex w-fit max-w-full items-center gap-2 rounded-full px-3 py-1 text-xs text-[var(--ink-2)] lg:sticky lg:bottom-3", className)}>
       <span className="tabular-nums">{selWords ? `${nf.format(selWords)} dari ` : ""}{nf.format(words)} kata · {nf.format(c?.characters() ?? 0)} karakter</span>
       {extra}
       <span className="hidden items-center gap-0.5 md:flex">

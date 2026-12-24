@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/glass/Confirm";
 import { useRef, useState } from "react";
 import { motion } from "motion/react";
 import { Database, Upload, Sparkles, Trash2, Loader2, FileSpreadsheet } from "lucide-react";
@@ -137,7 +138,7 @@ export function DataTools({ isBoss, demoCount, perms }: { isBoss: boolean; demoC
             <p className="mt-2 text-xs">Saat ini: <b>{demoCount ? `${demoCount} siswa contoh termuat` : "tidak ada data contoh"}</b></p>
             <div className="mt-3 flex flex-wrap gap-2">
               <ConfirmMorph variant="gold" confirmText={demoCount ? "Muat ulang?" : "Muat contoh?"} onConfirm={async () => done(await demoData("seed"))}><Sparkles size={15} /> {demoCount ? "Muat ulang contoh" : "Muat data contoh"}</ConfirmMorph>
-              {demoCount > 0 && <ConfirmMorph confirmText="Hapus semua contoh?" onConfirm={async () => done(await demoData("purge"))}><Trash2 size={15} /> Hapus data contoh</ConfirmMorph>}
+              {demoCount > 0 && <button type="button" className="btn text-red-700 dark:text-red-300" onClick={async () => { if (await askConfirm({ title: "Hapus semua data contoh?", message: `${demoCount} siswa contoh beserta jadwal, nilai, tagihan, dan kas contohnya dihapus permanen. Data asli tidak tersentuh.` })) done(await demoData("purge")); }}><Trash2 size={15} /> Hapus data contoh</button>}
             </div>
           </div>
         )}

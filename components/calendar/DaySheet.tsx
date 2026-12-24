@@ -1,4 +1,7 @@
 "use client";
+import { askConfirm, UNDO_HINT } from "@/components/glass/Confirm";
+import { Switch } from "@/components/glass/Switch";
+import { useRecede } from "@/lib/recede";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -97,6 +100,7 @@ function SidePanel({ open, onClose, title, children }: { open: boolean; onClose:
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => setMounted(true), []);
   useFocusTrap(box, open && mounted);
+  useRecede(open);
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => { if (e.key === "Escape" && !(e.target as HTMLElement)?.closest?.("input,textarea,select")) { e.preventDefault(); onClose(); } };
@@ -256,6 +260,7 @@ function AgendaDetail({ a, me, isPimpinan, onBack, onEdit, onChanged }: { a: Age
   const name = (id: string) => people.find((p) => p.id === id)?.full_name ?? "…";
   const canEdit = a.owner === me || (isPimpinan && a.visibility === "semua");
   const del = async () => {
+    if (!(await askConfirm({ title: `Hapus agenda “${a.title}”?`, message: a.visibility === "pribadi" ? UNDO_HINT : `Agenda ini juga hilang dari kalender ${a.visibility === "semua" ? "semua staf" : "para peserta"}. ${UNDO_HINT}` }))) return;
     const r = await deleteAgenda(a.id);
     if ("error" in r) { toast(r.error, "err"); return; }
     onChanged();
@@ -337,7 +342,7 @@ function AgendaForm({ day, jam, item, onCancel, onSaved }: { day: string; jam: s
       </div>
       <div className="grid grid-cols-2 gap-3">
         <label className="col-span-2 sm:col-span-1"><span className={lbl}>Tanggal</span><input type="date" className="field w-full" value={f.date} onChange={(e) => up({ date: e.target.value })} required /></label>
-        <label className="col-span-2 flex items-end gap-2 pb-2 sm:col-span-1"><input type="checkbox" className="h-5 w-5 accent-[var(--color-navy)]" checked={f.all_day} onChange={(e) => up({ all_day: e.target.checked })} /><span className="text-sm">Sepanjang hari</span></label>
+        <label className="col-span-2 flex min-h-11 items-center justify-between gap-3 self-end sm:col-span-1"><span className="text-sm font-medium">Sepanjang hari</span><Switch checked={f.all_day} onChange={(v) => up({ all_day: v })} /></label>
         {!f.all_day && <>
           <label><span className={lbl}>Mulai</span><input type="time" className="field w-full" value={f.start} onChange={(e) => up({ start: e.target.value, end: !f.end || f.end <= e.target.value ? addHour(e.target.value) : f.end })} required /></label>
           <label><span className={lbl}>Selesai</span><input type="time" className="field w-full" value={f.end} onChange={(e) => up({ end: e.target.value })} /></label>

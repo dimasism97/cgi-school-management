@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/glass/Confirm";
 import { useEffect, useRef, useState } from "react";
 import { Camera, ImagePlus, Eye, Trash2, Loader2 } from "lucide-react";
 import clsx from "clsx";
@@ -18,13 +19,11 @@ export function PhotoEdit({ kind, id, path, name, canWrite, size = 56, className
   const { busy, preview, put, clear, settle } = useUpload(kind, id);
   const [sheet, setSheet] = useState(false);
   const [view, setView] = useState(false);
-  const [sure, setSure] = useState(false);
   const [over, setOver] = useState(false);
   const pick = useRef<HTMLInputElement>(null);
   const cam = useRef<HTMLInputElement>(null);
   const coarse = useMediaNow("(pointer: coarse)");
   useEffect(() => { settle(); }, [path, settle]);
-  useEffect(() => { if (!sheet) setSure(false); }, [sheet]);
   const url = fileUrl(path);
   const what = kind === "avatar" ? "foto profil" : "foto";
 
@@ -60,7 +59,7 @@ export function PhotoEdit({ kind, id, path, name, canWrite, size = 56, className
           {coarse && <Row icon={Camera} label="Ambil foto" onClick={() => choose(cam.current)} />}
           <Row icon={ImagePlus} label={coarse ? "Pilih dari galeri" : "Pilih file foto…"} onClick={() => choose(pick.current)} />
           {url && <Row icon={Eye} label="Lihat foto" onClick={() => { setSheet(false); setView(true); }} />}
-          {path && <Row icon={Trash2} danger label={sure ? "Ketuk lagi untuk menghapus" : "Hapus foto"} onClick={() => { if (!sure) { setSure(true); return; } setSheet(false); void clear(); }} />}
+          {path && <Row icon={Trash2} danger label="Hapus foto" onClick={async () => { if (!(await askConfirm({ title: `Hapus ${what} ${name}?`, message: "Berkas fotonya ikut dihapus dan tidak bisa dikembalikan." }))) return; setSheet(false); void clear(); }} />}
         </ul>
       </BottomSheet>
       <Lightbox src={view ? url : null} title={name} download={fileUrl(path, true) ?? undefined} onClose={() => setView(false)} />

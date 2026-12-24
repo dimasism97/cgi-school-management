@@ -59,7 +59,7 @@ export default async function Dashboard() {
     <div>
       <PageHeader title={`${greet}, ${first}`} subtitle={`${new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", weekday: "long" }).format(now)}, ${tgl(todayIso)}`} icon="LayoutDashboard" />
       {/* Hari ini: what needs attention right now */}
-      <div className="no-scrollbar -mx-3 -mt-1 flex snap-x scroll-px-3 gap-2 overflow-x-auto px-3 pt-1 pb-5">
+      <div className="no-scrollbar -mx-3 -mt-1 flex snap-x scroll-px-3 gap-2 overflow-x-auto px-3 pt-1 pb-5 [mask-image:linear-gradient(to_right,transparent,#000_12px,#000_calc(100%-28px),transparent)]">
         {perms.jadwal?.read && <div className="glass flex max-w-[85%] shrink-0 snap-start items-center rounded-full px-4 py-2.5 sm:max-w-none sm:flex-1"><NextUp sessions={(today ?? []) as never} /></div>}
         {!!s.followups_due && <Link href="/papan-ppdb" className="glass shrink-0 snap-start rounded-full px-4 py-2.5 text-sm"><b>{s.followups_due}</b> follow-up PPDB jatuh tempo</Link>}
         {Number(s.overdue) > 0 && <Link href="/tagihan?f_status=belum" className="glass shrink-0 snap-start rounded-full px-4 py-2.5 text-sm text-red-600"><b>{rupiahShort(s.overdue)}</b> tagihan lewat jatuh tempo</Link>}
@@ -99,7 +99,7 @@ export default async function Dashboard() {
         {s.cashflow_6m && (
           <section className="glass rounded-[24px] p-4 sm:p-5 lg:col-span-2">
             <div className="flex items-center justify-between gap-3"><h2 className="font-bold" style={{ fontFamily: "var(--font-display)" }}>Arus kas 6 bulan</h2>
-              <span className="flex gap-3 text-xs text-[var(--ink-2)]"><span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[var(--color-navy)]" />Masuk</span><span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[var(--color-gold)]" />Keluar</span></span></div>
+              <span className="flex gap-3 text-xs text-[var(--ink-2)]"><span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[var(--color-navy)] dark:bg-[var(--color-academic)]" />Masuk</span><span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[var(--color-gold)]" />Keluar</span></span></div>
             <Bars data={s.cashflow_6m} />
           </section>
         )}

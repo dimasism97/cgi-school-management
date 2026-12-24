@@ -19,6 +19,7 @@ import { PrefsProvider, usePrefs, useMediaNow } from "@/lib/prefs";
 import { useHold, holdRingStyle } from "@/lib/hold";
 import { setMorphOrigin } from "@/lib/morph";
 import { ShellEffects } from "./ShellEffects";
+import { ConfirmHost } from "@/components/glass/Confirm";
 import type { NavItem } from "@/lib/resources";
 
 const spring = { type: "spring" as const, stiffness: 340, damping: 34 };
@@ -138,6 +139,7 @@ function ShellInner({ nav, perms, user, children, signOut, sheet }: ShellProps) 
       <CrumbProvider>
       <BottomBarProvider>
         <ShellEffects />
+        <ConfirmHost />
         <Sidebar nav={nav} collapsed={collapsed} onToggle={toggle} mobileOpen={mobile} onClose={() => setMobile(false)} />
         <div data-app-shell className="min-h-screen lg:pl-[var(--sbw)]"
           style={{ "--sbw": `${sbw + 24}px` } as React.CSSProperties}>
@@ -147,7 +149,7 @@ function ShellInner({ nav, perms, user, children, signOut, sheet }: ShellProps) 
               style={{ background: "linear-gradient(to bottom, var(--bg-1) calc(100% - 18px), transparent)" }} />
           </div>
           <header className={clsx("sticky top-0 z-30 px-3 pt-[var(--hdr-pt)] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] lg:pr-3 lg:pl-0 print:hidden", hidden && "-translate-y-[calc(100%+28px)]")}>
-            <div className="glass flex h-14 items-center gap-2 rounded-[22px] px-2.5">
+            <div className="glass orn flex h-14 items-center gap-2 rounded-full px-2.5">
               {/* phones: back (every page but Beranda) + ☰ · a wide search pill that gives way to the page title once it scrolls away */}
               <div className="flex min-w-0 flex-1 items-center gap-1.5 md:hidden">
                 {!isHome && <button onClick={back} className="btn btn-icon btn-sm shrink-0" aria-label="Kembali"><ChevronLeft size={19} /></button>}
@@ -191,7 +193,7 @@ function ShellInner({ nav, perms, user, children, signOut, sheet }: ShellProps) 
                 <AnimatePresence>
                   {menu && (
                     <motion.div initial={{ opacity: 0, y: -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98 }} transition={spring}
-                      style={{ transformOrigin: "top right" }} className="glass absolute right-0 mt-2 w-60 rounded-2xl p-1.5 text-sm" role="menu">
+                      style={{ transformOrigin: "top right" }} className="glass orn absolute right-0 mt-3 w-60 rounded-[22px] p-1.5 text-sm" role="menu">
                       <div className="px-3 pt-1.5 pb-2 lg:hidden"><p className="truncate font-semibold">{user.name}</p><p className="truncate text-xs text-[var(--ink-2)]">{user.title ?? user.role}</p></div>
                       <Link href="/pengaturan" role="menuitem" className="flex items-center gap-2 rounded-xl px-3 py-2.5 hover:bg-white/50 dark:hover:bg-white/10"><KeyRound size={15} /> Profil & password</Link>
                       <Link href="/pengaturan?tab=tampilan" role="menuitem" className="flex items-center gap-2 rounded-xl px-3 py-2.5 hover:bg-white/50 dark:hover:bg-white/10"><Palette size={15} /> Tampilan</Link>
@@ -204,8 +206,8 @@ function ShellInner({ nav, perms, user, children, signOut, sheet }: ShellProps) 
               </div>
             </div>
           </header>
-          <main className="px-3 pt-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pr-3 lg:pb-10 lg:pl-0">
-            <StackView>{children}</StackView>
+          <main className="px-3 pt-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pt-3 lg:pr-3 lg:pb-3 lg:pl-0">
+            <div className="win"><StackView>{children}</StackView></div>
           </main>
         </div>
         <BottomNav nav={nav} perms={perms} hidden={hidden} user={user} dark={dark} onToggleTheme={toggleTheme} signOut={signOut} onMenu={() => setMobile(true)} onSearch={() => window.dispatchEvent(new Event("cgi:search"))} />

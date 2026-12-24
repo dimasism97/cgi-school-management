@@ -1,4 +1,5 @@
 "use client";
+import { Switch } from "@/components/glass/Switch";
 import { useActionState, useState, useTransition } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Users, UserPlus, Copy, Loader2, KeyRound, Save, Link2, X, Search } from "lucide-react";
@@ -49,7 +50,7 @@ function Row({ u, roles, me, people }: { u: U; roles: Role[]; me: string; people
         </select>
         <input className="field !h-9" value={v.title} placeholder="Jabatan" onChange={(e) => setV({ ...v, title: e.target.value })} aria-label="Jabatan" />
         <label className={clsx("flex items-center gap-2 text-xs", self && "opacity-50")}>
-          <input type="checkbox" checked={v.active} disabled={self} onChange={(e) => setV({ ...v, active: e.target.checked })} /> Aktif
+          <Switch size="sm" checked={v.active} disabled={self} onChange={(on) => setV({ ...v, active: on })} /> Aktif
         </label>
         <div className="flex items-center gap-1.5">
           <button className="btn btn-sm btn-primary" disabled={!dirty || busy} onClick={() => save()}>{busy ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />} Simpan</button>

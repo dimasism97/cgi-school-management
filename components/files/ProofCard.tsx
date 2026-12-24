@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/glass/Confirm";
 import { useEffect, useRef, useState } from "react";
 import { Camera, Download, Eye, FileText, Loader2, RefreshCw, Trash2, Upload } from "lucide-react";
 import clsx from "clsx";
@@ -11,13 +12,11 @@ import { useMediaNow } from "@/lib/prefs";
 export function ProofCard({ id, path, canWrite }: { id: string; path: string | null; canWrite: boolean }) {
   const { busy, preview, put, clear, settle } = useUpload("pembayaran", id);
   const [view, setView] = useState(false);
-  const [sure, setSure] = useState(false);
   const [over, setOver] = useState(false);
   const pick = useRef<HTMLInputElement>(null);
   const cam = useRef<HTMLInputElement>(null);
   const coarse = useMediaNow("(pointer: coarse)");
-  useEffect(() => { settle(); setSure(false); }, [path, settle]);
-  useEffect(() => { if (!sure) return; const t = setTimeout(() => setSure(false), 4000); return () => clearTimeout(t); }, [sure]);
+  useEffect(() => { settle(); }, [path, settle]);
   const url = fileUrl(path);
   const pdf = isPdf(path);
   const img = preview ?? (!pdf ? url : null);
@@ -52,8 +51,8 @@ export function ProofCard({ id, path, canWrite }: { id: string; path: string | n
             {url && <a href={fileUrl(path, true)!} className="btn btn-sm"><Download size={14} /> Unduh</a>}
             {canWrite && <button type="button" className="btn btn-sm" disabled={busy} onClick={() => pick.current?.click()}><RefreshCw size={14} /> Ganti</button>}
             {canWrite && path && (
-              <button type="button" className={clsx("btn btn-sm", sure ? "btn-danger" : "text-red-600")} disabled={busy} onClick={() => { if (!sure) { setSure(true); return; } void clear(); }}>
-                <Trash2 size={14} /> {sure ? "Yakin hapus?" : "Hapus"}
+              <button type="button" className="btn btn-sm text-red-700 dark:text-red-300" disabled={busy} onClick={async () => { if (await askConfirm({ title: "Hapus bukti bayar ini?", message: "Berkasnya ikut dihapus dan tidak bisa dikembalikan. Catatan pembayarannya tetap ada." })) void clear(); }}>
+                <Trash2 size={14} /> Hapus
               </button>
             )}
           </div>

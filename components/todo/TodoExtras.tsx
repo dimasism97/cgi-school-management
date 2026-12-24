@@ -1,4 +1,6 @@
 "use client";
+import { askConfirm } from "@/components/glass/Confirm";
+import { Switch } from "@/components/glass/Switch";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
@@ -333,7 +335,7 @@ function Chip({ on, onClick, children, tone }: { on: boolean; onClick: () => voi
 export function PresetSheet({ open, onClose, presets }: { open: boolean; onClose: () => void; presets: ReturnType<typeof usePresets> }) {
   return (
     <BottomSheet open={open} onClose={onClose} title="Pintasan tombol +">
-      <p className="pb-3 text-sm text-[var(--ink-2)]">Tahan tombol + untuk memilih jenis tugas. Centang yang ingin ditampilkan. Pintasan baru dibuat dari lembar Tambah tugas → <b>Jadikan pintasan</b>.</p>
+      <p className="pb-3 text-sm text-[var(--ink-2)]">Tahan tombol + untuk memilih jenis tugas. Nyalakan yang ingin ditampilkan. Pintasan baru dibuat dari lembar Tambah tugas → <b>Jadikan pintasan</b>.</p>
       <ul className="space-y-1 pb-3">
         {presets.all.map((p) => {
           const I = ICONS[p.icon ?? "Plus"] ?? Plus;
@@ -341,8 +343,8 @@ export function PresetSheet({ open, onClose, presets }: { open: boolean; onClose
             <li key={p.id} className={clsx(TILE, "flex items-center gap-3 rounded-2xl px-3 py-2")}>
               <I size={16} className="text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]" />
               <span className="min-w-0 flex-1 truncate text-sm font-medium">{p.label}{p.custom && <span className="ml-1.5 text-xs text-[var(--ink-2)]">(buatan Anda)</span>}</span>
-              {p.custom && <button type="button" className="flex h-8 w-8 items-center justify-center rounded-full text-red-600 hover:bg-red-500/10" aria-label={`Hapus pintasan ${p.label}`} onClick={() => presets.remove(p.id)}><Trash2 size={14} /></button>}
-              <input type="checkbox" className="h-5 w-5 accent-[var(--color-navy)]" checked={!presets.hidden.includes(p.id)} onChange={() => presets.toggle(p.id)} aria-label={`Tampilkan ${p.label}`} />
+              {p.custom && <button type="button" className="flex h-8 w-8 items-center justify-center rounded-full text-red-600 hover:bg-red-500/10" aria-label={`Hapus pintasan ${p.label}`} onClick={async () => { if (await askConfirm({ title: `Hapus pintasan “${p.label}”?`, message: "Tugas yang pernah dibuat dengan pintasan ini tidak ikut terhapus." })) presets.remove(p.id); }}><Trash2 size={14} /></button>}
+              <Switch checked={!presets.hidden.includes(p.id)} onChange={() => presets.toggle(p.id)} label={`Tampilkan ${p.label}`} />
             </li>
           );
         })}

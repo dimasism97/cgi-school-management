@@ -12,7 +12,7 @@ import { BottomSheet } from "@/components/shell/BottomSheet";
 import { useToast } from "@/components/glass/Toast";
 import { waLink } from "@/components/contact/Contact";
 import { WaIcon } from "@/components/contact/WaIcon";
-import { duplicateHref, useUndoDelete } from "@/components/data/RecordActions";
+import { duplicateHref, nameOf, useUndoDelete } from "@/components/data/RecordActions";
 
 /** Phone action bar on record pages (replaces the bottom tabs): Kembali · Edit · WhatsApp · ⋯ */
 export function DetailBar({ resKey, id, row, canWrite, phone, waText, printHref }:
@@ -21,7 +21,6 @@ export function DetailBar({ resKey, id, row, canWrite, phone, waText, printHref 
   const toast = useToast();
   const undoDelete = useUndoDelete();
   const [more, setMore] = useState(false);
-  const [armed, setArmed] = useState(false);
   const item = "flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] hover:bg-black/5 dark:hover:bg-white/10";
   return (
     <BottomActions>
@@ -30,7 +29,7 @@ export function DetailBar({ resKey, id, row, canWrite, phone, waText, printHref 
         ? <Link href={`/${resKey}/${id}/edit`} className="btn btn-primary h-11 flex-1"><Pencil size={16} /> Edit</Link>
         : <span className="flex-1" />}
       {phone && <a href={waLink(phone, waText)} target="_blank" rel="noreferrer" aria-label="WhatsApp" className="btn btn-icon btn-wa shrink-0"><WaIcon size={19} /></a>}
-      <button onClick={() => { setArmed(false); setMore(true); }} aria-label="Pilihan lain" className="btn btn-icon shrink-0"><MoreHorizontal size={18} /></button>
+      <button onClick={() => setMore(true)} aria-label="Pilihan lain" className="btn btn-icon shrink-0"><MoreHorizontal size={18} /></button>
       <BottomSheet open={more} onClose={() => setMore(false)} title="Pilihan">
         <div className="flex flex-col">
           {canWrite && <Link href={duplicateHref(resKey, row)} onClick={() => setMore(false)} className={item}><CopyPlus size={18} /> Duplikat</Link>}
@@ -39,9 +38,9 @@ export function DetailBar({ resKey, id, row, canWrite, phone, waText, printHref 
             ? <a href={printHref} target="_blank" rel="noreferrer" className={item} onClick={() => setMore(false)}><Printer size={18} /> Cetak</a>
             : <button className={item} onClick={() => { setMore(false); setTimeout(() => window.print(), 300); }}><Printer size={18} /> Cetak halaman</button>}
           {canWrite && (
-            <button className={clsx(item, "text-red-600 dark:text-red-400", armed && "bg-red-500/10 font-semibold")}
-              onClick={() => { if (!armed) { setArmed(true); return; } setMore(false); undoDelete(resKey, id, () => router.push(`/${resKey}`)); }}>
-              <Trash2 size={18} /> {armed ? "Ketuk lagi untuk menghapus" : "Hapus"}
+            <button className={clsx(item, "text-red-600 dark:text-red-400")}
+              onClick={() => { setMore(false); void undoDelete(resKey, id, () => router.push(`/${resKey}`), nameOf(resKey, row)); }}>
+              <Trash2 size={18} /> Hapus
             </button>
           )}
         </div>

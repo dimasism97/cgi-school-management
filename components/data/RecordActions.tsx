@@ -1,10 +1,11 @@
 "use client";
+import { askConfirm, UNDO_HINT } from "@/components/glass/Confirm";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { motion } from "motion/react";
 import { Pencil, Trash2, UserCheck, Wand2, BadgeCheck, Printer, Wallet, CheckCircle2, CopyPlus, Link2 } from "lucide-react";
 import { ConfirmMorph } from "@/components/glass/ConfirmMorph";
-import { GlassLink } from "@/components/glass/GlassButton";
+import { GlassButton, GlassLink } from "@/components/glass/GlassButton";
 import { useToast } from "@/components/glass/Toast";
 import { softDelete, restoreRecord, convertLead, quickUpdate, autofillReport, finalizeReport } from "@/app/(console)/actions";
 import { HoldMenu } from "@/components/glass/HoldMenu";
@@ -31,11 +32,16 @@ export function duplicateHref(resKey: string, row: Record<string, unknown>) {
   return `/${resKey}/new?${p.toString()}`;
 }
 
-/** Soft delete with an "Urungkan" toast; returns true when deleted. */
+/** Name shown in questions about a record ("Hapus siswa “Citra”?"). */
+export const nameOf = (resKey: string, row: Record<string, unknown>) => { const v = row[RES[resKey]?.titleField ?? ""]; return typeof v === "string" && !/^\d{4}-\d\d-\d\dT/.test(v) ? v : undefined; };
+
+/** Asks first, then soft-deletes with an "Urungkan" toast; returns true when deleted. */
 export function useUndoDelete() {
   const toast = useToast();
   const router = useRouter();
-  return async (resKey: string, id: string, after?: () => void) => {
+  return async (resKey: string, id: string, after?: () => void, name?: string) => {
+    const what = (RES[resKey]?.singular ?? "data").toLowerCase();
+    if (!(await askConfirm({ title: name ? `Hapus ${what} “${name}”?` : `Hapus ${what} ini?`, message: UNDO_HINT }))) return false;
     const r = await softDelete(resKey, id);
     if (r.error) { toast(r.error, "err"); return false; }
     toast(r.ok!, "ok", { action: { label: "Urungkan", onClick: async () => {
@@ -105,7 +111,7 @@ export function RecordActions({ resKey, id, flags }: { resKey: string; id: strin
           <GlassLink href={`/${resKey}/${id}/edit`} variant="primary" title="Edit (E) · tahan untuk pilihan lain"><Pencil size={16} /> Edit</GlassLink>
         </HoldMenu>
       )}
-      {canWrite && <ConfirmMorph confirmText="Hapus" onConfirm={() => undoDelete(resKey, id, () => router.push(`/${resKey}`))}><Trash2 size={16} /> Hapus</ConfirmMorph>}
+      {canWrite && <GlassButton onClick={() => undoDelete(resKey, id, () => router.push(`/${resKey}`), nameOf(resKey, row))} className="text-red-700 dark:text-red-300"><Trash2 size={16} /> Hapus</GlassButton>}
       </span>
     </div>
   );

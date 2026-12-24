@@ -1,4 +1,6 @@
 "use client";
+import { askConfirm } from "@/components/glass/Confirm";
+import { Switch } from "@/components/glass/Switch";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -31,11 +33,14 @@ export function ViewTabs({ resKey, views, canShare }: { resKey: string; views: S
     if (r.error) return toast(r.error, "err");
     toast(r.ok!); setAdding(false); setName(""); router.refresh();
   });
-  const remove = (v: SavedView) => start(async () => {
+  const remove = async (v: SavedView) => {
+    if (!(await askConfirm({ title: `Hapus tampilan “${v.name}”?`, message: v.shared ? "Tampilan ini juga hilang untuk staf lain. Datanya sendiri tidak terhapus." : "Hanya susunan filternya yang hilang. Datanya sendiri tidak terhapus." }))) return;
+    start(async () => {
     const r = await deleteView(v.id);
     if (r.error) return toast(r.error, "err");
     toast(r.ok!); if (matched?.id === v.id) router.push(`/${resKey}`); else router.refresh();
-  });
+    });
+  };
 
   const pill = (active: boolean) => clsx("relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors", active ? "text-white" : "pane hover:bg-white/70 dark:hover:bg-white/10");
   return (
@@ -70,8 +75,8 @@ export function ViewTabs({ resKey, views, canShare }: { resKey: string; views: S
               <input autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setAdding(false)}
                 placeholder="Nama tampilan" maxLength={40} className="w-36 bg-transparent text-[13px] outline-none" aria-label="Nama tampilan" />
               {canShare && (
-                <label className="flex items-center gap-1 text-[11px] text-[var(--ink-2)]" title="Tampil untuk semua staf">
-                  <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} /> Bagikan
+                <label className="flex items-center gap-1.5 text-[11px] text-[var(--ink-2)]" title="Tampil untuk semua staf">
+                  <Switch size="sm" checked={shared} onChange={setShared} /> Bagikan
                 </label>
               )}
               <button className="btn btn-primary btn-sm !h-7" disabled={!name.trim()}>Simpan</button>

@@ -1,4 +1,6 @@
 "use client";
+import { askConfirm } from "@/components/glass/Confirm";
+import { Switch } from "@/components/glass/Switch";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
@@ -108,8 +110,7 @@ export function FieldInput({ f, value, options, invalid }: { f: Field; value: st
     case "bool":
       return (
         <label className="flex h-[2.6rem] cursor-pointer items-center gap-3">
-          <input type="checkbox" name={f.name} defaultChecked={value === "true"} className="peer sr-only" />
-          <span className="relative h-7 w-12 rounded-full bg-[var(--line)] transition peer-checked:bg-[var(--color-navy-2)] after:absolute after:top-0.5 after:left-0.5 after:h-6 after:w-6 after:rounded-full after:bg-white after:shadow after:transition-transform after:duration-300 peer-checked:after:translate-x-5" />
+          <Switch name={f.name} defaultChecked={value === "true"} />
           <span className="text-sm text-[var(--ink-2)]">Ya</span>
         </label>
       );
@@ -239,7 +240,7 @@ export function RecordForm({ resKey, id, row, options, prefill, returnTo, varian
           <History size={16} className="shrink-0 text-[var(--color-gold-dk)]" />
           <span className="flex-1">Ada draf yang belum tersimpan dari {tgl(new Date(draftOffer.at).toISOString(), true)}.</span>
           <button type="button" className="btn btn-sm btn-primary" onClick={() => { setDraftVals(draftOffer.vals); setDraftOffer(null); setRestoreKey((k) => k + 1); dirty.current = true; }}>Pulihkan</button>
-          <button type="button" className="btn btn-sm" onClick={() => { setDraftOffer(null); try { localStorage.removeItem(draftKey); } catch { /* */ } }}>Buang</button>
+          <button type="button" className="btn btn-sm" onClick={async () => { if (!(await askConfirm({ title: "Buang draf ini?", message: "Isian yang belum tersimpan akan hilang.", action: "Buang" }))) return; setDraftOffer(null); try { localStorage.removeItem(draftKey); } catch { /* */ } }}>Buang</button>
         </div>
       )}
       {returnTo && <input type="hidden" name="_return" value={returnTo} />}

@@ -53,7 +53,7 @@ export function Stat({ label, value, now, before, good = "up", hint, href, big }
 }
 
 /** horizontal bars: label · bar · value */
-export function BarList({ items, format, max: maxIn, color = "var(--color-navy)" }: {
+export function BarList({ items, format, max: maxIn, color = "var(--ch-1)" }: {
   items: { label: React.ReactNode; value: number; extra?: React.ReactNode; href?: string }[]; format?: (n: number) => string; max?: number; color?: string;
 }) {
   if (!items.length) return <Empty />;
@@ -79,7 +79,7 @@ export function BarList({ items, format, max: maxIn, color = "var(--color-navy)"
 }
 
 /** small column chart over the last periods; the last column (this period) is highlighted */
-export function MiniTrend({ title, rows, format, color = "#153b59", second }: {
+export function MiniTrend({ title, rows, format, color = "var(--ch-1)", second }: {
   title: string; rows: { label: string; value: number | null; value2?: number | null }[]; format?: (n: number) => string; color?: string; second?: { label: string; color: string };
 }) {
   const vals = rows.flatMap((r) => [r.value ?? 0, r.value2 ?? 0]);

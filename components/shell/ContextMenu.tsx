@@ -82,8 +82,8 @@ export function ContextMenuProvider({ children, onToggleSidebar, onToggleTheme }
         if (key === "pembayaran") items.push({ label: "Cetak kuitansi", icon: FileDown, href: `/cetak/kuitansi/${id}`, newTab: true });
         if (key === "laporan") items.push({ label: "Cetak laporan", icon: FileDown, href: `/cetak/laporan/${id}`, newTab: true });
         items.push({ label: "Salin tautan", icon: Link2, onSelect: () => copy(location.origin + href, "Tautan disalin") },
-          { label: "Hapus", icon: Trash2, danger: true, confirm: "Klik lagi untuk menghapus",
-            onSelect: () => undoDelete(key, id, () => { if (path === href) router.push(`/${key}`); else router.refresh(); }) });
+          { label: "Hapus", icon: Trash2, danger: true,
+            onSelect: () => undoDelete(key, id, () => { if (path === href) router.push(`/${key}`); else router.refresh(); }, linkEl?.getAttribute("data-ctx-title") ?? undefined) });
       } else items.push({ label: "Salin tautan", icon: Link2, onSelect: () => copy(location.origin + href, "Tautan disalin") });
     }
     return { items, title };

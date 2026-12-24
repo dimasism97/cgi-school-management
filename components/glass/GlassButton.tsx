@@ -14,7 +14,7 @@ export function GlassButton({ variant = "default", size, icon, className, childr
       whileHover={{ y: -1 }}
       whileTap={{ scale: 0.94, y: 0 }}
       transition={spring}
-      className={clsx("btn", vcls[variant], size === "sm" && "btn-sm", icon && "btn-icon", className)}
+      className={clsx("btn btn-m", vcls[variant], size === "sm" && "btn-sm", icon && "btn-icon", className)}
       {...rest}
     >
       {children}
@@ -27,7 +27,7 @@ export function GlassLink({ href, variant = "default", size, icon, className, ch
   { href: string; variant?: Variant; size?: "sm"; icon?: boolean; className?: string; children: React.ReactNode; title?: string; target?: string }) {
   return (
     <MLink href={href} whileHover={{ y: -1 }} whileTap={{ scale: 0.94 }} transition={spring}
-      className={clsx("btn", vcls[variant], size === "sm" && "btn-sm", icon && "btn-icon", className)} {...rest}>
+      className={clsx("btn btn-m", vcls[variant], size === "sm" && "btn-sm", icon && "btn-icon", className)} {...rest}>
       {children}
     </MLink>
   );

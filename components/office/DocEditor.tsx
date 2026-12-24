@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/glass/Confirm";
 /** Full document editor (/dokumen/[id]/editor): grouped toolbar, image upload (button, paste, drop), find & replace, word count, zoom. */
 import { useEditor, type Editor } from "@tiptap/react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -155,9 +156,9 @@ function Toolbar({ ed, onPickImage, onImport, onExport, onFind, uploading }: { e
                 <p className="flex items-center gap-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-2)]"><PaintBucket size={12} /> Warna sel</p>
                 <div className="px-1 py-1"><Swatches colors={CELL_COLORS} custom onNone={() => { c().setCellAttribute("backgroundColor", null).run(); close(); }} onPick={(v) => { c().setCellAttribute("backgroundColor", v).run(); close(); }} /></div>
                 <div className="my-1 border-t border-[var(--line)]" />
-                <MenuItem danger on={run(() => c().deleteRow().run())}>Hapus baris</MenuItem>
-                <MenuItem danger on={run(() => c().deleteColumn().run())}>Hapus kolom</MenuItem>
-                <MenuItem danger on={run(() => c().deleteTable().run())}><Trash2 size={15} /> Hapus tabel</MenuItem>
+                <MenuItem danger on={async () => { close(); if (await askConfirm({ title: "Hapus baris ini?", message: "Isi selnya ikut terhapus. Masih bisa dibatalkan dengan tombol ↶." })) c().deleteRow().run(); }}>Hapus baris</MenuItem>
+                <MenuItem danger on={async () => { close(); if (await askConfirm({ title: "Hapus kolom ini?", message: "Isi selnya ikut terhapus. Masih bisa dibatalkan dengan tombol ↶." })) c().deleteColumn().run(); }}>Hapus kolom</MenuItem>
+                <MenuItem danger on={async () => { close(); if (await askConfirm({ title: "Hapus tabel ini?", message: "Seluruh isi tabel ikut terhapus. Masih bisa dibatalkan dengan tombol ↶." })) c().deleteTable().run(); }}><Trash2 size={15} /> Hapus tabel</MenuItem>
               </div>
             );
           }}

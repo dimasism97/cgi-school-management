@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/glass/Confirm";
 /**
  * Phone screen for a document (<768px), modelled on Finansia's document viewer: full page (app header and bottom nav hidden),
  * its own top bar (‹ · name + mode line · ⋯), reading first. The floating "Edit" pill morphs into a Batal · status · Simpan bar,
@@ -128,9 +129,9 @@ function PhoneTools({ ed, onImage, onFind, uploading }: { ed: Editor; onImage: (
             <p className={label}>Warna sel</p>
             <Swatches colors={CELL_COLORS} onNone={() => { c().setCellAttribute("backgroundColor", null).run(); close(); }} onPick={(v) => { c().setCellAttribute("backgroundColor", v).run(); close(); }} />
             <div className="my-1 border-t border-[var(--line)]" />
-            <MenuItem danger on={() => { c().deleteRow().run(); close(); }}>Hapus baris</MenuItem>
-            <MenuItem danger on={() => { c().deleteColumn().run(); close(); }}>Hapus kolom</MenuItem>
-            <MenuItem danger on={() => { c().deleteTable().run(); close(); }}><Trash2 size={15} /> Hapus tabel</MenuItem>
+            <MenuItem danger on={async () => { close(); if (await askConfirm({ title: "Hapus baris ini?", message: "Isi selnya ikut terhapus. Masih bisa dibatalkan dengan tombol ↶." })) c().deleteRow().run(); }}>Hapus baris</MenuItem>
+            <MenuItem danger on={async () => { close(); if (await askConfirm({ title: "Hapus kolom ini?", message: "Isi selnya ikut terhapus. Masih bisa dibatalkan dengan tombol ↶." })) c().deleteColumn().run(); }}>Hapus kolom</MenuItem>
+            <MenuItem danger on={async () => { close(); if (await askConfirm({ title: "Hapus tabel ini?", message: "Seluruh isi tabel ikut terhapus. Masih bisa dibatalkan dengan tombol ↶." })) c().deleteTable().run(); }}><Trash2 size={15} /> Hapus tabel</MenuItem>
           </div>
         ) : (
           <div><p className={clsx(label, "mb-1.5")}>Sisipkan tabel</p><TableGrid onPick={(r, cl) => { c().insertTable({ rows: r, cols: Math.min(cl, 5), withHeaderRow: true }).run(); close(); }} /></div>
@@ -298,9 +299,7 @@ export function MobileDoc({ doc, versions, canWrite, lockedBy: lockedAtLoad = nu
                     <p className={label}>Folder</p>
                     <input value={folder} onChange={(e) => { setFolder(e.target.value); s.queue({ folder: e.target.value }); }} className={clsx(sel, "mb-1")} aria-label="Folder" />
                     {isDoc && <MenuItem on={() => { close(); docx.current?.click(); }}><Upload size={16} /> Impor .docx (ganti isi)</MenuItem>}
-                    <ConfirmMorph size="sm" className="mt-1 w-full" confirmText="Hapus dokumen?" onConfirm={async () => { const r = await deleteDocument(doc.id); if (r?.error) toast(r.error, "err"); }}>
-                      <Trash2 size={14} /> Hapus dokumen
-                    </ConfirmMorph>
+                    <MenuItem danger on={async () => { close(); if (!(await askConfirm({ title: `Hapus dokumen “${doc.title}”?`, message: "Dokumen beserta riwayat versinya hilang dari daftar untuk semua staf." }))) return; const r = await deleteDocument(doc.id); if (r?.error) toast(r.error, "err"); }}><Trash2 size={16} /> Hapus dokumen</MenuItem>
                   </>
                 )}
               </div>
@@ -356,7 +355,7 @@ export function MobileDoc({ doc, versions, canWrite, lockedBy: lockedAtLoad = nu
           </button>
           <div className={clsx("absolute inset-0 flex items-center gap-1.5 px-2 transition-opacity", editing ? "opacity-100 delay-150 duration-300" : "pointer-events-none opacity-0 duration-150")} aria-hidden={!editing}>
             {changed
-              ? <ConfirmMorph size="sm" holdToConfirm={false} confirmText="Buang?" className="shrink-0 [&>button]:!h-11 [&>button]:!rounded-[14px] [&>button]:!px-3.5 [&>button]:text-[13px] [&>button]:font-bold [&>button:not(.btn-danger)]:border-[#9FAEBB]/70 [&>button:not(.btn-danger)]:![background:#DFE6EC] [&>button:not(.btn-danger)]:!text-[#153B59]" onConfirm={discard}>Batal</ConfirmMorph>
+              ? <button onClick={async () => { if (await askConfirm({ title: "Buang perubahan ini?", message: "Isi dokumen kembali seperti sebelum Anda mulai mengedit.", action: "Buang" })) discard(); }} className="h-11 shrink-0 rounded-[14px] border border-[#9FAEBB]/70 bg-[#DFE6EC] px-3.5 text-[13px] font-bold text-[#153B59]">Batal</button>
               : <button onClick={() => void stop()} className="h-11 shrink-0 rounded-[14px] border border-[#9FAEBB]/70 bg-[#DFE6EC] px-3.5 text-[13px] font-bold text-[#153B59]">Batal</button>}
             <span className="flex min-w-0 flex-1 items-center justify-center gap-1 truncate text-[12px] text-[#5A6A77]">
               {s.status === "saving" ? <Loader2 size={12} className="animate-spin" /> : s.status === "dirty" ? null : <Check size={12} />}

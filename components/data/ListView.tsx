@@ -1,4 +1,6 @@
 "use client";
+import { askConfirm, UNDO_HINT } from "@/components/glass/Confirm";
+import { Switch } from "@/components/glass/Switch";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
@@ -173,14 +175,17 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
     if (r.error) return toast(r.error, "err");
     toast(r.ok!); setSel(new Set()); router.refresh();
   });
-  const bulkDelete = () => start(async () => {
+  const bulkDelete = async () => {
     const ids = [...sel];
+    if (!(await askConfirm({ title: `Hapus ${ids.length} ${res.singular.toLowerCase()} terpilih?`, message: UNDO_HINT }))) return;
+    start(async () => {
     const r = await bulkSoftDelete(res.key, ids);
     if (r.error) return toast(r.error, "err");
     haptic(12);
     setSel(new Set()); router.refresh();
     toast(r.ok!, "ok", { duration: 7000, action: { label: "Urungkan", onClick: async () => { const u = await bulkRestore(res.key, ids); if (u.error) toast(u.error, "err"); else { toast("Data dikembalikan"); router.refresh(); } } } });
-  });
+    });
+  };
   const exportSelected = () => {
     const chosen = rows.filter((r) => sel.has(String(r.id)));
     const head = cols.map((c) => c.label);
@@ -324,11 +329,11 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
                 <>
                   <div className="fixed inset-0 z-[80]" onClick={() => setColsOpen(null)} />
                   <motion.div initial={{ opacity: 0, y: -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6 }}
-                    style={{ top: colsOpen.bottom + 8, left: Math.max(8, colsOpen.right - 224) }}
-                    className="fixed z-[81] max-h-[60vh] w-56 overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--th-bg)] p-1.5 shadow-xl">
+                    style={{ top: colsOpen.bottom + 8, left: Math.max(8, colsOpen.right - 256) }}
+                    className="fixed z-[81] max-h-[60vh] w-64 overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--th-bg)] p-1.5 shadow-xl">
                     {cols.map((c, i) => (
-                      <label key={c.name} className={clsx("flex min-h-9 items-center gap-2 rounded-xl px-2.5 text-sm", i === 0 ? "opacity-50" : "cursor-pointer hover:bg-black/5 dark:hover:bg-white/10")}>
-                        <input type="checkbox" disabled={i === 0} checked={i === 0 || !hiddenCols.includes(c.name)} onChange={() => toggleCol(c.name)} /> {c.label}
+                      <label key={c.name} className={clsx("flex min-h-10 items-center gap-3 rounded-xl px-2.5 text-sm", i === 0 ? "opacity-50" : "cursor-pointer hover:bg-black/5 dark:hover:bg-white/10")}>
+                        <span className="min-w-0 flex-1 truncate">{c.label}</span><Switch size="sm" disabled={i === 0} checked={i === 0 || !hiddenCols.includes(c.name)} onChange={() => toggleCol(c.name)} />
                       </label>
                     ))}
                     {hiddenCols.length > 0 && <button className="btn btn-sm mt-1 w-full" onClick={() => { setHiddenCols([]); localStorage.removeItem(`cgi-cols-${res.key}`); }}>Tampilkan semua</button>}
@@ -341,7 +346,7 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
           <button onClick={exportCsv} className="btn btn-sm hidden sm:inline-flex" title="Ekspor halaman ini ke CSV">.csv</button>
         </div>
       )}
-      <div className={clsx("scroll-thin overflow-x-auto transition-opacity", pending && "opacity-60")}>
+      <div onScroll={(e) => e.currentTarget.toggleAttribute("data-sx", e.currentTarget.scrollLeft > 2)} className={clsx("scroll-thin overflow-x-auto transition-opacity", pending && "opacity-60")}>
         {rows.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 py-14 text-[var(--ink-2)]">
             <Inbox size={28} className="opacity-50" />
@@ -397,7 +402,7 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
           <table className="tbl tbl-sticky hidden md:table">
             <thead><tr>
               {selectable && (
-                <th className="sticky left-0 z-[2] w-10 !pr-0">
+                <th className="sticky left-0 z-[2] w-10 min-w-10 !pr-0">
                   <input type="checkbox" aria-label="Pilih semua di halaman ini" checked={sel.size > 0 && sel.size === rows.length}
                     ref={(el) => { if (el) el.indeterminate = sel.size > 0 && sel.size < rows.length; }}
                     onChange={(e) => setSel(e.target.checked ? new Set(rows.map((r) => String(r.id))) : new Set())} />
@@ -419,7 +424,7 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
                     go(r, e.currentTarget);
                   }} tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") go(r, e.currentTarget); if (e.key === " " && selectable) { e.preventDefault(); toggleSel(i, e.shiftKey); } }}>
                   {selectable && (
-                    <td className="sticky left-0 z-[1] w-10 !pr-0" onMouseDown={(e) => e.shiftKey && e.preventDefault()} onClick={(e) => { e.stopPropagation(); toggleSel(i, e.shiftKey); }}>
+                    <td className="sticky left-0 z-[1] w-10 min-w-10 !pr-0" onMouseDown={(e) => e.shiftKey && e.preventDefault()} onClick={(e) => { e.stopPropagation(); toggleSel(i, e.shiftKey); }}>
                       <input type="checkbox" readOnly tabIndex={-1} checked={sel.has(String(r.id))} aria-label={`Pilih ${titleOf(r)}`} className="pointer-events-none" />
                     </td>
                   )}

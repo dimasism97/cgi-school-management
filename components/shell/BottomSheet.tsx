@@ -6,6 +6,7 @@ import { AnimatePresence, motion, useDragControls, type PanInfo } from "motion/r
 import { X } from "lucide-react";
 import clsx from "clsx";
 import { haptic } from "@/lib/prefs";
+import { useRecede } from "@/lib/recede";
 import { DIM_OUT, SHEET_OUT } from "@/lib/motion";
 
 const EASE = [0.32, 0.72, 0, 1] as const;
@@ -20,6 +21,7 @@ export function BottomSheet({ open, onClose, title, children, footer, className,
   const drag = useDragControls();
   const box = useRef<HTMLDivElement>(null);
   useFocusTrap(box, open && mounted);
+  useRecede(open);
   useEffect(() => setMounted(true), []);
   useEffect(() => {
     if (!open) return;

@@ -1,4 +1,6 @@
 "use client";
+import { askConfirm } from "@/components/glass/Confirm";
+import { Switch } from "@/components/glass/Switch";
 import { useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
 import { ChevronLeft, ChevronRight, Copy, Download, Eye, FileText, Link2, Loader2, MessageCircle, Share2, Trash2, Users, User, GraduationCap, LayoutGrid } from "lucide-react";
@@ -219,7 +221,7 @@ function PublicLinks({ scope, label, range, from, to, disabled }: { scope: Sched
     copy(`${location.origin}/j/${l.token}`, "Link dibuat & disalin");
   };
   const revoke = async (l: ShareLink) => {
-    if (!confirm(`Cabut link "${l.label}"? Orang yang memegang link ini tidak bisa membukanya lagi.`)) return;
+    if (!(await askConfirm({ title: `Cabut link “${l.label}”?`, message: "Orang yang memegang link ini tidak bisa membukanya lagi. Link yang dicabut tidak bisa dihidupkan kembali.", action: "Cabut" }))) return;
     const r = await revokeShare(l.id);
     if (r.error) return toast(r.error, "err");
     setLinks((x) => (x ?? []).filter((y) => y.id !== l.id)); toast("Link dicabut");
@@ -238,9 +240,9 @@ function PublicLinks({ scope, label, range, from, to, disabled }: { scope: Sched
       </div>
       <div className="mt-3 space-y-2">
         {(range === "minggu" || range === "dua_minggu" || range === "bulan") && (
-          <label className="flex items-center gap-2 text-[13px]">
-            <input type="checkbox" checked={live} onChange={(e) => setLive(e.target.checked)} className="h-4 w-4 accent-[var(--color-navy)]" />
-            Selalu tampilkan {range === "bulan" ? "bulan" : range === "dua_minggu" ? "2 minggu" : "minggu"} berjalan (diperbarui otomatis)
+          <label className="flex min-h-11 items-center justify-between gap-3 text-[13px]">
+            <span>Selalu tampilkan {range === "bulan" ? "bulan" : range === "dua_minggu" ? "2 minggu" : "minggu"} berjalan (diperbarui otomatis)</span>
+            <Switch checked={live} onChange={setLive} />
           </label>
         )}
         <div className="flex flex-wrap items-center gap-1.5 text-[12.5px]">

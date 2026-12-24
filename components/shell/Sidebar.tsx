@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import { ChevronsLeft, Star } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePrefs, haptic } from "@/lib/prefs";
 import clsx from "clsx";
 import { Icon } from "@/components/glass/Icon";
@@ -19,6 +19,12 @@ export function Sidebar({ nav, collapsed, onToggle, mobileOpen, onClose }:
   const width = Math.min(360, Math.max(220, prefs.sidebarWidth || 264));
   const [resizing, setResizing] = useState(false);
   const raf = useRef(0);
+  // collapsed: rest the pointer on it (or tab into it) and it opens over the page, without moving the page
+  const [look, setLook] = useState(false);
+  const wait = useRef(0);
+  const lookAt = (on: boolean, ms: number) => { clearTimeout(wait.current); wait.current = window.setTimeout(() => setLook(on), ms); };
+  useEffect(() => { setLook(false); return () => clearTimeout(wait.current); }, [collapsed, path]);
+  const small = collapsed && !look;
   const startResize = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
     e.preventDefault();
@@ -41,7 +47,7 @@ export function Sidebar({ nav, collapsed, onToggle, mobileOpen, onClose }:
   const favItems = favs.map((h) => allItems.find((it) => it.href === h)).filter((x): x is NavItem => !!x);
   const groups: [string, NavItem[]][] = favItems.length ? [["Favorit", favItems], ...nav] : nav;
   const body = (isMobile: boolean) => {
-    const mini = collapsed && !isMobile;
+    const mini = small && !isMobile;
     return (
       <div className="flex h-full flex-col">
         <div className={clsx("flex items-center gap-3 px-4 pt-5 pb-4", mini && "justify-center px-0")}>
@@ -60,7 +66,7 @@ export function Sidebar({ nav, collapsed, onToggle, mobileOpen, onClose }:
           {groups.map(([group, items]) => (
             <div key={group}>
               {!mini ? (
-                <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--ink-2)]" style={{ fontFamily: "var(--font-display)" }}>{group}</p>
+                <p className="px-3 pb-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--ink-2)]" style={{ fontFamily: "var(--font-display)" }}>{group}</p>
               ) : <div className="mx-auto mb-1.5 h-px w-6 bg-[var(--line)]" />}
               <ul className="space-y-0.5">
                 {items.map((it) => {
@@ -69,11 +75,11 @@ export function Sidebar({ nav, collapsed, onToggle, mobileOpen, onClose }:
                   return (
                     <li key={it.href} className="group/item relative">
                       <Link href={it.href} onClick={isMobile ? onClose : undefined} title={mini ? it.label : undefined}
-                        className={clsx("group relative flex h-9 items-center gap-3 rounded-xl px-3 text-[13.5px] transition-colors",
+                        data-gaze className={clsx("group relative flex h-9 items-center gap-3 rounded-full px-3 text-[13.5px] transition-colors",
                           mini && "justify-center px-0", !mini && !isMobile && "pr-8", on ? "font-semibold text-[var(--color-navy)] dark:text-white" : "text-[var(--ink-2)] hover:text-[var(--ink)]")}>
                         {on && (
                           <motion.span layoutId={group === "Favorit" ? undefined : isMobile ? "nav-pill-m" : "nav-pill"} transition={spring}
-                            className="absolute inset-0 rounded-xl border border-white/70 bg-white/70 shadow-[0_6px_18px_-10px_rgba(21,59,89,.45)] dark:border-white/15 dark:bg-white/12" />
+                            className="sel absolute inset-0 rounded-full" />
                         )}
                         <Icon name={it.icon} size={18} className={clsx("relative shrink-0", on && "text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]")} />
                         {!mini && <span className="relative truncate">{it.label}</span>}
@@ -103,8 +109,10 @@ export function Sidebar({ nav, collapsed, onToggle, mobileOpen, onClose }:
   };
   return (
     <>
-      <motion.aside animate={{ width: collapsed ? 76 : width }} transition={resizing ? { duration: 0 } : spring}
-        className="glass fixed inset-y-3 left-3 z-40 hidden overflow-hidden rounded-[26px] lg:block">
+      <motion.aside animate={{ width: small ? 76 : width, borderRadius: small ? 38 : 32 }} transition={resizing ? { duration: 0 } : spring}
+        onMouseEnter={() => collapsed && lookAt(true, 140)} onMouseLeave={() => lookAt(false, 220)}
+        onFocus={(e) => { if (collapsed && e.target.matches(":focus-visible")) lookAt(true, 0); }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) lookAt(false, 0); }}
+        className="glass orn fixed inset-y-3 left-3 z-40 hidden overflow-hidden lg:block">
         {body(false)}
         {!collapsed && (
           <div role="separator" aria-orientation="vertical" aria-label="Ubah lebar sidebar" aria-valuenow={width} aria-valuemin={220} aria-valuemax={360} tabIndex={0}
@@ -122,7 +130,7 @@ export function Sidebar({ nav, collapsed, onToggle, mobileOpen, onClose }:
             <motion.aside data-panel initial={{ x: "-105%" }} animate={{ x: 0 }} exit={{ x: "-105%" }} transition={{ duration: 0.5, ease: [0.32, 0.72, 0, 1] }}
               drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={{ left: 0.7, right: 0 }} onDragEnd={(_, i) => { if (i.offset.x < -70 || i.velocity.x < -500) onClose(); }}
               role="dialog" aria-modal="true" aria-label="Menu"
-              className="glass fixed top-[max(0.75rem,calc(var(--sat)+4px))] bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 z-50 w-[min(74vw,288px)] overflow-hidden rounded-[26px] lg:hidden">
+              className="glass orn fixed top-[max(0.75rem,calc(var(--sat)+4px))] bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 z-50 w-[min(74vw,288px)] overflow-hidden rounded-[32px] lg:hidden">
               {body(true)}
             </motion.aside>
           </>

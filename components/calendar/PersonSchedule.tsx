@@ -1,4 +1,5 @@
 "use client";
+import { Switch } from "@/components/glass/Switch";
 import { ShareSchedule } from "@/components/schedule/ShareSchedule";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -257,8 +258,8 @@ function HistoryView({ who, id, name }: { who: Who; id: string; name: string }) 
         {ATT_FILTERS.map((k) => (
           <button key={k || "all"} type="button" onClick={() => setAtt(k)} className={clsx("chip cursor-pointer", att === k ? "!bg-[var(--color-navy)] !text-white" : "border-[var(--line)]")}>{k ? ATT[k].label : "Semua"}</button>
         ))}
-        <label className="ml-auto inline-flex cursor-pointer items-center gap-2 text-[13px]">
-          <input type="checkbox" className="h-4 w-4 accent-[var(--color-navy)]" checked={notes} onChange={(e) => setNotes(e.target.checked)} /> Hanya yang ada catatan guru
+        <label className="ml-auto inline-flex min-h-10 cursor-pointer items-center gap-2.5 text-[13px]">
+          Hanya yang ada catatan guru <Switch size="sm" checked={notes} onChange={setNotes} />
         </label>
       </div>
       {err && <p className="py-6 text-center text-sm text-red-600">{err}</p>}

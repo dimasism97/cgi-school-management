@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/glass/Confirm";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -6,7 +7,6 @@ import { useRouter } from "next/navigation";
 import { Lock, Check, Loader2, History, Trash2, CloudOff, BookOpen } from "lucide-react";
 import { restoreVersion, deleteDocument } from "@/app/(console)/doc-actions";
 import { useDocSession } from "./session";
-import { ConfirmMorph } from "@/components/glass/ConfirmMorph";
 import { GlassButton } from "@/components/glass/GlassButton";
 import { useToast } from "@/components/glass/Toast";
 import { tgl } from "@/lib/format";
@@ -56,9 +56,9 @@ function DesktopEditor({ doc, versions, canWrite }: { doc: Doc; versions: Ver[];
         </GlassButton>
         <GlassButton size="sm" onClick={() => setShowVer((s) => !s)}><History size={14} /><span className="hidden sm:inline"> Versi ({versions.length})</span></GlassButton>
         {editable && (
-          <ConfirmMorph size="sm" confirmText="Hapus dokumen?" onConfirm={async () => { const r = await deleteDocument(doc.id); if (r?.error) toast(r.error, "err"); }}>
+          <GlassButton size="sm" icon aria-label="Hapus dokumen" title="Hapus dokumen" className="text-red-700 dark:text-red-300" onClick={async () => { if (!(await askConfirm({ title: `Hapus dokumen “${title}”?`, message: "Dokumen beserta riwayat versinya hilang dari daftar untuk semua staf." }))) return; const r = await deleteDocument(doc.id); if (r?.error) toast(r.error, "err"); }}>
             <Trash2 size={14} />
-          </ConfirmMorph>
+          </GlassButton>
         )}
       </div>
 

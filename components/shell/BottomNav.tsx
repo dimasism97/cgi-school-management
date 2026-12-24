@@ -1,4 +1,5 @@
 "use client";
+import { Switch } from "@/components/glass/Switch";
 import { Avatar } from "@/components/files/Avatar";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -47,7 +48,7 @@ export function BottomActions({ children }: { children: React.ReactNode }) {
 
 const tabCls = (on: boolean) => clsx("relative flex select-none flex-col items-center justify-center gap-0.5 rounded-2xl text-[10.5px] font-semibold tracking-[-0.01em] transition-colors", on ? "text-[var(--color-navy)] dark:text-white" : "text-[var(--ink-2)]");
 function Pill({ on }: { on: boolean }) {
-  return on ? <motion.span layoutId="bnav-pill" transition={spring} className="absolute inset-x-1 inset-y-1.5 rounded-2xl border border-white/70 bg-white/70 dark:border-white/15 dark:bg-white/12" /> : null;
+  return on ? <motion.span layoutId="bnav-pill" transition={spring} className="sel absolute inset-x-0 inset-y-1.5 rounded-[24px]" /> : null;
 }
 function TabIcon({ I, on, badge }: { I: LucideIcon; on: boolean; badge?: number }) {
   return (
@@ -134,7 +135,7 @@ export function BottomNav({ nav, perms, hidden, user, dark, onToggleTheme, signO
   return (
     <>
       <nav data-bnav aria-label="Navigasi utama" className={clsx("fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(0.6rem,env(safe-area-inset-bottom))] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] lg:hidden print:hidden", hidden && !hasActions && "translate-y-[calc(100%+12px)]")}>
-        <div className={clsx("glass relative mx-auto max-w-md rounded-[24px] px-0.5", compact ? "h-14" : "h-16")}>
+        <div className={clsx("glass orn relative mx-auto max-w-md rounded-full px-2", compact ? "h-14" : "h-16")}>
           {/* page action bar (detail pages) */}
           <div ref={bar.setSlot} className={clsx("absolute inset-0 items-center gap-1.5 px-2", hasActions ? "flex" : "hidden")} />
           <div className={clsx("grid h-full items-stretch", quick.length ? "grid-cols-5" : "grid-cols-4", hasActions && "invisible")}>
@@ -206,7 +207,7 @@ export function BottomNav({ nav, perms, hidden, user, dark, onToggleTheme, signO
           <Link href="/pengaturan" onClick={() => setAcct(false)} className={row}><KeyRound size={18} className="text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]" /><span className="flex-1">Profil & password</span><ChevronRight size={16} className="text-[var(--ink-2)]" /></Link>
           <Link href="/pengaturan?tab=tampilan" onClick={() => setAcct(false)} className={row}><Palette size={18} className="text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]" /><span className="flex-1">Tampilan</span><ChevronRight size={16} className="text-[var(--ink-2)]" /></Link>
           {byHref.has("/pengaturan") && perms.pengaturan?.read && <Link href="/pengaturan?tab=pengguna" onClick={() => setAcct(false)} className={row}><Settings size={18} className="text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]" /><span className="flex-1">Pengaturan sekolah</span><ChevronRight size={16} className="text-[var(--ink-2)]" /></Link>}
-          <button onClick={onToggleTheme} className={row}>{dark ? <Sun size={18} className="text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]" /> : <Moon size={18} className="text-[var(--color-gold-dk)]" />}<span className="flex-1">Tema {dark ? "terang" : "gelap"}</span></button>
+          <label className={clsx(row, "cursor-pointer")}><Moon size={18} className="text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]" /><span className="flex-1">Tema gelap</span><Switch checked={dark} onChange={onToggleTheme} /></label>
           <button onClick={() => { setAcct(false); window.dispatchEvent(new Event("cgi:shortcuts")); }} className={clsx(row, "hidden [@media(pointer:fine)]:flex")}><Keyboard size={18} className="text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]" /><span className="flex-1">Pintasan keyboard</span></button>
           <form action={signOut}><button className={clsx(row, "text-red-600")}><LogOut size={18} /><span className="flex-1">Keluar</span></button></form>
         </div>
