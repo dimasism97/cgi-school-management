@@ -111,7 +111,7 @@ export function Board({ leads, canWrite }: { leads: Lead[]; canWrite: boolean })
                           ...(l.phone ? [{ label: "Chat WhatsApp orang tua", icon: MessageCircle, href: waLink(l.phone, `Halo ${l.parent_name ?? "Bapak/Ibu"}, kami dari CGI Homeschool. `), newTab: true }] : []),
                           ...(canWrite && l.stage === "aktif" && !l.student_id ? [{ label: "Jadikan siswa", icon: UserCheckIcon, confirm: "Klik lagi untuk membuat data siswa", onSelect: async () => { const r = await convertLead(l.id); if (r?.error) toast(r.error, "err"); } }] : []),
                         ], l.child_name ?? "Calon siswa")}
-                        className={clsx("pane group relative rounded-2xl p-3 text-sm", canWrite && !phone && "cursor-grab active:cursor-grabbing", due && "ring-1 ring-red-400/60")}>
+                        className={clsx("lift pane group relative rounded-2xl p-3 text-sm", canWrite && !phone && "cursor-grab active:cursor-grabbing", due && "outline outline-red-400/60")}>
                         {due && <span className="absolute top-2 right-2 h-2 w-2 animate-pulse rounded-full bg-red-500" aria-label="Follow-up jatuh tempo" />}
                         <div className="flex items-start justify-between gap-2">
                           <Link href={`/ppdb/${l.id}`} data-morph-title onClickCapture={(e) => { const card = e.currentTarget.closest("article"); if (card) morphFromCard(card as HTMLElement, l.id, l.child_name ?? undefined); }} className="min-w-0 font-semibold leading-tight hover:underline">

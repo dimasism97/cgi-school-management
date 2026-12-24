@@ -61,10 +61,10 @@ export default async function Dashboard() {
       {/* Hari ini: what needs attention right now */}
       <div className="no-scrollbar -mx-3 -mt-1 flex snap-x scroll-px-3 gap-2 overflow-x-auto px-3 pt-1 pb-5 [mask-image:linear-gradient(to_right,transparent,#000_12px,#000_calc(100%-28px),transparent)]">
         {perms.jadwal?.read && <div className="glass flex max-w-[85%] shrink-0 snap-start items-center rounded-full px-4 py-2.5 sm:max-w-none sm:flex-1"><NextUp sessions={(today ?? []) as never} /></div>}
-        {!!s.followups_due && <Link href="/papan-ppdb" className="glass shrink-0 snap-start rounded-full px-4 py-2.5 text-sm"><b>{s.followups_due}</b> follow-up PPDB jatuh tempo</Link>}
-        {Number(s.overdue) > 0 && <Link href="/tagihan?f_status=belum" className="glass shrink-0 snap-start rounded-full px-4 py-2.5 text-sm text-red-600"><b>{rupiahShort(s.overdue)}</b> tagihan lewat jatuh tempo</Link>}
-        {!!s.conflicts_week && <Link href="/kalender" className="glass shrink-0 snap-start rounded-full px-4 py-2.5 text-sm text-red-600"><b>{s.conflicts_week}</b> jadwal bentrok minggu ini</Link>}
-        <Link href="/ringkasan" className="glass flex shrink-0 snap-start items-center gap-1.5 rounded-full px-4 py-2.5 text-sm"><Icon name="ClipboardList" size={15} /> Laporan ringkasan minggu ini →</Link>
+        {!!s.followups_due && <Link href="/papan-ppdb" className="lift glass shrink-0 snap-start rounded-full px-4 py-2.5 text-sm"><b>{s.followups_due}</b> follow-up PPDB jatuh tempo</Link>}
+        {Number(s.overdue) > 0 && <Link href="/tagihan?f_status=belum" className="lift glass shrink-0 snap-start rounded-full px-4 py-2.5 text-sm text-red-600"><b>{rupiahShort(s.overdue)}</b> tagihan lewat jatuh tempo</Link>}
+        {!!s.conflicts_week && <Link href="/kalender" className="lift glass shrink-0 snap-start rounded-full px-4 py-2.5 text-sm text-red-600"><b>{s.conflicts_week}</b> jadwal bentrok minggu ini</Link>}
+        <Link href="/ringkasan" className="lift glass flex shrink-0 snap-start items-center gap-1.5 rounded-full px-4 py-2.5 text-sm"><Icon name="ClipboardList" size={15} /> Laporan ringkasan minggu ini →</Link>
       </div>
       <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-3 xl:grid-cols-6">
         {kpis.sort((a, b) => order(a.key) - order(b.key)).map((k, i) => <Kpi key={k.key} i={i} {...k.props} />)}

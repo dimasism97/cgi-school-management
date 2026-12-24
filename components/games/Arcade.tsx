@@ -32,7 +32,7 @@ export function GameGrid({ onPlay, refresh }: { onPlay: (id: string) => void; re
     <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
       {GAMES.map((g) => (
         <li key={g.id}>
-          <button type="button" data-gaze onClick={() => onPlay(g.id)} className="pane flex h-full w-full flex-col items-start gap-2 rounded-[22px] p-3.5 text-left transition-[scale] active:scale-[.97]">
+          <button type="button" data-gaze onClick={() => onPlay(g.id)} className="lift pane flex h-full w-full flex-col items-start gap-2 rounded-[22px] p-3.5 text-left">
             <g.icon size={24} strokeWidth={1.9} className="text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]" />
             <span className="text-[14.5px] leading-tight font-bold text-[var(--ink)]" style={{ fontFamily: "var(--font-display)" }}>{g.name}</span>
             <span className="text-[12.5px] leading-snug text-[var(--ink-2)]">{best[g.id] !== undefined ? <>Rekor {best[g.id].toLocaleString("id-ID")} {g.unit}</> : g.how}</span>

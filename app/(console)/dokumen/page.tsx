@@ -38,7 +38,7 @@ export default async function Dokumen({ searchParams }: { searchParams: Promise<
         </nav>
         <div className="grid content-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {shown.map((d) => (
-            <Link key={d.id} href={`/dokumen/${d.id}`} className="glass group flex gap-3 rounded-[22px] p-4 transition hover:-translate-y-0.5">
+            <Link key={d.id} href={`/dokumen/${d.id}`} className="lift glass group flex gap-3 rounded-[22px] p-4">
               <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${d.kind === "doc" ? "bg-sky-500/15 text-sky-700 dark:text-sky-300" : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"}`}>
                 {d.kind === "doc" ? <FileText size={20} /> : <Sheet size={20} />}
               </span>

@@ -33,9 +33,11 @@
   --edge: rgba(255,255,255,.95) rgba(255,255,255,.42) rgba(255,255,255,.34) rgba(255,255,255,.8);
   --card-top: rgba(255, 255, 255, 0.74);
   --card-bot: rgba(255, 255, 255, 0.52);
-  --lift-1: 0 1px 2px rgba(18,45,72,.06), 0 12px 26px -20px rgba(18,45,72,.42);
-  --lift-2: 0 2px 6px -2px rgba(18,45,72,.16), 0 24px 50px -22px rgba(18,45,72,.5);
-  --lift-3: 0 8px 20px -10px rgba(10,30,50,.3), 0 50px 100px -36px rgba(10,30,50,.62);
+  /* cards: the shadow Apple uses on its store cards, 8% black at rest and 16% under the pointer (.lift) */
+  --lift-1: 2px 4px 12px rgba(0,0,0,.08);
+  --lift-1h: 2px 4px 16px rgba(0,0,0,.16);
+  --lift-2: 2px 4px 12px rgba(0,0,0,.06), 0 20px 44px -22px rgba(18,45,72,.34);
+  --lift-3: 2px 8px 24px rgba(0,0,0,.1), 0 44px 90px -36px rgba(10,30,50,.44);
   --glass-shadow: var(--lift-1);
   --field: rgba(18, 45, 72, 0.032);
   --line: rgba(18, 45, 72, 0.11);
@@ -56,7 +58,8 @@
   --edge: rgba(255,255,255,.34) rgba(255,255,255,.1) rgba(255,255,255,.07) rgba(255,255,255,.22);
   --card-top: rgba(160, 188, 214, 0.15);
   --card-bot: rgba(140, 168, 196, 0.08);
-  --lift-1: 0 14px 30px -22px rgba(0,0,0,.75);
+  --lift-1: 2px 4px 12px rgba(0,0,0,.2); /* 8% cannot be seen on navy */
+  --lift-1h: 2px 4px 16px rgba(0,0,0,.4);
   --lift-2: 0 2px 8px -2px rgba(0,0,0,.35), 0 26px 54px -24px rgba(0,0,0,.8);
   --lift-3: 0 10px 24px -10px rgba(0,0,0,.5), 0 56px 110px -36px rgba(0,0,0,.95);
   --glass-shadow: var(--lift-1);
@@ -104,6 +107,10 @@ body {
   background: linear-gradient(155deg, var(--card-top), var(--card-bot));
   border: 1px solid; border-color: var(--edge);
 }
+/* a card you can open: deeper shadow and 1% larger under the pointer */
+.lift { transition: box-shadow .3s, scale .3s; }
+@media (hover: hover) { .lift:hover { box-shadow: var(--lift-1h) !important; scale: 1.01; } }
+.lift:active { scale: .985; }
 /* cards sit on the window: a light fill, no second layer of glass and no blur (also what keeps scrolling smooth) */
 html:not(.glass-full) :is(main, [data-lite]) .glass:not(.sticky, .fixed, .absolute) {
   background: linear-gradient(155deg, var(--card-top), var(--card-bot));
@@ -174,7 +181,7 @@ html:not(.dark) .login-sheet .pane { background: #edf2f6; border-color: transpar
   color: var(--ink); white-space: nowrap; cursor: pointer; user-select: none;
   background: linear-gradient(170deg, rgba(255,255,255,.96), rgba(255,255,255,.7));
   border: 1px solid; border-color: rgba(255,255,255,1) rgba(18,45,72,.06) rgba(18,45,72,.1) rgba(255,255,255,.9);
-  box-shadow: 0 1px 2px rgba(18,45,72,.1), 0 6px 14px -8px rgba(18,45,72,.36);
+  box-shadow: 1px 2px 8px rgba(0,0,0,.08);
   transition: box-shadow .3s var(--ease-ios), scale .3s var(--ease-ios);
   overflow: hidden;
 }
@@ -182,7 +189,7 @@ html:not(.dark) .login-sheet .pane { background: #edf2f6; border-color: transpar
 .btn::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .25s;
   background: radial-gradient(70px circle at var(--gx, 50%) var(--gy, 50%), rgba(255,255,255,.55), transparent); }
 @media (hover: hover) { .btn:hover::after { opacity: 1; } .btn:not(.btn-primary, .btn-gold, .btn-wa, .btn-danger):hover::after { background: radial-gradient(70px circle at var(--gx, 50%) var(--gy, 50%), rgba(109,145,172,.26), transparent); }
-  .btn:hover { box-shadow: 0 2px 4px rgba(18,45,72,.1), 0 14px 24px -10px rgba(18,45,72,.42); } }
+  .btn:hover { box-shadow: 2px 4px 14px rgba(0,0,0,.16); } }
 .btn:active:not(.btn-m) { scale: .95; }
 .btn:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
@@ -341,7 +348,7 @@ body { overscroll-behavior-y: contain; } /* our pull-to-refresh replaces the bro
   }
   .dark .pane { background: linear-gradient(155deg, rgba(255,255,255,.13), rgba(255,255,255,.07)); border-color: rgba(255,255,255,.2) rgba(255,255,255,.06) rgba(255,255,255,.04) rgba(255,255,255,.14); }
   /* where you are (sidebar, bottom nav) */
-  .sel { background: rgba(255,255,255,.92); box-shadow: 0 1px 2px rgba(18,45,72,.12), 0 8px 18px -10px rgba(18,45,72,.5); }
+  .sel { background: rgba(255,255,255,.92); box-shadow: 1px 2px 8px rgba(0,0,0,.1); }
   .dark .sel { background: rgba(255,255,255,.2); box-shadow: inset 0 1px 0 rgba(255,255,255,.16); }
   @media (hover: hover) { [data-gaze]:hover { background-image: radial-gradient(90px circle at var(--gx, 50%) var(--gy, 50%), var(--gaze), transparent); } }
 
