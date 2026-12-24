@@ -62,10 +62,11 @@ export function PeriodBar({ period, text, sections }: { period: Period; text: st
           <Link className="btn btn-sm btn-primary" href={`/cetak/ringkasan?${periodQuery(period)}`}><Printer size={14} /> <span className="hidden sm:inline">Cetak / PDF</span></Link>
         </div>
       </div>
+      {/* solid chips: they stay above the cards while scrolling */}
       {sections.length > 1 && (
         <nav aria-label="Bagian laporan" className="no-scrollbar sp-bleed mt-2 flex gap-1.5 overflow-x-auto">
           {sections.map(([id, l]) => (
-            <a key={id} href={`#${id}`} className="shrink-0 rounded-full border border-[var(--line)] bg-white/50 px-3 py-1 text-[12.5px] font-medium text-[var(--ink-2)] hover:text-[var(--ink)] dark:bg-white/[.05]">{l}</a>
+            <a key={id} href={`#${id}`} className="shrink-0 rounded-full border border-[var(--line)] px-3 py-1 text-[12.5px] font-medium text-[var(--ink-2)] [background:linear-gradient(var(--th-bg),var(--th-bg)),var(--bg-1)] hover:text-[var(--ink)]">{l}</a>
           ))}
         </nav>
       )}

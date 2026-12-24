@@ -47,16 +47,18 @@ export function DockTitle({ fallback, icon, className }: { fallback: string; ico
       const p = cur.current, e = smooth(p);
       bar.style.setProperty("--dock", String(still ? Math.round(p) : +p.toFixed(3)));
       setDocked(p > 0.6);
-      // same words on both ends: one object that travels. Otherwise the two texts swap halfway
+      // same words on both ends: one object that travels. Otherwise the two texts swap halfway, overlapping, so that a
+      // scroll that stops midway never leaves the page without a title; with reduced motion they simply change places
       const swap = !src || many || src.label !== src.title.textContent || still;
-      const copy = p === 0 ? 0 : swap ? smooth((p - 0.4) / 0.4) : 1;
+      const half = p > 0.5 ? 1 : 0;
+      const copy = still ? half : p === 0 ? 0 : swap ? smooth((p - 0.12) / 0.4) : 1;
       t.style.opacity = String(copy);
       if (ctx.current) ctx.current.style.opacity = String(smooth((p - 0.7) / 0.3));
       if (i) i.style.opacity = p === 0 ? "0" : src?.media && !still ? "1" : String(copy);
       if (src) {
-        src.title.style.opacity = String(p === 0 ? 1 : swap ? 1 - smooth(p / 0.38) : 0);
-        if (src.media) src.media.style.opacity = p === 0 ? "1" : still ? String(1 - e) : "0";
-        if (src.sub) src.sub.style.opacity = String(1 - smooth(p / 0.4));
+        src.title.style.opacity = String(still ? 1 - half : p === 0 ? 1 : swap ? 1 - smooth(p / 0.42) : 0);
+        if (src.media) src.media.style.opacity = p === 0 ? "1" : still ? String(1 - half) : "0";
+        if (src.sub) src.sub.style.opacity = String(still ? 1 - half : 1 - smooth(p / 0.4));
       }
       const r = root.getBoundingClientRect();
       const move = (el: HTMLElement, from: DOMRect, size: number, sLineH: number) => {
