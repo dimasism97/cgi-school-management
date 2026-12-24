@@ -16,7 +16,8 @@
   "ios": {
     "appendUserAgent": "CGIApp/1.0",
     "backgroundColor": "#153B59",
-    "contentInset": "never"
+    "contentInset": "never",
+    "limitsNavigationsToAppBoundDomains": true
   },
   "plugins": {
     "SplashScreen": {

@@ -1,15 +1,11 @@
-# Builds the CGI Homeschool app shell (folder mobile/) for phones.
-# Android: a debug-signed APK for testing, attached to the "app-preview" pre-release and the run's artifacts.
-# iOS: compiled for the Simulator only (installing on an iPhone needs an Apple Developer account).
+# Builds the CGI Homeschool app shell (folder mobile/) for phones and puts both on the "app-preview" pre-release.
+# Android: a debug-signed APK, installs directly.
+# iOS: an unsigned IPA. iPhones only install signed apps, so it is signed on installation (Sideloadly / AltStore with
+# an Apple ID) or, with an Apple Developer account, through TestFlight. See mobile/README.md.
 name: Mobile app
 
 on:
   workflow_dispatch:
-    inputs:
-      ios:
-        description: "Also build iOS (Simulator)"
-        type: boolean
-        default: false
   push:
     paths:
       - "mobile/**"
@@ -56,21 +52,8 @@ jobs:
           name: CGI-Homeschool-android
           path: dist/CGI-Homeschool.apk
           retention-days: 30
-      - name: Publish to the app-preview release
-        working-directory: .
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          notes="Versi uji aplikasi Android (debug). Build dari ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}. Unduh CGI-Homeschool.apk di HP Android, lalu izinkan 'Instal aplikasi tak dikenal'."
-          if gh release view app-preview >/dev/null 2>&1; then
-            gh release upload app-preview dist/CGI-Homeschool.apk --clobber
-            gh release edit app-preview --notes "$notes" --prerelease
-          else
-            gh release create app-preview dist/CGI-Homeschool.apk --title "Aplikasi CGI Homeschool (uji coba)" --notes "$notes" --prerelease --target "$GITHUB_SHA"
-          fi
 
   ios:
-    if: github.event_name == 'workflow_dispatch' && inputs.ios
     runs-on: macos-latest
     timeout-minutes: 40
     defaults:
@@ -81,15 +64,88 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
       - run: npm ci
       - run: npx cap sync ios
-      - name: Build for the iOS Simulator
+      - name: Build for iPhone (unsigned)
         run: |
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
-            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} CODE_SIGNING_ALLOWED=NO -quiet build
+      - name: Pack the IPA
+        run: |
+          mkdir -p ../dist/Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app ../dist/Payload/
+          cd ../dist && zip -qry CGI-Homeschool-iOS.ipa Payload && ls -la
+          lipo -info Payload/App.app/App
       - uses: actions/upload-artifact@v4
         with:
-          name: CGI-Homeschool-ios-simulator
-          path: mobile/build/Build/Products/Debug-iphonesimulator/App.app
+          name: CGI-Homeschool-ios
+          path: dist/CGI-Homeschool-iOS.ipa
+          retention-days: 30
+
+  # The app in the iPhone Simulator against this checkout: opening, links, files, printing, offline page and games
+  ios-check:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            mobile/package-lock.json
+      - name: Install and build the web app
+        run: |
+          (cd mobile && npm ci && npx cap sync ios) & MOBILE=$!
+          npm ci && npm run build
+          wait $MOBILE
+      - run: mobile/check-ios/run.sh "$PWD/shots"
+      - name: Screenshots as text (small JPEGs in base64)
+        if: always()
+        run: |
+          for f in shots/*.png; do
+            sips -Z 900 -s format jpeg -s formatOptions 45 "$f" --out "${f%.png}.jpg" >/dev/null
+            echo "SHOT $(basename "${f%.png}")"; base64 -i "${f%.png}.jpg"; echo; echo "ENDSHOT"
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CGI-Homeschool-ios-check
+          path: shots
           retention-days: 14
+
+  publish:
+    needs: [android, ios]
+    if: ${{ !cancelled() && (needs.android.result == 'success' || needs.ios.result == 'success') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: CGI-Homeschool-*
+          path: dist
+          merge-multiple: true
+      - name: Publish to the app-preview release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -rf upload && mkdir upload
+          for f in CGI-Homeschool.apk CGI-Homeschool-iOS.ipa; do [ -f "dist/$f" ] && mv "dist/$f" upload/; done
+          cat > notes.md <<NOTES
+          Versi uji aplikasi CGI Homeschool. Build dari ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}.
+
+          **Android:** unduh CGI-Homeschool.apk di HP, lalu izinkan "Instal aplikasi tak dikenal".
+
+          **iPhone:** CGI-Homeschool-iOS.ipa belum ditandatangani, jadi tidak bisa dibuka langsung di iPhone. Pasang dari komputer dengan Sideloadly atau AltStore memakai Apple ID (berlaku 7 hari, lalu pasang ulang). Cara tanpa komputer: buka https://cgi-school-management.vercel.app di Safari, tekan Bagikan, lalu "Tambah ke Layar Utama".
+          NOTES
+          if gh release view app-preview >/dev/null 2>&1; then
+            gh release upload app-preview upload/* --clobber
+            gh release edit app-preview --notes-file notes.md --prerelease
+          else
+            gh release create app-preview upload/* --title "Aplikasi CGI Homeschool (uji coba)" --notes-file notes.md --prerelease --target "$GITHUB_SHA"
+          fi

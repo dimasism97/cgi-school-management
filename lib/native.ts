@@ -10,8 +10,18 @@ export const isNativeApp = () => !!cap()?.isNativePlatform?.();
 export const nativePlatform = () => (isNativeApp() ? cap()?.getPlatform?.() ?? "web" : "web");
 const plugin = (name: string) => (isNativeApp() ? cap()?.Plugins?.[name] : undefined);
 
-/** PDF routes: WebViews can neither show nor download these, so the app shares them as files instead. */
-export const PDF_LINK = /^\/(api\/jadwal\/pdf|j\/[^/]+\/pdf)(\?|$)/;
+/** Routes that answer with a file. A WebView can neither show nor download these, so the app shares them instead. */
+const FILE_LINK = /^\/(api\/(jadwal\/pdf|export\/|file\/)|j\/[^/]+\/pdf)/;
+/** Public pages have no back button of their own; iOS has no back key either, so they open in Safari there. */
+const PUBLIC_PAGE = /^\/(daftar|j\/)/;
+
+/** What to do with a link that asks for a new tab or a download inside the app (there are no tabs).
+ *  iOS would hand it to Safari, where nobody is signed in. null = let the system handle it. */
+export function appLink(url: URL): "file" | "page" | null {
+  if (url.origin !== location.origin) return null;
+  if (FILE_LINK.test(url.pathname)) return "file";
+  return PUBLIC_PAGE.test(url.pathname) ? null : "page";
+}
 
 const toBase64 = (blob: Blob) => new Promise<string>((ok, fail) => {
   const r = new FileReader();
@@ -20,20 +30,31 @@ const toBase64 = (blob: Blob) => new Promise<string>((ok, fail) => {
   r.readAsDataURL(blob);
 });
 
-/** Fetch a PDF with the signed-in session, save it to the app cache and open the system share sheet
- *  (open in a PDF viewer, save to Files, WhatsApp…). Returns false outside the app. */
-export async function nativeSharePdf(url: string, title = "Jadwal"): Promise<boolean> {
+/** Save a file to the app cache and open the system share sheet (preview, save to Files, WhatsApp…).
+ *  Returns false outside the app. */
+export async function nativeShareBlob(blob: Blob, name: string, title = name): Promise<boolean> {
   const fs = plugin("Filesystem"), share = plugin("Share");
   if (!fs || !share) return false;
-  const res = await fetch(url, { credentials: "same-origin" });
-  if (!res.ok) throw new Error((await res.text()).slice(0, 160) || "Gagal membuat PDF");
-  const name = (/filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? "Jadwal.pdf").replace(/[\\/:*?"<>|]/g, "");
-  const data = await toBase64(await res.blob());
-  const { uri } = await fs.writeFile({ path: name, data, directory: "CACHE" });
+  const { uri } = await fs.writeFile({ path: name.replace(/[\\/:*?"<>|]/g, ""), data: await toBase64(blob), directory: "CACHE" });
   try { await share.share({ title, files: [uri] }); }
   catch (e) { if (!/cancel/i.test((e as Error)?.message ?? "")) throw e; }
   return true;
 }
+
+/** The same for a file route of this site, fetched with the signed-in session. */
+export async function nativeShareUrl(url: string, title?: string): Promise<boolean> {
+  if (!isNativeApp()) return false;
+  const res = await fetch(url, { credentials: "same-origin" });
+  if (res.redirected) throw new Error("Sesi berakhir. Silakan masuk lagi.");
+  if (!res.ok) throw new Error((await res.text()).slice(0, 160) || "Gagal mengambil berkas");
+  const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1]
+    ?? new URL(url, location.href).pathname.split("/").pop() ?? "Berkas";
+  return nativeShareBlob(await res.blob(), name, title);
+}
+
+/** The iPhone app's own plugin (mobile/ios/App/App/PhonePlugin.swift); undefined on Android and the web. */
+export const nativePrint = () => plugin("Phone")?.printPage({ title: document.title });
+export const nativeHaptic = (ms: number) => { plugin("Phone")?.haptic({ strong: ms >= 15 }).catch(() => {}); };
 
 /** Status bar icons follow the theme (the bar overlays our header); the sign-in screen is navy on top. */
 export function syncStatusBar() {

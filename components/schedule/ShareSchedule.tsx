@@ -8,7 +8,7 @@ import { BottomSheet } from "@/components/shell/BottomSheet";
 import { useToast } from "@/components/glass/Toast";
 import { haptic } from "@/lib/prefs";
 import { asDate, jktToday } from "@/lib/calendar";
-import { nativeSharePdf } from "@/lib/native";
+import { nativeShareUrl } from "@/lib/native";
 import { daySpan, MAX_DAYS, nextRange, pdfHref, RANGES, rangeFor, type RangeKind, type SchedScope } from "@/lib/schedule";
 import { createShare, listShares, revokeShare, shareOptions, type ShareLink, type ShareOptions } from "@/app/(console)/share-actions";
 
@@ -90,7 +90,7 @@ function Body({ fixedScope, fixedLabel, anchor: a0, range0, pickScope }: { fixed
     if (!ready) return;
     setSharing(true);
     try {
-      if (await nativeSharePdf(view, `Jadwal ${label}`)) return;
+      if (await nativeShareUrl(view, `Jadwal ${label}`)) return;
       const res = await fetch(view);
       if (!res.ok) throw new Error(await res.text());
       const blob = await res.blob();

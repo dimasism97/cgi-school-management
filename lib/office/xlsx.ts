@@ -1,5 +1,6 @@
 // Convert between FortuneSheet sheet JSON and .xlsx (ExcelJS). Runs in the browser.
 import type ExcelJSType from "exceljs";
+import { isNativeApp, nativeShareBlob } from "@/lib/native";
 
 export type Cell = { v?: string | number | boolean | null; m?: string; f?: string; bl?: number; it?: number; fc?: string; bg?: string; fs?: number; ht?: number; vt?: number; ct?: { fa?: string; t?: string } };
 export type FSheet = {
@@ -108,6 +109,7 @@ export async function docxToHtml(file: ArrayBuffer): Promise<string> {
 }
 
 export function download(blob: Blob, name: string) {
+  if (isNativeApp()) { nativeShareBlob(blob, name).catch((e) => alert((e as Error)?.message || "Gagal menyimpan berkas")); return; }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);

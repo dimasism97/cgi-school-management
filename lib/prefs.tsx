@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from "react";
 import { MotionConfig } from "motion/react";
+import { nativeHaptic } from "@/lib/native";
 
 /** Per-device display preferences (Pengaturan → Tampilan). Stored in localStorage, never on the server. */
 export type Prefs = {
@@ -71,7 +72,8 @@ export function PrefsProvider({ children }: { children: React.ReactNode }) {
 }
 
 /** Small vibration on Android (iOS Safari ignores it). */
-export const haptic = (ms = 10) => { try { navigator.vibrate?.(ms); } catch { /* unsupported */ } };
+/** iPhones have no navigator.vibrate; the app answers with its own tap feedback. */
+export const haptic = (ms = 10) => { try { if (navigator.vibrate) navigator.vibrate(ms); else nativeHaptic(ms); } catch { /* unsupported */ } };
 
 export function useMedia(query: string, initial = false) {
   const [m, setM] = useState(initial);

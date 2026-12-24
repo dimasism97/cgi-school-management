@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>en</string>
+	<string>id</string>
 	<key>CFBundleDisplayName</key>
-        <string>CGI Homeschool</string>
+	<string>CGI Homeschool</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -31,7 +31,7 @@
 	<string>LaunchScreen</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
@@ -48,6 +48,21 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>id</string>
+	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>WKAppBoundDomains</key>
+	<array>
+		<string>cgi-school-management.vercel.app</string>
+		<string>localhost</string>
+	</array>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Untuk pencarian dengan suara.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Untuk mengubah suara Anda menjadi kata pencarian.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Untuk mengambil foto siswa, pendidik, profil, dan bukti pembayaran.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

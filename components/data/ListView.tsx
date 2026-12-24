@@ -191,7 +191,7 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
     const head = cols.map((c) => c.label);
     const lines = chosen.map((r) => cols.map((c) => `"${display(c, r[c.name], refs[c.name]).replace(/"/g, '""')}"`).join(","));
     const blob = new Blob(["\ufeff" + [head.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${res.key}-pilihan.csv`; a.click();
+    download(blob, `${res.key}-pilihan.csv`);
   };
   // inline status edit (chip → menu)
   const inlineStatus = (e: React.MouseEvent, r: Row, f: NonNullable<typeof statusField>) => {
@@ -271,7 +271,7 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
     const head = cols.map((c) => c.label);
     const lines = rows.map((r) => cols.map((c) => `"${display(c, r[c.name], refs[c.name]).replace(/"/g, '""')}"`).join(","));
     const blob = new Blob(["\ufeff" + [head.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${res.key}.csv`; a.click();
+    download(blob, `${res.key}.csv`);
   };
   const [exporting, setExporting] = useState(false);
   const exportXlsx = async () => {
