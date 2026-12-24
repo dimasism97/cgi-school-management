@@ -200,7 +200,7 @@ function ShellInner({ nav, perms, user, children, signOut, sheet }: ShellProps) 
               </div>
             </div>
           </header>
-          <main className="px-[var(--sp-page)] pt-[var(--sp-bar)] pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pt-3 lg:pr-3 lg:pb-3 lg:pl-0">
+          <main className="px-[var(--sp-page)] pt-[var(--sp-top)] pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pt-3 lg:pr-3 lg:pb-3 lg:pl-0">
             <div className="win"><StackView>{children}</StackView></div>
           </main>
         </div>

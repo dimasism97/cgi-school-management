@@ -247,10 +247,10 @@ export function TodoApp({ me, initialTodos, initialLists, people }: { me: string
   };
 
   return (
-    <div className={clsx("grid gap-[var(--sp-gap)] pb-20 lg:pb-16", wide && "grid-cols-[230px_minmax(0,1fr)]", xl && selected && "max-[1439px]:gap-5 max-[1439px]:grid-cols-[200px_minmax(0,1fr)_320px] min-[1440px]:grid-cols-[230px_minmax(0,1fr)_360px]")}>
+    <div className={clsx("grid gap-[var(--sp-side)] pb-20 lg:pb-16", wide && "grid-cols-[230px_minmax(0,1fr)]", xl && selected && "max-[1439px]:gap-5 max-[1439px]:grid-cols-[200px_minmax(0,1fr)_320px] min-[1440px]:grid-cols-[230px_minmax(0,1fr)_360px]")}>
       {/* lists column (desktop) / lists screen (phone) */}
       {(wide || !current) && (
-        <div className="min-w-0 space-y-[var(--sp-bar)]">
+        <div className="min-w-0 space-y-[var(--sp-sub)]">
           {!wide && <TodaySummary todos={todos} me={me} today={today} onGo={jump} onOpen={() => go("hari-ini")} compact />}
           <ListsNav current={current} lists={lists} me={me} count={count} go={go} onNewList={newList} wide={wide} />
         </div>
@@ -486,10 +486,10 @@ function Scheduled({ todos, today, render }: { todos: Todo[]; today: string; ren
     ["Nanti", todos.filter((t) => t.due_date! > addDays(today, 7))],
   ];
   return (
-    <div className="mt-[var(--sp-head)] space-y-[var(--sp-bar)]">
+    <div className="mt-[var(--sp-top)] space-y-[var(--sp-sub)]">
       {groups.filter(([, l]) => l.length).map(([g, l]) => (
         <div key={g}>
-          <h2 className={clsx("mb-3 px-1 text-xs font-bold uppercase tracking-wider", g === "Terlambat" ? "text-red-600" : "text-[var(--ink-2)]")}>{g} · {l.length}</h2>
+          <h2 className={clsx("mb-2.5 px-1 text-xs font-bold uppercase tracking-wider", g === "Terlambat" ? "text-red-600" : "text-[var(--ink-2)]")}>{g} · {l.length}</h2>
           <ul className="space-y-[var(--sp-item)]"><AnimatePresence initial={false}>{l.sort((a, b) => `${a.due_date}${a.due_time ?? ""}` < `${b.due_date}${b.due_time ?? ""}` ? -1 : 1).map(render)}</AnimatePresence></ul>
         </div>
       ))}
@@ -500,7 +500,7 @@ function Scheduled({ todos, today, render }: { todos: Todo[]; today: string; ren
 function Completed({ n, children }: { n: number; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="mt-[var(--sp-bar)]">
+    <div className="mt-[var(--sp-sub)]">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex items-center gap-1.5 rounded-xl px-2 py-1 text-sm font-semibold text-[var(--ink-2)] hover:bg-white/40 dark:hover:bg-white/5">
         <ChevronDown size={16} className={clsx("transition-transform", !open && "-rotate-90")} /> Selesai <span className="tabular-nums">{n}</span>
       </button>

@@ -577,26 +577,35 @@ html.intro .login-page :is(.login-head, .login-sheet) { animation-play-state: pa
 }
 
 /* ---------- spacing: one scale for every screen ----------
-   Three distances carry the structure, always in this order: inside a group < card edge < between sections.
+   Distance says what belongs together. Three levels, each about twice the one before:
+     1 close   things of one group                          --sp-gap   cards of one kind        --sp-head  title → its content
+                                                            --sp-bar   filters / tabs → what they control
+     2 near    blocks with their own title, same topic      --sp-sub
+     3 far     a new topic starts                           --sp-sec
+   Around them:
      --sp-page  screen edge → content (phones)      --sp-win   window edge → content (wide screens)
-     --sp-top   page title → first block            --sp-bar   tabs / filter bar → what they control
-     --sp-sec   section → next section              --sp-side  sections standing side by side
-     --sp-head  section title → its content         --sp-gap   cards inside one section
+     --sp-top   page title → first block            --sp-side  blocks standing side by side
      --sp-card  card edge → content                 --sp-kpi   the same, for small number cards
      --sp-row / --sp-line / --sp-cell  above and below the text of a row, a list item, a table cell
      --sp-field / --sp-label  form field → next field, label → its field
      --sp-item / --sp-tile  small cards in one list (to-dos, sessions, board cards): between them, inside them
-   Use the classes below (or these variables), never a loose mb-3 between sections. */
+   Use the classes below (or these variables), never a loose mb-3 between blocks. */
 :root {
-  --sp-page: 20px; --sp-win: 40px; --sp-top: 28px; --sp-bar: 28px; --sp-sec: 44px; --sp-side: 32px; --sp-head: 16px; --sp-gap: 16px;
-  --sp-card: 20px; --sp-kpi: 18px; --sp-row: 16px; --sp-line: 18px; --sp-cell: 18px; --sp-field: 24px; --sp-label: 8px;
-  --sp-title: 22px; --sp-nav: 44px; --sp-navsec: 28px; --sp-item: 10px; --sp-tile: 14px;
+  --sp-gap: 12px; --sp-head: 12px; --sp-bar: 14px; --sp-sub: 24px; --sp-sec: 56px;
+  --sp-page: 20px; --sp-win: 40px; --sp-top: 20px; --sp-side: 24px;
+  --sp-card: 18px; --sp-kpi: 16px; --sp-row: 14px; --sp-line: 14px; --sp-cell: 14px; --sp-field: 20px; --sp-label: 8px;
+  --sp-title: 20px; --sp-nav: 44px; --sp-navsec: 28px; --sp-item: 8px; --sp-tile: 14px;
 }
-@media (min-width: 640px) { :root { --sp-top: 36px; --sp-bar: 32px; --sp-sec: 56px; --sp-head: 20px; --sp-gap: 24px; --sp-card: 28px; --sp-kpi: 24px; --sp-field: 28px; } }
+@media (min-width: 640px) { :root {
+  --sp-gap: 16px; --sp-head: 14px; --sp-bar: 16px; --sp-sub: 28px; --sp-sec: 64px;
+  --sp-top: 24px; --sp-card: 24px; --sp-kpi: 20px; --sp-field: 24px; --sp-title: 21px;
+} }
+@media (min-width: 1024px) { :root { --sp-nav: 40px; } }
 @layer components {
-  .sp-stack { display: flex; flex-direction: column; gap: var(--sp-sec); }
+  .sp-stack { display: flex; flex-direction: column; gap: var(--sp-sec); } /* topics under each other; each child is one group */
+  .sp-stack > :empty { display: none; }
   .sp-cols, .sp-cards, .sp-fields { display: grid; grid-template-columns: minmax(0, 1fr); } /* one column that may never grow past the screen */
-  .sp-cols { gap: var(--sp-sec) var(--sp-side); }
+  .sp-cols { gap: var(--sp-sub) var(--sp-side); } /* titled blocks of one topic, beside or under each other */
   .sp-cards { gap: var(--sp-gap); }
   .sp-fields { gap: var(--sp-field) 20px; }
   .sp-bleed { margin-inline: calc(var(--sp-page) * -1); padding-inline: var(--sp-page); }
@@ -605,6 +614,7 @@ html.intro .login-page :is(.login-head, .login-sheet) { animation-play-state: pa
   .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: var(--sp-head); }
   .sec > .sec-head { padding-inline: 4px; }
   .sec-head > .btn { flex-shrink: 0; }
+  @media (min-width: 1024px) { .sp-cols > .sec > .sec-head > .btn { margin-block: -6px; } } /* a button must not push its card below the one beside it */
   .sec-title { display: flex; min-width: 0; align-items: center; gap: 8px; font: 700 var(--sp-title)/1.25 var(--font-display); letter-spacing: -.01em; }
   .sec-body { flex: 1; border-radius: 24px; padding: var(--sp-card); }
   /* a list: tools above, rows in the card, paging below */

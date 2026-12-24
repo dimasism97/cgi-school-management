@@ -75,7 +75,7 @@ export default async function Keuangan() {
                 </li>
               ))}
             </ul>
-            <h3 className="mt-5 text-sm font-semibold">Tertua</h3>
+            <h3 className="mt-[var(--sp-sub)] text-sm font-semibold">Tertua</h3>
             <ul className="mt-2 divide-y divide-[var(--line)] text-sm">
               {invoices.slice(0, 6).map((i) => (
                 <li key={i.id}><Link href={`/tagihan/${i.id}`} className="flex justify-between gap-2 py-1.5 hover:underline">

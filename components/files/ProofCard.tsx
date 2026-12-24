@@ -27,7 +27,7 @@ export function ProofCard({ id, path, canWrite }: { id: string; path: string | n
   } : {};
 
   return (
-    <section id="sec-bukti" className={clsx("sec mb-[var(--sp-sec)] scroll-mt-36 transition", over && "ring-4 ring-[var(--color-gold)]")} {...drop}>
+    <section id="sec-bukti" className={clsx("sec scroll-mt-36 transition", over && "ring-4 ring-[var(--color-gold)]")} {...drop}>
       <div className="sec-head">
         <h2 className="sec-title">Bukti bayar</h2>
         {busy && <Loader2 size={16} className="animate-spin text-[var(--ink-2)]" />}

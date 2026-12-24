@@ -69,55 +69,61 @@ export default async function Dashboard() {
       <div className="sp-cards grid-cols-2 md:grid-cols-3">
         {kpis.sort((a, b) => order(a.key) - order(b.key)).map((k, i) => <Kpi key={k.key} i={i} {...k.props} />)}
       </div>
-      <div className="sp-cols mt-[var(--sp-sec)] grid-cols-1 lg:grid-cols-3">
-        <section className="sec lg:col-span-2">
-          <div className="sec-head"><h2 className="sec-title">Jadwal hari ini</h2><Link href="/kalender" className="shrink-0 text-sm text-[var(--color-navy-2)] dark:text-[var(--color-academic)]">Kalender →</Link></div>
-          <div className="sec-body glass"><ul className="-my-[var(--sp-row)] divide-y divide-[var(--line)]">
-            {(today ?? []).length === 0 && <li className="py-8 text-center text-sm text-[var(--ink-2)]">Tidak ada sesi hari ini.</li>}
-            {(today as unknown as { id: string; subject: string; starts_at: string; ends_at: string; mode: string; status: string; student: { full_name: string } | null; teacher: { full_name: string } | null }[] ?? []).map((x) => (
-              <li key={x.id}><Link href={`/jadwal/${x.id}`} className="flex items-center gap-3 py-[var(--sp-row)] transition hover:translate-x-1">
-                <span className="shrink-0 text-[13px] leading-snug font-semibold tabular-nums sm:w-24 sm:text-sm">
-                  {jam(x.starts_at)}<span className="max-sm:hidden">–{jam(x.ends_at)}</span>
-                  <span className="block font-normal text-[var(--ink-2)] sm:hidden">{jam(x.ends_at)}</span>
-                </span>
-                {/* phones: two lines, so subject and student aren't cut off by the teacher's name */}
-                <span className="min-w-0 flex-1 text-sm sm:truncate">
-                  <span className="block truncate sm:inline"><b>{x.subject ?? "Sesi"}</b> · {x.student?.full_name ?? "-"} </span>
-                  <span className="block truncate text-xs text-[var(--ink-2)] sm:inline sm:text-sm">bersama {x.teacher?.full_name ?? "-"}</span>
-                </span>
-                <Chip value={x.mode === "online" ? "terjadwal" : "lead"} label={x.mode === "online" ? "Online" : "Tatap muka"} />
-              </Link></li>
-            ))}
-          </ul></div>
-        </section>
-        <section className="sec">
-          <div className="sec-head"><h2 className="sec-title">Siswa per mode belajar</h2></div>
-          <div className="sec-body glass"><Split data={s.students_by_mode ?? {}} labels={modeLabel} />
-          <h3 className="mt-[calc(var(--sp-card)+4px)] mb-3 text-[15px] font-bold" style={{ fontFamily: "var(--font-display)" }}>Per fase</h3>
-          <Split data={s.students_by_phase ?? {}} /></div>
-        </section>
-        {s.cashflow_6m && (
+      <div className="sp-stack mt-[var(--sp-sec)]">
+        {/* today */}
+        <div className="sp-cols lg:grid-cols-3">
           <section className="sec lg:col-span-2">
-            <div className="sec-head"><h2 className="sec-title">Arus kas 6 bulan</h2>
-              <span className="flex gap-3 text-xs text-[var(--ink-2)]"><span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[var(--color-navy)] dark:bg-[var(--color-academic)]" />Masuk</span><span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[var(--color-gold)]" />Keluar</span></span></div>
-            <div className="sec-body glass"><Bars data={s.cashflow_6m} /></div>
+            <div className="sec-head"><h2 className="sec-title">Jadwal hari ini</h2><Link href="/kalender" className="shrink-0 text-sm text-[var(--color-navy-2)] dark:text-[var(--color-academic)]">Kalender →</Link></div>
+            <div className="sec-body glass"><ul className="-my-[var(--sp-row)] divide-y divide-[var(--line)]">
+              {(today ?? []).length === 0 && <li className="py-8 text-center text-sm text-[var(--ink-2)]">Tidak ada sesi hari ini.</li>}
+              {(today as unknown as { id: string; subject: string; starts_at: string; ends_at: string; mode: string; status: string; student: { full_name: string } | null; teacher: { full_name: string } | null }[] ?? []).map((x) => (
+                <li key={x.id}><Link href={`/jadwal/${x.id}`} className="flex items-center gap-3 py-[var(--sp-row)] transition hover:translate-x-1">
+                  <span className="shrink-0 text-[13px] leading-snug font-semibold tabular-nums sm:w-24 sm:text-sm">
+                    {jam(x.starts_at)}<span className="max-sm:hidden">–{jam(x.ends_at)}</span>
+                    <span className="block font-normal text-[var(--ink-2)] sm:hidden">{jam(x.ends_at)}</span>
+                  </span>
+                  {/* phones: two lines, so subject and student aren't cut off by the teacher's name */}
+                  <span className="min-w-0 flex-1 text-sm sm:truncate">
+                    <span className="block truncate sm:inline"><b>{x.subject ?? "Sesi"}</b> · {x.student?.full_name ?? "-"} </span>
+                    <span className="block truncate text-xs text-[var(--ink-2)] sm:inline sm:text-sm">bersama {x.teacher?.full_name ?? "-"}</span>
+                  </span>
+                  <Chip value={x.mode === "online" ? "terjadwal" : "lead"} label={x.mode === "online" ? "Online" : "Tatap muka"} />
+                </Link></li>
+              ))}
+            </ul></div>
           </section>
-        )}
-        <section className="sec">
-          <div className="sec-head"><h2 className="sec-title">Perlu tindakan</h2></div>
-          <div className="sec-body glass"><ul className="-mx-2 -my-[var(--sp-row)] text-sm">
-            {(follow ?? []).map((l: { id: string; child_name: string | null; parent_name: string; next_followup: string; stage: string }) => (
-              <li key={l.id}><Link href={`/ppdb/${l.id}`} className="flex items-center justify-between gap-2 rounded-xl px-2 py-[var(--sp-row)] hover:bg-white/40 dark:hover:bg-white/5">
-                <span className="truncate">Follow-up {l.child_name ?? l.parent_name}</span><span className="shrink-0 text-xs text-[var(--ink-2)]">{tgl(l.next_followup)}</span></Link></li>
-            ))}
-            {(s.exams_upcoming ?? []).map((e) => (
-              <li key={e.id}><Link href={`/ujian/${e.id}`} className="flex items-center justify-between gap-2 rounded-xl px-2 py-[var(--sp-row)] hover:bg-white/40 dark:hover:bg-white/5">
-                <span className="truncate">Ujian: {e.name}</span><span className="shrink-0 text-xs text-[var(--ink-2)]">tenggat {tgl(e.entry_deadline)}</span></Link></li>
-            ))}
-            {!!s.complaints_open && <li><Link href="/keluhan" className="block rounded-xl px-2 py-[var(--sp-row)] text-red-600 hover:bg-white/40">{s.complaints_open} keluhan belum selesai</Link></li>}
-            {!(follow ?? []).length && !(s.exams_upcoming ?? []).length && !s.complaints_open && <li className="py-6 text-center text-[var(--ink-2)]">Semua beres ✓</li>}
-          </ul></div>
-        </section>
+          <section className="sec">
+            <div className="sec-head"><h2 className="sec-title">Perlu tindakan</h2></div>
+            <div className="sec-body glass"><ul className="-my-[var(--sp-row)] divide-y divide-[var(--line)] text-sm">
+              {(follow ?? []).map((l: { id: string; child_name: string | null; parent_name: string; next_followup: string; stage: string }) => (
+                <li key={l.id}><Link href={`/ppdb/${l.id}`} className="flex items-center justify-between gap-2 py-[var(--sp-row)] transition hover:translate-x-1">
+                  <span className="truncate">Follow-up {l.child_name ?? l.parent_name}</span><span className="shrink-0 text-xs text-[var(--ink-2)]">{tgl(l.next_followup)}</span></Link></li>
+              ))}
+              {(s.exams_upcoming ?? []).map((e) => (
+                <li key={e.id}><Link href={`/ujian/${e.id}`} className="flex items-center justify-between gap-2 py-[var(--sp-row)] transition hover:translate-x-1">
+                  <span className="truncate">Ujian: {e.name}</span><span className="shrink-0 text-xs text-[var(--ink-2)]">tenggat {tgl(e.entry_deadline)}</span></Link></li>
+              ))}
+              {!!s.complaints_open && <li><Link href="/keluhan" className="block py-[var(--sp-row)] text-red-600 transition hover:translate-x-1">{s.complaints_open} keluhan belum selesai</Link></li>}
+              {!(follow ?? []).length && !(s.exams_upcoming ?? []).length && !s.complaints_open && <li className="py-6 text-center text-[var(--ink-2)]">Semua beres ✓</li>}
+            </ul></div>
+          </section>
+        </div>
+        {/* the figures behind it */}
+        <div className="sp-cols lg:grid-cols-3 lg:[&>:only-child]:col-span-3">
+          {s.cashflow_6m && (
+            <section className="sec lg:col-span-2">
+              <div className="sec-head"><h2 className="sec-title">Arus kas 6 bulan</h2>
+                <span className="flex gap-3 text-xs text-[var(--ink-2)]"><span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[var(--color-navy)] dark:bg-[var(--color-academic)]" />Masuk</span><span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[var(--color-gold)]" />Keluar</span></span></div>
+              <div className="sec-body glass"><Bars data={s.cashflow_6m} /></div>
+            </section>
+          )}
+          <section className="sec">
+            <div className="sec-head"><h2 className="sec-title">Siswa per mode belajar</h2></div>
+            <div className="sec-body glass"><Split data={s.students_by_mode ?? {}} labels={modeLabel} />
+            <h3 className="mt-[var(--sp-sub)] mb-3 text-[15px] font-bold" style={{ fontFamily: "var(--font-display)" }}>Per fase</h3>
+            <Split data={s.students_by_phase ?? {}} /></div>
+          </section>
+        </div>
       </div>
     </div>
   );

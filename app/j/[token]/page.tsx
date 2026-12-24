@@ -74,7 +74,7 @@ export default async function SharedSchedule({ params }: { params: Promise<{ tok
         </div>
       </header>
 
-      <div className="rise-in mt-[var(--sp-bar)]">
+      <div className="rise-in mt-[var(--sp-top)]">
         <ScheduleDays feed={feed} from={from} to={to} publicView today={jktToday()} />
       </div>
 

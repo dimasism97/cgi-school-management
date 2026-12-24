@@ -39,7 +39,7 @@ export function YearGrid({ from, today, counts, showSessions, showTodos, qs, pre
 
   return (
     <>
-      <div className="mb-[var(--sp-bar)] grid grid-cols-2 gap-[var(--sp-gap)] sm:grid-cols-4">
+      <div className="mb-[var(--sp-sub)] grid grid-cols-2 gap-[var(--sp-gap)] sm:grid-cols-4">
         {showSessions && <Stat label="Sesi" value={tot.s} />}
         {showSessions && <Stat label="Agenda" value={tot.a} />}
         {showTodos && <Stat label="Tugas selesai" value={`${tot.d}/${tot.t}`} bar={tot.t ? tot.d / tot.t : 0} />}

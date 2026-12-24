@@ -120,7 +120,7 @@ export function MonthGrid({ anchor, from, today, sessions, todos, agenda, meetin
           </div>
         </motion.div>
         <AnimatePresence mode="popLayout" initial={false}>
-          <motion.section key={sel} className="sec mt-[var(--sp-bar)]" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
+          <motion.section key={sel} className="sec mt-[var(--sp-sub)]" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
             <div className="sec-head">
               <h3 className="sec-title text-[17px]">{fmtLong(sel)}</h3>
               <div className="flex items-center gap-3">

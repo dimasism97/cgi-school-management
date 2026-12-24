@@ -27,7 +27,7 @@ export default async function Dokumen({ searchParams }: { searchParams: Promise<
     <div>
       <PageHeader title="Dokumen & Spreadsheet" subtitle="Editor dokumen berkop CGI dan spreadsheet; impor/ekspor .docx, .xlsx, dan PDF" icon="FileText" />
       {perms.dokumen.write && <NewDocBar folders={folders} />}
-      <div className="mt-[var(--sp-bar)] grid gap-[var(--sp-bar)] lg:grid-cols-[220px_1fr] lg:gap-[var(--sp-side)]">
+      <div className="mt-[var(--sp-sec)] grid gap-[var(--sp-bar)] lg:grid-cols-[220px_1fr] lg:gap-[var(--sp-side)]">
         {/* phones: folders as one row of chips; wide screens: a list beside the documents */}
         <nav aria-label="Folder" className="no-scrollbar sp-bleed flex min-w-0 gap-2 overflow-x-auto py-0.5 lg:hidden">
           {[null, ...folders].map((f) => (

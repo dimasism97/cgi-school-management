@@ -24,7 +24,7 @@ export function Kpi({ label, value, money, unit, icon, href, hint, tone, i = 0 }
       {/* phones: label gets the full width (one line), number and icon share the next row, so numbers line up across cards */}
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 sm:items-start sm:gap-x-3">
       <p className="col-span-2 text-[12.5px] leading-snug font-semibold tracking-[-0.01em] text-[var(--ink-2)] sm:col-span-1 sm:pt-0.5 sm:text-[13px]" style={{ fontFamily: "var(--font-display)" }}>{label}</p>
-      <span className={`col-start-2 row-start-2 rounded-lg bg-white/50 p-1.5 sm:row-start-1 sm:rounded-xl sm:p-2 dark:bg-white/10 ${color}`}><Icon name={icon} size={16} /></span>
+      <span className={`col-start-2 row-start-2 rounded-lg bg-white/50 p-1.5 @max-[125px]:hidden sm:row-start-1 sm:rounded-xl sm:p-2 dark:bg-white/10 ${color}`}><Icon name={icon} size={16} /></span>
       <p className="col-start-1 row-start-2 mt-0.5 text-[21px] leading-tight font-extrabold tracking-tight whitespace-nowrap tabular-nums sm:col-span-2 sm:mt-2.5 sm:text-[26px]" style={{ fontFamily: "var(--font-display)" }}
         title={money && value !== null ? `Rp${Math.round(value).toLocaleString("id-ID")}` : undefined}>
         {value === null ? "–" : money ? (

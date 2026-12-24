@@ -46,7 +46,7 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
           scope={sp.s ? { kind: "siswa", id: sp.s } : sp.t ? { kind: "pendidik", id: sp.t } : undefined} />}
         {showSessions && perms.jadwal?.write && <GlassLink href="/jadwal/new?_return=/kalender" variant="primary"><Plus size={16} /> Sesi</GlassLink>}
       </PageHeader>
-      <div className="mb-[var(--sp-bar)]">
+      <div className="mb-[var(--sp-sub)] md:mb-[var(--sp-top)]">
         <CalControls view={view} src={src} canSessions last12={last12} />
         {filterBar}
       </div>

@@ -263,7 +263,7 @@ function MobileDay({ dates, todayJkt, items, card, canWrite, sessUrl, todos, onT
   const list = items.filter((x) => x.day === day).sort((a, b) => a.start - b.start);
   return (
     <div className="md:hidden">
-      <div className="glass mb-[var(--sp-bar)] grid grid-cols-7 gap-1 rounded-[24px] p-2" role="tablist" aria-label="Hari">
+      <div className="glass mb-[var(--sp-top)] grid grid-cols-7 gap-1 rounded-[24px] p-2" role="tablist" aria-label="Hari">
         {DAYS.map((d, i) => {
           const n = items.filter((x) => x.day === i).length + todos.filter((t) => t.due_date === dates[i] && !t.done_at).length + agenda.filter((a) => a.date === dates[i]).length + allDay.filter((m) => jktYmd(m.starts_at) === dates[i]).length;
           return (

@@ -115,8 +115,8 @@ export function Timeline({ filter, feed, people, solo, empty }: { filter: Filter
   return (
     <div>
       {days.map((g) => (
-        <section key={g.d} className="mb-[var(--sp-sec)]">
-          <h2 className="sec-title mb-2 px-1">{dayTitle(g.d, g.at)}</h2>
+        <section key={g.d} className="mb-[var(--sp-sub)]">
+          <h2 className="sec-title mb-[var(--sp-head)] px-1">{dayTitle(g.d, g.at)}</h2>
           <ol className="glass divide-y divide-[var(--line)] rounded-[22px]">{g.items.map((it) => <Line key={it.key} it={it} people={byId} solo={solo} />)}</ol>
         </section>
       ))}

@@ -226,7 +226,7 @@ function TeacherView({ home, today, tab: t0, onPassword }: { home: Extract<Porta
         <Stat n={s.month_count} l="sesi bulan ini" /><Stat n={Number(s.month_hours).toLocaleString("id-ID")} l="jam selesai" /><Stat n={s.upcoming} l="akan datang" />
       </div>}>
       <NextUp scope={scope} today={today} who="teacher" />
-      <div className="mt-[var(--sp-bar)]">
+      <div className="mt-[var(--sp-sub)]">
         <Tabs id="t" value={tab} onChange={setTab} items={[{ key: "jadwal", label: "Jadwal mengajar", icon: CalendarDays }, { key: "siswa", label: "Siswa saya", icon: Users, badge: home.students.length }]} />
         {tab === "jadwal" ? <WeekSchedule scope={scope} today={today} title="Jadwal mengajar" /> : (
           <section>
@@ -291,7 +291,7 @@ function ParentView({ home, today, child, tab: t0, onPassword }: { home: Extract
         </div>
       }>
       <NextUp key={st.id} scope={scope} today={today} who="parent" />
-      <div className="mt-[var(--sp-bar)]">
+      <div className="mt-[var(--sp-sub)]">
         <Tabs id="p" value={tab} onChange={setTab} items={[
           { key: "jadwal", label: "Jadwal", icon: CalendarDays },
           { key: "kehadiran", label: "Kehadiran", icon: ClipboardCheck },
@@ -315,7 +315,7 @@ function Attendance({ c }: { c: Child }) {
   const pct = a.total ? Math.round((a.hadir / a.total) * 100) : null;
   const parts = [{ k: "hadir", n: a.hadir, c: "bg-emerald-500" }, { k: "izin", n: a.izin, c: "bg-amber-400" }, { k: "sakit", n: a.sakit, c: "bg-sky-400" }, { k: "alpa", n: a.alpa, c: "bg-red-500" }];
   return (
-    <section className="space-y-[var(--sp-sec)]">
+    <section className="space-y-[var(--sp-sub)]">
       <div className="glass rounded-[24px] p-[var(--sp-card)]">
         <div className="flex items-end justify-between gap-3">
           <div>

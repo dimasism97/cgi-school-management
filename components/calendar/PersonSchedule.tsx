@@ -58,7 +58,7 @@ export function PersonSchedule({ who, id, name, fullName, total, canWrite, canSh
         {canWrite && <Link href={`/jadwal/new?${newSess}&_return=/${who}/${id}`} className="btn btn-sm btn-primary"><Plus size={14} /> Sesi</Link>}
       </div>
       <Stats who={who} s={stats} />
-      <div className="glass my-[var(--sp-bar)] inline-flex rounded-full p-1" role="tablist" aria-label="Tampilan jadwal">
+      <div className="glass mt-[var(--sp-sub)] mb-[var(--sp-bar)] inline-flex rounded-full p-1" role="tablist" aria-label="Tampilan jadwal">
         {VIEWS.map((v) => (
           <button key={v.key} type="button" role="tab" aria-selected={view === v.key} onClick={() => pick(v.key)}
             className={clsx("relative inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[13px] sm:px-3 font-semibold", view === v.key ? "text-white" : "text-[var(--ink-2)] hover:text-[var(--ink)]")}>
@@ -140,7 +140,7 @@ function Upcoming({ who, id, tick }: { who: Who; id: string; tick: number }) {
   return (
     <div className="glass rounded-[24px] p-[var(--sp-card)]">
       {!days.length && <p className="py-8 text-center text-sm text-[var(--ink-2)]">Tidak ada sesi dalam {weeks} minggu ke depan.</p>}
-      <div className="space-y-[var(--sp-bar)]">
+      <div className="space-y-[var(--sp-sub)]">
         {days.map((d) => (
           <section key={d}>
             <h3 className={clsx("mb-3 px-1 text-[13px] font-bold", d === today ? "text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]" : "text-[var(--ink-2)]")}>{d === today ? "Hari ini · " : d === addDays(today, 1) ? "Besok · " : ""}{fmtLong(d)}</h3>
@@ -265,7 +265,7 @@ function HistoryView({ who, id, name }: { who: Who; id: string; name: string }) 
       {err && <p className="py-6 text-center text-sm text-red-600">{err}</p>}
       {!rows && !err && <Skeleton bare />}
       {rows && !rows.length && <p className="py-8 text-center text-sm text-[var(--ink-2)]">Belum ada riwayat {who === "siswa" ? `belajar ${name}` : "mengajar"} yang cocok.</p>}
-      <div className="space-y-[var(--sp-bar)]">
+      <div className="space-y-[var(--sp-sub)]">
         {groups.map(([m, list]) => (
           <section key={m}>
             <h3 className="mb-3 px-1 text-[13px] font-bold text-[var(--ink-2)]">{fmtMonth(`${m}-01`)} · {list.length} sesi</h3>

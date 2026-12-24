@@ -203,7 +203,7 @@ export function RecordForm({ resKey, id, row, options, prefill, returnTo, varian
   };
   const sectionEls = sections.map((sec, si) => (
         <motion.section key={sec} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 + si * 0.05, duration: 0.5, ease: [0.32, 0.72, 0, 1] }}
-          className={sheet ? "border-b border-[var(--line)] pb-[var(--sp-bar)] last:border-0" : "sec"}>
+          className={sheet ? "border-b border-[var(--line)] pb-[var(--sp-sub)] last:border-0 last:pb-0" : "sec"}>
           {sheet ? <h2 className="mb-[var(--sp-head)] text-[15px] font-bold tracking-wide text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>{sec}</h2> : <div className="sec-head"><h2 className="sec-title">{sec}</h2></div>}
           <div className={clsx("sp-fields md:grid-cols-2", !sheet && "sec-body glass")}>
             {res.fields.filter((f) => (f.section ?? "Data") === sec && !f.hideInForm && !(f.type === "readonly" && !id)).map((f) => (
@@ -225,7 +225,7 @@ export function RecordForm({ resKey, id, row, options, prefill, returnTo, varian
         </motion.section>
   ));
   return (
-    <form key={`${token}-${restoreKey}`} ref={formRef} action={action} onKeyDown={onKeyDown} className="space-y-[var(--sp-bar)]" onInput={onInput}
+    <form key={`${token}-${restoreKey}`} ref={formRef} action={action} onKeyDown={onKeyDown} className={sheet ? "space-y-[var(--sp-sub)]" : "space-y-[var(--sp-bar)]"} onInput={onInput}
       onInvalidCapture={(e) => {
         e.preventDefault();
         const el = e.target as HTMLInputElement;
