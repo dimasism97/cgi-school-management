@@ -1,11 +1,14 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useMotionValue, useTransform, animate } from "motion/react";
-import { RotateCw, WifiOff, Plus, Hand, MoveHorizontal, Menu as MenuIcon, ArrowDown, Palette } from "lucide-react";
+import { Gamepad2, RotateCw, WifiOff, Plus, Hand, MoveHorizontal, Menu as MenuIcon, ArrowDown, Palette } from "lucide-react";
 import { useToast } from "@/components/glass/Toast";
 import { haptic, usePrefs, useMediaNow } from "@/lib/prefs";
 import { registerServiceWorker } from "@/lib/pwa";
+import { useGaze } from "@/lib/gaze";
+import { LoadingGuide } from "./LoadingGuide";
 import { useMeetingAlerts } from "@/components/calendar/MeetingAlerts";
 
 /** Toast queued before a redirect (e.g. "Siswa tersimpan") shows once the new page is on screen. */
@@ -111,9 +114,16 @@ function useLongPressMenu() {
   }, []);
 }
 
-/** Banner while the device is offline; toast when the connection returns. */
+const loadArcade = () => import("@/components/games/Arcade");
+const Arcade = dynamic(loadArcade, { ssr: false });
+
+/** Banner while the device is offline, with the minigames one tap away; toast when the connection returns. */
 function OfflineBanner() {
   const [off, setOff] = useState(false);
+  const [play, setPlay] = useState(false), [arcade, setArcade] = useState(false);
+  // fetch the games once while online, so the service worker has them when the connection drops
+  useEffect(() => { const t = setTimeout(() => { if (navigator.onLine) loadArcade().catch(() => {}); }, 9000); return () => clearTimeout(t); }, []);
+  const openGames = () => { loadArcade().then(() => { setArcade(true); setPlay(true); }, () => location.assign("/offline")); };
   const toast = useToast();
   const router = useRouter();
   useEffect(() => {
@@ -124,14 +134,18 @@ function OfflineBanner() {
     return () => { window.removeEventListener("offline", down); window.removeEventListener("online", up); };
   }, [toast, router]);
   return (
-    <AnimatePresence>
-      {off && (
-        <motion.div role="status" aria-live="polite" initial={{ y: -40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -40, opacity: 0 }}
-          className="fixed top-[calc(var(--sat)+6px)] left-1/2 z-[95] flex -translate-x-1/2 items-center gap-2 rounded-full bg-amber-500 px-4 py-2 text-xs font-semibold text-[#2b1d00] shadow-lg print:hidden">
-          <WifiOff size={14} /> Offline — data terakhir tetap bisa dilihat, perubahan belum bisa disimpan
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <>
+      <AnimatePresence>
+        {off && (
+          <motion.div role="status" aria-live="polite" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }}
+            className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+108px)] z-[80] lg:bottom-6 mx-auto flex w-fit max-w-[calc(100vw-24px)] items-center gap-2.5 rounded-full bg-[#f3b13c] py-1.5 pr-1.5 pl-4 text-[13px] leading-snug font-semibold text-[#2b1d00] shadow-lg print:hidden">
+            <WifiOff size={16} className="shrink-0" /><span>Offline. Perubahan belum bisa disimpan.</span>
+            <button type="button" onClick={openGames} className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[#2b1d00] px-3.5 text-[13px] font-bold text-white active:scale-95"><Gamepad2 size={16} /> Main game</button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {arcade && <Arcade open={play} onClose={() => setPlay(false)} online={!off} />}
+    </>
   );
 }
 
@@ -191,5 +205,6 @@ export function ShellEffects() {
   useLongPressMenu();
   useServiceWorker();
   useMeetingAlerts();
-  return <><PullToRefresh /><OfflineBanner /><PhoneTour /></>;
+  useGaze();
+  return <><PullToRefresh /><LoadingGuide /><OfflineBanner /><PhoneTour /></>;
 }

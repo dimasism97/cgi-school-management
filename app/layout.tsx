@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { TIPS_DESK, TIPS_PHONE } from "@/lib/tips";
 import { NativeApp } from "@/components/native/NativeApp";
 import { Ribbons } from "@/components/brand/Ribbons";
 import { Lockup } from "@/components/brand/Lockup";
@@ -21,11 +22,11 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { themeColor: "#153b59", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
-const themeScript = `try{var t=localStorage.getItem('cgi-theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark');if(/Chrome\\//.test(navigator.userAgent)&&!/Edg\\/|OPR\\//.test('x'))document.documentElement.classList.add('refract');var h=document.documentElement,app=/CGIApp\\//.test(navigator.userAgent);if(app)h.classList.add('native-app');var p=location.pathname;if(!/^\\/(daftar|j\\/|cetak|offline|api)/.test(p)){h.classList.add('intro','intro-ran');if(!/^\\/login/.test(p))h.classList.add('intro-app')}}catch(e){}`;
+const themeScript = `try{var t=localStorage.getItem('cgi-theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark');if(/Chrome\\//.test(navigator.userAgent)&&!/Edg\\/|OPR\\//.test('x'))document.documentElement.classList.add('refract');var h=document.documentElement,app=/CGIApp\\//.test(navigator.userAgent);if(app)h.classList.add('native-app');var p=location.pathname;if(navigator.onLine!==false&&!/^\\/(daftar|j\\/|cetak|offline|api)/.test(p)){h.classList.add('intro','intro-ran');if(!/^\\/login/.test(p))h.classList.add('intro-app')}}catch(e){}`;
 
 // Opening animation (app / installed PWA, once per launch). Waits for the mark sprite and the name's font
 // (max 1.2 s), measures the lockup, hides the native splash, then plays ~3 s (see "opening" in globals.css).
-const introScript = `(function(){var h=document.documentElement;if(!h.classList.contains('intro'))return;var done=0,rm=matchMedia('(prefers-reduced-motion: reduce)').matches;function end(){h.classList.remove('intro','intro-go','intro-app')}var el=document.getElementById('intro');if(el)el.addEventListener('click',end);addEventListener('keydown',end,{once:true});function go(){if(done++)return;var l=document.querySelector('#intro .cgi-lock');if(l)h.style.setProperty('--lw',l.offsetWidth+'px');var c=window.Capacitor,sp=c&&c.Plugins&&c.Plugins.SplashScreen,d=0;if(sp&&sp.hide){try{sp.hide({fadeOutDuration:250})}catch(e){}d=200}setTimeout(function(){h.classList.add('intro-go');setTimeout(end,rm?1400:h.classList.contains('intro-app')?2700:3300)},d)}var n=2,f=function(){if(!--n)requestAnimationFrame(go)},im=new Image();im.onload=im.onerror=f;im.src='/brand/mark_parts.webp';(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(f,f);setTimeout(go,1200);setTimeout(end,6000)})()`;
+const introScript = `(function(){var h=document.documentElement;if(!h.classList.contains('intro'))return;var done=0,rm=matchMedia('(prefers-reduced-motion: reduce)').matches;function end(){h.classList.remove('intro','intro-go','intro-app')}var tp=document.getElementById('intro-tip'),ts=matchMedia('(max-width: 1023px)').matches?${JSON.stringify(TIPS_PHONE)}:${JSON.stringify(TIPS_DESK)};if(tp)tp.textContent=ts[Math.floor(Math.random()*ts.length)];var el=document.getElementById('intro');if(el)el.addEventListener('click',end);addEventListener('keydown',end,{once:true});function go(){if(done++)return;var l=document.querySelector('#intro .cgi-lock');if(l)h.style.setProperty('--lw',l.offsetWidth+'px');var c=window.Capacitor,sp=c&&c.Plugins&&c.Plugins.SplashScreen,d=0;if(sp&&sp.hide){try{sp.hide({fadeOutDuration:250})}catch(e){}d=200}setTimeout(function(){h.classList.add('intro-go');setTimeout(end,rm?1400:h.classList.contains('intro-app')?2700:3300)},d)}var n=2,f=function(){if(!--n)requestAnimationFrame(go)},im=new Image();im.onload=im.onerror=f;im.src='/brand/mark_parts.webp';(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(f,f);setTimeout(go,1200);setTimeout(end,6000)})()`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="intro-glow" />
           <Ribbons id="ir" />
           <Lockup parts className="intro-lock lock-pos" />
+          <div className="intro-load"><span className="intro-bar"><i /></span><p id="intro-tip" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "" }} /></div>
         </div>
         <script dangerouslySetInnerHTML={{ __html: introScript }} />
         <div className="ambient" aria-hidden="true"><i /><i /><i /></div>
