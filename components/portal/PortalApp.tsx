@@ -101,7 +101,7 @@ function useTab<T extends string>(keys: readonly T[], initial?: string) {
 }
 function Tabs<T extends string>({ items, value, onChange, id }: { items: { key: T; label: string; icon: React.ComponentType<{ size?: number; className?: string }>; badge?: number }[]; value: T; onChange: (t: T) => void; id: string }) {
   return (
-    <nav className={clsx("glass sticky top-[max(8px,env(safe-area-inset-top))] z-20 mb-4 flex gap-1 p-1", items.length > 2 ? "rounded-[24px] sm:rounded-full" : "rounded-full")} aria-label="Bagian portal" role="tablist">
+    <nav className={clsx("glass sticky top-[max(8px,var(--sat))] z-20 mb-4 flex gap-1 p-1", items.length > 2 ? "rounded-[24px] sm:rounded-full" : "rounded-full")} aria-label="Bagian portal" role="tablist">
       {items.map((t) => (
         <button key={t.key} type="button" role="tab" aria-selected={value === t.key} onClick={() => onChange(t.key)}
           className={clsx("relative flex min-w-0 flex-1 items-center justify-center rounded-full px-1.5 font-semibold",

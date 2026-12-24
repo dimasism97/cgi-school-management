@@ -51,7 +51,7 @@ export default async function SharedSchedule({ params }: { params: Promise<{ tok
   const period = from === to ? fmt(feed.from, { weekday: "long", day: "numeric", month: "long", year: "numeric" })
     : `${fmt(feed.from, { day: "numeric", month: "short" })} – ${fmt(new Date(Date.parse(feed.to) - 1).toISOString(), { day: "numeric", month: "short", year: "numeric" })}`;
   return (
-    <main className="mx-auto min-h-dvh max-w-[760px] px-3 pt-[max(12px,env(safe-area-inset-top))] pb-12 sm:px-6 sm:pt-8">
+    <main className="mx-auto min-h-dvh max-w-[760px] px-3 pt-[max(12px,var(--sat))] pb-12 sm:px-6 sm:pt-8">
       <header className="rib-card rounded-[26px] bg-[var(--color-navy)] px-5 pt-5 pb-6 text-white shadow-[0_20px_50px_-24px_rgba(21,59,89,.8)] sm:px-8 sm:pt-7">
         <Ribbons id="jr" />
         <div className="absolute inset-x-0 bottom-0 h-[3px] bg-[var(--color-gold)]" />
