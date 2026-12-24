@@ -3,12 +3,14 @@ import { Switch } from "@/components/glass/Switch";
 import { useActionState, useState, useTransition } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Users, UserPlus, Copy, Loader2, KeyRound, Save, Link2, X, Search } from "lucide-react";
+import Link from "next/link";
 import clsx from "clsx";
+import { tgl } from "@/lib/format";
 import { createUser, updateUser, linkPortal } from "@/app/(console)/admin-actions";
 import { ConfirmMorph } from "@/components/glass/ConfirmMorph";
 import { useToast } from "@/components/glass/Toast";
 
-export type U = { id: string; username: string; full_name: string; role: string; title: string | null; is_active: boolean; must_change_password: boolean; teacher_id?: string | null; student_ids?: string[] | null };
+export type U = { id: string; username: string; full_name: string; role: string; title: string | null; is_active: boolean; must_change_password: boolean; teacher_id?: string | null; student_ids?: string[] | null; last_seen_at?: string | null };
 type People = { teachers: { id: string; full_name: string }[]; students: { id: string; full_name: string; guardian_name: string | null }[] };
 type Role = { value: string; label: string; description: string | null };
 
@@ -44,6 +46,7 @@ function Row({ u, roles, me, people }: { u: U; roles: Role[]; me: string; people
         <div className="min-w-0">
           <input className="field !h-9" value={v.full_name} onChange={(e) => setV({ ...v, full_name: e.target.value })} aria-label="Nama" />
           <p className="mt-1 truncate pl-1 text-xs text-[var(--ink-2)]">@{u.username}{u.must_change_password ? " · belum ganti password" : ""}{self ? " · Anda" : ""}</p>
+          <Link href={`/aktivitas?orang=${u.id}&p=30`} className="mt-0.5 inline-block pl-1 text-xs font-semibold text-[var(--color-navy-2)] hover:underline dark:text-[var(--color-academic)]">{u.last_seen_at ? `Terakhir aktif ${tgl(u.last_seen_at, true)}` : "Lihat aktivitas"}</Link>
         </div>
         <select className="field !h-9" value={v.role} disabled={self} onChange={(e) => setV({ ...v, role: e.target.value })} aria-label="Peran">
           {roles.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}

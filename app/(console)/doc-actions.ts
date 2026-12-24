@@ -1,4 +1,5 @@
 "use server";
+import { logActivity } from "@/lib/activity-log";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getMe } from "@/lib/data";
@@ -38,6 +39,16 @@ export async function releaseLock(id: string) {
   await supabase.from("documents").update({ locked_by: null, locked_at: null }).eq("id", id).eq("locked_by", user.id);
 }
 
+/** One line per half hour of editing (the database drops repeats); the map spares the call on most autosaves. */
+const logged = new Map<string, number>();
+async function logEdit(supabase: Awaited<ReturnType<typeof getMe>>["supabase"], user: string, id: string) {
+  const k = `${user}:${id}`, now = Date.now();
+  if (now - (logged.get(k) ?? 0) < 10 * 60e3) return;
+  if (logged.size > 500) logged.clear();
+  logged.set(k, now);
+  await logActivity(supabase, "edit_document", { res: "dokumen", id });
+}
+
 export async function saveDocument(id: string, patch: { title?: string; folder?: string; html?: string; content?: unknown }, snapshot = false) {
   const { supabase, user } = await getMe();
   const { data: d } = await supabase.from("documents").select("locked_by, locked_at, html, content").eq("id", id).single();
@@ -47,6 +58,7 @@ export async function saveDocument(id: string, patch: { title?: string; folder?:
   if (snapshot) await supabase.from("document_versions").insert({ document_id: id, html: d.html, content: d.content });
   const { error } = await supabase.from("documents").update({ ...patch, locked_by: user.id, locked_at: new Date().toISOString() }).eq("id", id);
   if (error) return { error: friendly(error.message) };
+  await logEdit(supabase, user.id, id);
   revalidatePath("/dokumen");
   return { ok: true, at: new Date().toISOString() };
 }
@@ -69,6 +81,7 @@ export async function restoreVersion(docId: string, versionId: number) {
   if (cur) await supabase.from("document_versions").insert({ document_id: docId, html: cur.html, content: cur.content });
   const { error } = await supabase.from("documents").update({ html: v.html, content: v.content }).eq("id", docId);
   if (error) return { error: friendly(error.message) };
+  await logEdit(supabase, user.id, docId);
   revalidatePath(`/dokumen/${docId}`);
   revalidatePath(`/dokumen/${docId}/editor`);
   return { ok: "Versi dipulihkan." };

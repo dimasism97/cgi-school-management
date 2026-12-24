@@ -11,6 +11,7 @@ import { useToast } from "@/components/glass/Toast";
 import { BottomSheet } from "@/components/shell/BottomSheet";
 import { ConfirmMorph } from "@/components/glass/ConfirmMorph";
 import { tgl } from "@/lib/format";
+import { track } from "@/lib/track";
 import { docExtensions } from "@/lib/office/extensions";
 import type { FSheet } from "@/lib/office/xlsx";
 import { DocSurface, FindBar, useFindKeys, StatusBar, useZoom, useOutline, Outline, VersionsPanel, Pop, MenuItem, type Ver } from "./parts";
@@ -30,6 +31,8 @@ type Props = { doc: Doc; versions: Ver[]; canWrite: boolean; lockedBy: string | 
 /** Phones get the full-page Finansia-style screen; tablets and desktops the page below. */
 export function DocViewer(props: Props) {
   const phone = useIsPhone();
+  const id = props.doc.id;
+  useEffect(() => track("open_document", { res: "dokumen", id }), [id]);
   if (phone === null) return <DocSkeleton />;
   return phone ? <MobileDoc {...props} /> : <DesktopViewer {...props} />;
 }

@@ -8,5 +8,7 @@ const nextConfig: NextConfig = {
   },
   experimental: { serverActions: { bodySizeLimit: "8mb" } },
   eslint: { ignoreDuringBuilds: true },
+  // old address of the activity log
+  redirects: async () => [{ source: "/audit", destination: "/aktivitas", permanent: false }],
 };
 export default nextConfig;

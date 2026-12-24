@@ -1,4 +1,5 @@
 "use server";
+import { logActivity } from "@/lib/activity-log";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getMe } from "@/lib/data";
@@ -243,6 +244,7 @@ export async function changePassword(_: R, fd: FormData): Promise<R> {
   const { error } = await supabase.auth.updateUser({ password: p1 });
   if (error) return { error: error.message };
   await supabase.from("profiles").update({ must_change_password: false }).eq("id", user.id);
+  await logActivity(supabase, "password");
   revalidatePath("/", "layout");
   return { ok: "Password berhasil diganti." };
 }
@@ -267,6 +269,7 @@ export async function importRows(kind: "siswa" | "pendidik" | "ppdb" | "kas", ro
     const { error } = await supabase.from(res.table).insert(clean.slice(i, i + 200));
     if (error) return { error: `Baris ${i + 1}–${i + 200}: ${friendly(error.message)}` };
   }
+  await logActivity(supabase, "import", { res: kind, inserted: clean.length });
   revalidatePath("/", "layout");
   return { ok: `${clean.length} baris diimpor ke ${res.title}.` };
 }

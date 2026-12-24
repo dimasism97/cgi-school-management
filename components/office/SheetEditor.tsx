@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { FileDown, Upload, Printer } from "lucide-react";
 import { sheetsToXlsx, xlsxToSheets, download, type FSheet } from "@/lib/office/xlsx";
 import { useToast } from "@/components/glass/Toast";
+import { track } from "@/lib/track";
 
 export function SheetEditor({ title, initial, editable, onChange }: { title: string; initial: FSheet[]; editable: boolean; onChange: (c: FSheet[]) => void }) {
   const ref = useRef<WorkbookInstance>(null);
@@ -20,7 +21,7 @@ export function SheetEditor({ title, initial, editable, onChange }: { title: str
   };
 
   const exportXlsx = async () => {
-    try { download(await sheetsToXlsx(current()), `${title || "spreadsheet"}.xlsx`); }
+    try { download(await sheetsToXlsx(current()), `${title || "spreadsheet"}.xlsx`); track("export", { res: "dokumen", id: location.pathname.split("/")[2], format: "xlsx" }); }
     catch (e) { toast(`Ekspor gagal: ${(e as Error).message}`, "err"); }
   };
   const importXlsx = async (f: File) => {

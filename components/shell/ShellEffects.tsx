@@ -10,6 +10,7 @@ import { registerServiceWorker } from "@/lib/pwa";
 import { useGaze } from "@/lib/gaze";
 import { LoadingGuide } from "./LoadingGuide";
 import { useMeetingAlerts } from "@/components/calendar/MeetingAlerts";
+import { trackPrint } from "@/lib/track";
 
 /** Toast queued before a redirect (e.g. "Siswa tersimpan") shows once the new page is on screen. */
 function useFlash() {
@@ -200,7 +201,24 @@ function useServiceWorker() {
   }), [toast]);
 }
 
+/** Activity log: "terakhir aktif" while the app is on screen (every 4 minutes at most), and pages that get printed. */
+function useActivity() {
+  useEffect(() => {
+    let last = 0;
+    const seen = () => {
+      if (document.visibilityState !== "visible" || !navigator.onLine || Date.now() - last < 230e3) return;
+      last = Date.now();
+      fetch("/api/seen", { method: "POST" }).catch(() => {});
+    };
+    const first = setTimeout(seen, 4000), iv = setInterval(seen, 240e3), print = () => trackPrint();
+    document.addEventListener("visibilitychange", seen);
+    window.addEventListener("beforeprint", print);
+    return () => { clearTimeout(first); clearInterval(iv); document.removeEventListener("visibilitychange", seen); window.removeEventListener("beforeprint", print); };
+  }, []);
+}
+
 export function ShellEffects() {
+  useActivity();
   useFlash();
   useLongPressMenu();
   useServiceWorker();

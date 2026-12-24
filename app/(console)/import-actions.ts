@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { getMe, resolveRefs } from "@/lib/data";
 import { RES, type Field } from "@/lib/resources";
 import { KEYS } from "@/lib/import-keys";
+import { logActivity } from "@/lib/activity-log";
 
 
 type In = Record<string, string | null>;
@@ -89,6 +90,7 @@ export async function importRecords(resKey: string, rows: In[], mode: "insert" |
   }
   revalidatePath("/", "layout");
   failed.sort((a, b) => a.row - b.row);
+  await logActivity(supabase, "import", { res: resKey, inserted, updated, failed: failed.length });
   return { ok: `${inserted} baris ditambahkan, ${updated} diperbarui${failed.length ? `, ${failed.length} gagal` : ""}.`, inserted, updated, failed: failed.slice(0, 200) };
 }
 
@@ -107,7 +109,7 @@ export async function exportRows(resKey: string, filters: Record<string, string>
   const { data, error } = await query.order(ord.column, { ascending: ord.ascending });
   if (error) return { error: error.message };
   const rows = (data ?? []) as Record<string, unknown>[];
-  const refs = await resolveRefs(res, rows);
+  const [refs] = await Promise.all([resolveRefs(res, rows), logActivity(supabase, "export", { res: resKey, format: "xlsx", n: rows.length })]);
   return { rows, refs };
 }
 

@@ -16,6 +16,7 @@ import { RES, optionLabel } from "@/lib/resources";
 import { exportRows, countRows } from "@/app/(console)/import-actions";
 import { writeXlsx } from "@/lib/office/sheetio";
 import { download } from "@/lib/office/xlsx";
+import { track } from "@/lib/track";
 import { display, rupiah } from "@/lib/format";
 import { Chip } from "@/components/glass/Chip";
 import { useToast } from "@/components/glass/Toast";
@@ -192,6 +193,7 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
     const lines = chosen.map((r) => cols.map((c) => `"${display(c, r[c.name], refs[c.name]).replace(/"/g, '""')}"`).join(","));
     const blob = new Blob(["\ufeff" + [head.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
     download(blob, `${res.key}-pilihan.csv`);
+    track("export", { res: res.key, format: "csv", n: chosen.length });
   };
   // inline status edit (chip → menu)
   const inlineStatus = (e: React.MouseEvent, r: Row, f: NonNullable<typeof statusField>) => {
@@ -272,6 +274,7 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
     const lines = rows.map((r) => cols.map((c) => `"${display(c, r[c.name], refs[c.name]).replace(/"/g, '""')}"`).join(","));
     const blob = new Blob(["\ufeff" + [head.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
     download(blob, `${res.key}.csv`);
+    track("export", { res: res.key, format: "csv", n: rows.length });
   };
   const [exporting, setExporting] = useState(false);
   const exportXlsx = async () => {

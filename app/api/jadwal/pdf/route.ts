@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isYmd } from "@/lib/calendar";
 import { daySpan, isoBounds, MAX_DAYS, parseScope, scopeJson, type SchedFeed } from "@/lib/schedule";
 import { pdfName, schedulePdf } from "@/lib/pdf/SchedulePdf";
+import { logActivity } from "@/lib/activity-log";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,6 +19,7 @@ export async function GET(req: Request) {
   if (error || !data) return new Response(error?.message ?? "Gagal memuat jadwal", { status: 403 });
   const feed = data as SchedFeed;
   const pdf = await schedulePdf(feed, { from, to, showEmptyDays: sp.get("kosong") === "0" ? false : undefined });
+  if (sp.get("dl")) await logActivity(supabase, "export", { res: "kalender", format: "pdf", name: pdfName(feed, from, to).replace(/\.pdf$/, "") });
   return new Response(new Uint8Array(pdf), {
     headers: {
       "Content-Type": "application/pdf",

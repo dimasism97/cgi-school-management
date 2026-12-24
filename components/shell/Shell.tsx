@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import clsx from "clsx";
-import { Moon, Sun, LogOut, KeyRound, Search, Keyboard, ChevronLeft, Palette, Menu } from "lucide-react";
+import { Moon, Sun, LogOut, KeyRound, Search, Keyboard, ChevronLeft, Palette, Menu, History } from "lucide-react";
 import Link from "next/link";
 import { Sidebar } from "./Sidebar";
 import { Breadcrumbs, useCrumbs } from "./Breadcrumbs";
@@ -197,6 +197,7 @@ function ShellInner({ nav, perms, user, children, signOut, sheet }: ShellProps) 
                       <div className="px-3 pt-1.5 pb-2 lg:hidden"><p className="truncate font-semibold">{user.name}</p><p className="truncate text-xs text-[var(--ink-2)]">{user.title ?? user.role}</p></div>
                       <Link href="/pengaturan" role="menuitem" className="flex items-center gap-2 rounded-xl px-3 py-2.5 hover:bg-white/50 dark:hover:bg-white/10"><KeyRound size={15} /> Profil & password</Link>
                       <Link href="/pengaturan?tab=tampilan" role="menuitem" className="flex items-center gap-2 rounded-xl px-3 py-2.5 hover:bg-white/50 dark:hover:bg-white/10"><Palette size={15} /> Tampilan</Link>
+                      <Link href="/aktivitas?orang=saya" role="menuitem" className="flex items-center gap-2 rounded-xl px-3 py-2.5 hover:bg-white/50 dark:hover:bg-white/10"><History size={15} /> Aktivitas saya</Link>
                       <button role="menuitem" onClick={() => { setMenu(false); toggleTheme(); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left hover:bg-white/50 sm:hidden dark:hover:bg-white/10">{dark ? <Sun size={15} /> : <Moon size={15} />} Tema {dark ? "terang" : "gelap"}</button>
                       <button role="menuitem" onClick={() => { setMenu(false); window.dispatchEvent(new Event("cgi:shortcuts")); }} className="hidden w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left hover:bg-white/50 sm:flex dark:hover:bg-white/10"><Keyboard size={15} /> Pintasan keyboard <span className="ml-auto"><Kbd>?</Kbd></span></button>
                       <form action={signOut}><button role="menuitem" className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-red-600 hover:bg-white/50 dark:hover:bg-white/10"><LogOut size={15} /> Keluar</button></form>

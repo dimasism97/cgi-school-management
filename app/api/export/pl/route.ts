@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 import { createClient } from "@/lib/supabase/server";
+import { logActivity } from "@/lib/activity-log";
 
 export const runtime = "nodejs";
 
@@ -40,7 +41,7 @@ export async function GET() {
   ws.eachRow((r) => r.eachCell((c) => { if (!c.font?.name) c.font = { ...(c.font ?? {}), name: "Arial" }; }));
   ws.views = [{ state: "frozen", xSplit: 1, ySplit: 4 }];
 
-  const buf = await wb.xlsx.writeBuffer();
+  const [buf] = await Promise.all([wb.xlsx.writeBuffer(), logActivity(supabase, "export", { res: "keuangan", format: "xlsx", name: "Laba-Rugi" })]);
   return new Response(buf as unknown as BodyInit, {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

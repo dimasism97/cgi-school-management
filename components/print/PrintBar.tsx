@@ -1,7 +1,15 @@
 "use client";
+import { useEffect } from "react";
 import { Printer, ArrowLeft } from "lucide-react";
+import { trackPrint } from "@/lib/track";
+import { periodFromParams } from "@/lib/summary";
 
 export function PrintBar() {
+  useEffect(() => {
+    const log = () => trackPrint(location.pathname.startsWith("/cetak/ringkasan") ? periodFromParams(Object.fromEntries(new URLSearchParams(location.search))).label : undefined);
+    window.addEventListener("beforeprint", log);
+    return () => window.removeEventListener("beforeprint", log);
+  }, []);
   return (
     <div className="no-print mx-auto mb-4 flex w-[210mm] max-w-full justify-between px-2">
       <button className="btn btn-sm" onClick={() => (history.length > 1 ? history.back() : window.close())}><ArrowLeft size={14} /> Kembali</button>

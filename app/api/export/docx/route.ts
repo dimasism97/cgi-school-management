@@ -1,6 +1,7 @@
 import HTMLtoDOCX from "html-to-docx";
 import { createClient } from "@/lib/supabase/server";
 import { validPath } from "@/lib/files";
+import { logActivity } from "@/lib/activity-log";
 
 export const runtime = "nodejs";
 
@@ -38,6 +39,7 @@ export async function POST(req: Request) {
     header: true, footer: true, pageNumber: true, table: { row: { cantSplit: true } },
     margins: { top: 1440, right: 1260, bottom: 1440, left: 1260 },
   }, FOOTER);
+  await logActivity(supabase, "export", { res: "dokumen", id, format: "docx" });
   const safe = doc.title.replace(/[^\w\s.-]/g, "").trim() || "dokumen";
   return new Response(buf as unknown as BodyInit, {
     headers: {

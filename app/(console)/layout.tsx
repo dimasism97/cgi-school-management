@@ -4,10 +4,12 @@ import { getMe, ROLE_LABEL } from "@/lib/data";
 import { buildNav, NAV_GROUPS } from "@/lib/resources";
 import { createClient } from "@/lib/supabase/server";
 import { headers } from "next/headers";
+import { logActivity } from "@/lib/activity-log";
 
 async function signOut() {
   "use server";
   const supabase = await createClient();
+  await logActivity(supabase, "logout");
   await supabase.auth.signOut();
   redirect("/login");
 }

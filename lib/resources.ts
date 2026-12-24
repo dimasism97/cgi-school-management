@@ -637,7 +637,7 @@ export const STATIC_PAGES: Record<string, { label: string; icon: string; group: 
   kalender: { label: "Kalender", icon: "CalendarDays", group: "Operasional", module: "jadwal" },
   keuangan: { label: "Ringkasan Keuangan", icon: "PieChart", group: "Keuangan", module: "keuangan" },
   dokumen: { label: "Dokumen & Spreadsheet", icon: "FileText", group: "Administrasi", module: "dokumen" },
-  audit: { label: "Audit Log", icon: "History", group: "Pengaturan", module: "pengaturan" },
+  aktivitas: { label: "Log Aktivitas", icon: "History", group: "Pengaturan", module: "pengaturan" },
   pengaturan: { label: "Pengaturan", icon: "Settings", group: "Pengaturan", module: "dashboard" },
 };
 
@@ -653,7 +653,7 @@ export function buildNav(): Record<string, NavItem[]> {
     ["Keuangan", "keuangan"], ["Keuangan", "@tagihan"], ["Keuangan", "@kas"], ["Keuangan", "@honor"], ["Keuangan", "@tarif"],
     ["Administrasi", "dokumen"], ["Administrasi", "@surat"], ["Administrasi", "@inventaris"], ["Administrasi", "@keluhan"],
     ["Mutu", "@sasaran-mutu"], ["Mutu", "@risiko"], ["Mutu", "@ncr"],
-    ["Pengaturan", "@semester"], ["Pengaturan", "audit"], ["Pengaturan", "pengaturan"],
+    ["Pengaturan", "@semester"], ["Pengaturan", "aktivitas"], ["Pengaturan", "pengaturan"],
   ];
   for (const [grp, k] of order) {
     if (k.startsWith("@")) {

@@ -43,6 +43,7 @@ export function NativeApp() {
     const { print, open } = window;
     window.print = () => {
       const job = nativePrint();
+      window.dispatchEvent(new Event("beforeprint")); // the iPhone print sheet is not the browser's: tell the activity log
       if (job) job.catch((err) => alert((err as Error)?.message || "Gagal mencetak"));
       else alert("Mencetak belum bisa dari aplikasi. Gunakan tombol PDF / Bagikan, atau buka halaman ini di browser.");
     };

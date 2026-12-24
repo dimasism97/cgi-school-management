@@ -15,7 +15,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
   const { supabase, profile, perms } = await getMe();
   const isBoss = profile.role === "pimpinan";
   const [{ data: users }, { data: roles }, { data: matrix }, { count: demoCount }] = await Promise.all([
-    supabase.from("profiles").select("id, username, full_name, role, title, is_active, must_change_password, teacher_id, student_ids").order("full_name"),
+    supabase.from("profiles").select("id, username, full_name, role, title, is_active, must_change_password, teacher_id, student_ids, last_seen_at").order("full_name"),
     supabase.from("roles").select("role, label, description, sort").order("sort"),
     supabase.from("permissions").select("role, module, can_read, can_write"),
     supabase.from("students").select("id", { count: "exact", head: true }).eq("is_demo", true),

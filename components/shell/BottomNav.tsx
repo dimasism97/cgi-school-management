@@ -8,7 +8,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import clsx from "clsx";
-import { Plus, Search, Upload, LayoutGrid, Briefcase, BookOpen, Wallet, FolderOpen, Target, Settings, ListTodo, LayoutDashboard, UserRound, KeyRound, Palette, Moon, Sun, LogOut, Keyboard, Menu, ChevronRight, type LucideIcon } from "lucide-react";
+import { Plus, Search, Upload, LayoutGrid, Briefcase, BookOpen, Wallet, FolderOpen, Target, Settings, ListTodo, LayoutDashboard, UserRound, KeyRound, Palette, Moon, Sun, LogOut, Keyboard, Menu, ChevronRight, History, type LucideIcon } from "lucide-react";
 import { BottomSheet } from "./BottomSheet";
 import { todoBadge } from "@/app/(console)/todo/actions";
 import { Icon } from "@/components/glass/Icon";
@@ -206,6 +206,7 @@ export function BottomNav({ nav, perms, hidden, user, dark, onToggleTheme, signO
         <div className="space-y-0.5">
           <Link href="/pengaturan" onClick={() => setAcct(false)} className={row}><KeyRound size={18} className="text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]" /><span className="flex-1">Profil & password</span><ChevronRight size={16} className="text-[var(--ink-2)]" /></Link>
           <Link href="/pengaturan?tab=tampilan" onClick={() => setAcct(false)} className={row}><Palette size={18} className="text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]" /><span className="flex-1">Tampilan</span><ChevronRight size={16} className="text-[var(--ink-2)]" /></Link>
+          <Link href="/aktivitas?orang=saya" onClick={() => setAcct(false)} className={row}><History size={18} className="text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]" /><span className="flex-1">Aktivitas saya</span><ChevronRight size={16} className="text-[var(--ink-2)]" /></Link>
           {byHref.has("/pengaturan") && perms.pengaturan?.read && <Link href="/pengaturan?tab=pengguna" onClick={() => setAcct(false)} className={row}><Settings size={18} className="text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]" /><span className="flex-1">Pengaturan sekolah</span><ChevronRight size={16} className="text-[var(--ink-2)]" /></Link>}
           <label className={clsx(row, "cursor-pointer")}><Moon size={18} className="text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]" /><span className="flex-1">Tema gelap</span><Switch checked={dark} onChange={onToggleTheme} /></label>
           <button onClick={() => { setAcct(false); window.dispatchEvent(new Event("cgi:shortcuts")); }} className={clsx(row, "hidden [@media(pointer:fine)]:flex")}><Keyboard size={18} className="text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]" /><span className="flex-1">Pintasan keyboard</span></button>
