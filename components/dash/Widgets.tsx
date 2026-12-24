@@ -3,28 +3,39 @@ import { animate, motion, useInView, useMotionValue, useTransform } from "motion
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/glass/Icon";
+import { rupiahShort } from "@/lib/format";
 
-export function CountUp({ value, money }: { value: number; money?: boolean }) {
+export function CountUp({ value, money, short }: { value: number; money?: boolean; /** Rp8,7 jt instead of Rp8.700.000 */ short?: boolean }) {
   const mv = useMotionValue(0);
-  const text = useTransform(mv, (v) => (money ? "Rp" : "") + Math.round(v).toLocaleString("id-ID"));
+  const text = useTransform(mv, (v) => (short ? rupiahShort(v) : (money ? "Rp" : "") + Math.round(v).toLocaleString("id-ID")));
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true });
   useEffect(() => { if (inView) animate(mv, value, { duration: 1.1, ease: [0.32, 0.72, 0, 1] }); }, [inView, value, mv]);
   return <motion.span ref={ref}>{text}</motion.span>;
 }
 
-export function Kpi({ label, value, money, icon, href, hint, tone, i = 0 }:
-  { label: string; value: number; money?: boolean; icon: string; href?: string; hint?: string; tone?: "gold" | "navy" | "red" | "green"; i?: number }) {
+/** One number on a card. Money shows short (Rp8,7 jt) while the card is narrow, in full once it has the room. */
+export function Kpi({ label, value, money, unit, icon, href, hint, tone, i = 0 }:
+  { label: string; value: number | null; money?: boolean; unit?: string; icon: string; href?: string; hint?: string; tone?: "gold" | "navy" | "red" | "green"; i?: number }) {
   const color = tone === "red" ? "text-red-600" : tone === "green" ? "text-emerald-600" : tone === "gold" ? "text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]" : "text-[var(--color-navy-2)] dark:text-[var(--color-academic)]";
   const inner = (
     <motion.div initial={{ opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: 0.04 * i, duration: 0.55, ease: [0.32, 0.72, 0, 1] }}
-      whileHover={{ y: -3 }} className="glass h-full rounded-[24px] p-5">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-[12px] font-semibold tracking-wide text-[var(--ink-2)] uppercase" style={{ fontFamily: "var(--font-display)" }}>{label}</p>
-        <span className={`rounded-xl bg-white/50 p-2 dark:bg-white/10 ${color}`}><Icon name={icon} size={18} /></span>
+      whileHover={{ y: -3 }} className="glass @container h-full rounded-[20px] p-3.5 sm:rounded-[24px] sm:p-5">
+      {/* phones: label gets the full width (one line), number and icon share the next row, so numbers line up across cards */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 sm:items-start sm:gap-x-3">
+      <p className="col-span-2 text-[12.5px] leading-snug font-semibold tracking-[-0.01em] text-[var(--ink-2)] sm:col-span-1 sm:pt-0.5 sm:text-[12px] sm:tracking-wide sm:uppercase" style={{ fontFamily: "var(--font-display)" }}>{label}</p>
+      <span className={`col-start-2 row-start-2 rounded-lg bg-white/50 p-1.5 sm:row-start-1 sm:rounded-xl sm:p-2 dark:bg-white/10 ${color}`}><Icon name={icon} size={16} /></span>
+      <p className="col-start-1 row-start-2 mt-0.5 text-[21px] leading-tight font-extrabold tracking-tight whitespace-nowrap tabular-nums sm:col-span-2 sm:mt-2.5 sm:text-[26px]" style={{ fontFamily: "var(--font-display)" }}
+        title={money && value !== null ? `Rp${Math.round(value).toLocaleString("id-ID")}` : undefined}>
+        {value === null ? "–" : money ? (
+          <>
+            <span className="@[210px]:hidden"><CountUp value={value} short /></span>
+            <span className="hidden @[210px]:inline"><CountUp value={value} money /></span>
+          </>
+        ) : <><CountUp value={value} />{unit}</>}
+      </p>
       </div>
-      <p className="mt-3 text-[28px] leading-none font-extrabold tracking-tight" style={{ fontFamily: "var(--font-display)" }}><CountUp value={value} money={money} /></p>
-      {hint && <p className="mt-2 text-xs text-[var(--ink-2)]">{hint}</p>}
+      {hint && <p className="mt-1 text-xs leading-snug text-[var(--ink-2)] sm:mt-1.5">{hint}</p>}
     </motion.div>
   );
   return href ? <Link href={href} className="block h-full">{inner}</Link> : inner;
@@ -88,13 +99,13 @@ export function NextUp({ sessions }: { sessions: Sess[] }) {
   const next = sessions.find((s) => +new Date(s.starts_at) > now);
   const hhmm = (iso: string) => new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
   if (live) return (
-    <Link href={`/jadwal/${live.id}`} className="flex items-center gap-2 text-sm">
-      <span className="relative flex h-2.5 w-2.5"><span className="absolute inset-0 animate-ping rounded-full bg-emerald-500/60" /><span className="relative h-2.5 w-2.5 rounded-full bg-emerald-500" /></span>
+    <Link href={`/jadwal/${live.id}`} className="flex min-w-0 items-center gap-2 text-sm">
+      <span className="relative flex h-2.5 w-2.5 shrink-0"><span className="absolute inset-0 animate-ping rounded-full bg-emerald-500/60" /><span className="relative h-2.5 w-2.5 rounded-full bg-emerald-500" /></span>
       <span className="truncate"><b>Berlangsung</b> · {live.subject ?? "Sesi"} · {live.student?.full_name ?? ""} <span className="text-[var(--ink-2)]">sampai {hhmm(live.ends_at)}</span></span>
     </Link>
   );
   if (next) return (
-    <Link href={`/jadwal/${next.id}`} className="flex items-center gap-2 text-sm">
+    <Link href={`/jadwal/${next.id}`} className="flex min-w-0 items-center gap-2 text-sm">
       <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--color-gold)]" />
       <span className="truncate"><b>Berikutnya {hhmm(next.starts_at)}</b> · {next.subject ?? "Sesi"} · {next.student?.full_name ?? ""} <span className="text-[var(--ink-2)]">{human(mins(+new Date(next.starts_at) - now))} lagi</span></span>
     </Link>

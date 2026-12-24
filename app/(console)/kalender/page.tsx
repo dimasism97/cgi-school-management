@@ -41,7 +41,7 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
         <GlassLink href={prevHref} icon title="Sebelumnya"><ChevronLeft size={17} /></GlassLink>
         <GlassLink href={`/kalender${keep ? `?${keep}` : ""}`}>{nowLabel}</GlassLink>
         <GlassLink href={nextHref} icon title="Berikutnya"><ChevronRight size={17} /></GlassLink>
-        {showAgenda && <GlassLink href={`${href(anchor)}&hari=${from <= today && today <= to ? today : anchor}&agenda=new`} variant={showSessions && perms.jadwal?.write ? undefined : "primary"}><CalendarPlus size={16} /> Agenda</GlassLink>}
+        {showAgenda && <GlassLink href={`${href(anchor)}&hari=${from <= today && today <= to ? today : anchor}&agenda=new`} variant={showSessions && perms.jadwal?.write ? undefined : "primary"} className={view === "tahun" ? undefined : "max-sm:hidden"}><CalendarPlus size={16} /> Agenda</GlassLink>}
         {canSessions && <ShareSchedule pickScope anchor={anchor} range={view === "bulan" ? "bulan" : "minggu"}
           scope={sp.s ? { kind: "siswa", id: sp.s } : sp.t ? { kind: "pendidik", id: sp.t } : undefined} />}
         {showSessions && perms.jadwal?.write && <GlassLink href="/jadwal/new?_return=/kalender" variant="primary"><Plus size={16} /> Sesi</GlassLink>}

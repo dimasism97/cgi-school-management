@@ -62,7 +62,7 @@ function PullToRefresh() {
     return () => { window.removeEventListener("touchstart", down); window.removeEventListener("touchmove", move); window.removeEventListener("touchend", up); window.removeEventListener("touchcancel", up); };
   }, [router, y]);
   return (
-    <motion.div aria-hidden className="pointer-events-none fixed top-0 left-1/2 z-[70] -ml-5 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--th-bg)] text-[var(--color-navy)] shadow-lg dark:text-white"
+    <motion.div aria-hidden className="pointer-events-none fixed top-[var(--sat)] left-1/2 z-[70] -ml-5 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--th-bg)] text-[var(--color-navy)] shadow-lg dark:text-white"
       style={{ y, opacity, scale }}>
       <motion.span style={{ rotate }} className={busy ? "animate-spin" : ""}><RotateCw size={18} /></motion.span>
     </motion.div>
@@ -79,8 +79,10 @@ function useLongPressMenu() {
     let timer = 0, sx = 0, sy = 0, fired = false;
     let target: HTMLElement | null = null;
     const nativeSeen = { v: false };
-    const onNative = () => { nativeSeen.v = true; };
+    let multi = false; // several fingers down: a screenshot gesture or a pinch, never a long press
+    const onNative = (e: Event) => { if (multi) { e.preventDefault(); e.stopImmediatePropagation(); return; } nativeSeen.v = true; };
     const down = (e: TouchEvent) => {
+      if (e.touches.length > 1) { multi = true; clearTimeout(timer); target = null; return; }
       const t = e.target as HTMLElement;
       target = t.closest<HTMLElement>("[data-href], a[href^='/'], [data-ctx-phone]");
       if (!target || t.closest("[data-hold], input, textarea, select, [role='dialog'], .ProseMirror")) { target = null; return; }
@@ -93,18 +95,18 @@ function useLongPressMenu() {
       }, 520);
     };
     const move = (e: TouchEvent) => { if (Math.hypot(e.touches[0].clientX - sx, e.touches[0].clientY - sy) > 10) clearTimeout(timer); };
-    const up = (e: TouchEvent) => { clearTimeout(timer); if (fired) { e.preventDefault(); fired = false; } };
+    const up = (e: TouchEvent) => { clearTimeout(timer); if (!e.touches.length) multi = false; if (fired) { e.preventDefault(); fired = false; } };
     // swallow the click that follows a long press
     const click = (e: MouseEvent) => { if (fired) { e.preventDefault(); e.stopPropagation(); fired = false; } };
     document.addEventListener("contextmenu", onNative, true);
     window.addEventListener("touchstart", down, { passive: true });
     window.addEventListener("touchmove", move, { passive: true });
-    window.addEventListener("touchend", up);
+    window.addEventListener("touchend", up); window.addEventListener("touchcancel", up);
     window.addEventListener("click", click, true);
     return () => {
       clearTimeout(timer);
       document.removeEventListener("contextmenu", onNative, true);
-      window.removeEventListener("touchstart", down); window.removeEventListener("touchmove", move); window.removeEventListener("touchend", up); window.removeEventListener("click", click, true);
+      window.removeEventListener("touchstart", down); window.removeEventListener("touchmove", move); window.removeEventListener("touchend", up); window.removeEventListener("touchcancel", up); window.removeEventListener("click", click, true);
     };
   }, []);
 }
@@ -125,7 +127,7 @@ function OfflineBanner() {
     <AnimatePresence>
       {off && (
         <motion.div role="status" aria-live="polite" initial={{ y: -40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -40, opacity: 0 }}
-          className="fixed top-[calc(env(safe-area-inset-top)+6px)] left-1/2 z-[95] flex -translate-x-1/2 items-center gap-2 rounded-full bg-amber-500 px-4 py-2 text-xs font-semibold text-[#2b1d00] shadow-lg print:hidden">
+          className="fixed top-[calc(var(--sat)+6px)] left-1/2 z-[95] flex -translate-x-1/2 items-center gap-2 rounded-full bg-amber-500 px-4 py-2 text-xs font-semibold text-[#2b1d00] shadow-lg print:hidden">
           <WifiOff size={14} /> Offline — data terakhir tetap bisa dilihat, perubahan belum bisa disimpan
         </motion.div>
       )}

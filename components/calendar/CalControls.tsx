@@ -50,7 +50,7 @@ export function CalControls({ view, src, canSessions, last12 }: { view: CalView;
   }, [view, src, last12]);
 
   return (
-    <div className={clsx("mb-3 flex flex-wrap items-center gap-2 transition-opacity", pending && "opacity-60")}>
+    <div className={clsx("mb-3 flex flex-wrap items-center gap-1.5 transition-opacity sm:gap-2", pending && "opacity-60")}>
       <Seg label="Tampilan" id="cal-v" value={view} onChange={(v) => go({ v: v === "minggu" ? null : v, r: v === "tahun" && last12 ? "12" : null })}
         options={VIEWS.map((o) => ({ key: o.key, label: o.label, icon: CalendarDays }))} />
       {canSessions && (
@@ -72,9 +72,9 @@ function Seg<K extends string>({ label, id, value, options, onChange }: { label:
         const on = o.key === value; const I = o.icon;
         return (
           <button key={o.key} type="button" role="radio" aria-checked={on} title={o.title} onClick={() => !on && onChange(o.key)}
-            className={clsx("relative flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors sm:text-[13px]", on ? "text-white" : "text-[var(--ink-2)] hover:text-[var(--ink)]")}>
+            className={clsx("relative flex h-9 items-center gap-1.5 rounded-full px-[7px] text-xs sm:h-8 sm:px-3 font-semibold transition-colors sm:text-[13px]", on ? "text-white" : "text-[var(--ink-2)] hover:text-[var(--ink)]")}>
             {on && <motion.span layoutId={`${id}-pill`} className="absolute inset-0 rounded-full bg-[var(--color-navy)]" transition={{ type: "spring", stiffness: 520, damping: 40 }} />}
-            {I && id === "cal-src" && <I size={14} className="relative" />}
+            {I && id === "cal-src" && <I size={14} className="relative max-sm:hidden" />}
             <span className="relative">{o.label}</span>
           </button>
         );

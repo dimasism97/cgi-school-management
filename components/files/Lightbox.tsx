@@ -20,7 +20,7 @@ export function Lightbox({ src, title, download, onClose }: { src: string | null
       {src && (
         <motion.div className="fixed inset-0 z-[95] flex flex-col bg-[#071019]/92" role="dialog" aria-modal="true" aria-label={title ?? "Foto"}
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} onClick={onClose}>
-          <div className="flex shrink-0 items-center gap-2 px-4 pt-[max(.75rem,env(safe-area-inset-top))] pb-2 text-white" onClick={(e) => e.stopPropagation()}>
+          <div className="flex shrink-0 items-center gap-2 px-4 pt-[max(.75rem,var(--sat))] pb-2 text-white" onClick={(e) => e.stopPropagation()}>
             <p className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</p>
             {download && <a href={download} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-white/10" aria-label="Unduh"><Download size={18} /></a>}
             <button onClick={onClose} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-white/10" aria-label="Tutup"><X size={20} /></button>

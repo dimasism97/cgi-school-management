@@ -84,7 +84,8 @@ export function DetailTabs({ tabs, panels, initial, param = "tab" }: { tabs: Tab
   // docked state (adds the stronger bar look once it sticks under the header)
   useEffect(() => {
     const el = sentinel.current; if (!el) return;
-    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting && e.boundingClientRect.top < 0), { rootMargin: "-90px 0px 0px 0px" });
+    const line = Math.max(68, parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--hdr")) || 0) + 1; // bottom of the header (taller with a status bar)
+    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting && e.boundingClientRect.top <= line), { rootMargin: `-${Math.round(line)}px 0px 0px 0px` });
     io.observe(el); return () => io.disconnect();
   }, []);
   useEffect(() => {
@@ -102,7 +103,7 @@ export function DetailTabs({ tabs, panels, initial, param = "tab" }: { tabs: Tab
     // keep the bar where it is: if it is docked, bring the new tab's top right under it
     const s = sentinel.current;
     if (s && stuck) {
-      const hdr = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--hdr")) || 0;
+      const hdr = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--hdr")) || 68;
       scrollTo({ top: Math.max(0, s.getBoundingClientRect().top + scrollY - hdr - 4) });
     }
     setLeaving((l) => ({ id: from, dir, n: (l?.n ?? 0) + 1 }));
@@ -193,7 +194,7 @@ export function DetailTabs({ tabs, panels, initial, param = "tab" }: { tabs: Tab
     <>
       <div ref={sentinel} aria-hidden className="h-0" />
       {/* the wrapper sticks; its top strip fades the page out between the header and the bar */}
-      <div className={clsx("sticky top-[calc(var(--hdr)+env(safe-area-inset-top))] z-20 mb-4 pt-2 transition-[top] duration-300 print:hidden",
+      <div className={clsx("sticky top-[var(--hdr)] z-20 mb-4 pt-2 transition-[top] duration-300 print:hidden",
         stuck && "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-5 before:bg-[linear-gradient(to_bottom,var(--bg-1)_55%,transparent)] before:content-['']",
         stuck && "after:pointer-events-none after:absolute after:inset-x-2 after:top-full after:h-4 after:bg-[linear-gradient(to_bottom,color-mix(in_srgb,var(--bg-1)_85%,transparent),transparent)] after:content-['']")}>
       <nav ref={bar} aria-label="Bagian halaman"

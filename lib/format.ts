@@ -4,6 +4,13 @@ import { optionLabel } from "@/lib/resources";
 export const rupiah = (n: unknown) =>
   n === null || n === undefined || n === "" ? "" : "Rp" + Number(n).toLocaleString("id-ID", { maximumFractionDigits: 0 });
 
+/** "Rp8,7 jt" / "Rp1,2 M" / "Rp450 rb"; below 10 ribu the full amount. For narrow cards and phones. */
+export function rupiahShort(n: number | null | undefined) {
+  const v = Math.round(Number(n ?? 0)), a = Math.abs(v);
+  const f = (x: number, d: number) => x.toLocaleString("id-ID", { maximumFractionDigits: d });
+  return "Rp" + (a >= 999_500_000 ? `${f(v / 1e9, 1)} M` : a >= 999_500 ? `${f(v / 1e6, 1)} jt` : a >= 1e4 ? `${f(v / 1e3, 0)} rb` : f(v, 0));
+}
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 export function tgl(v: unknown, withTime = false) {
   if (!v) return "";

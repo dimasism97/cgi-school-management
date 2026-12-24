@@ -25,7 +25,7 @@ function Panel({ type, drive, who, onClose }: { type: Machine; drive?: string | 
     <div className="fixed inset-0 z-[80]" onClick={(e) => e.stopPropagation()} onContextMenu={(e) => e.stopPropagation()}>
       <motion.div className="absolute inset-0 bg-[#0b1724]/25" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
       <motion.aside role="dialog" aria-label={`Profil STIFIn ${m.name}`} initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={{ duration: 0.4, ease: EASE }}
-        className="glass absolute inset-y-0 right-0 w-full overflow-y-auto p-6 sm:inset-y-3 sm:right-3 sm:w-[440px] sm:rounded-[28px]">
+        className="glass absolute inset-y-0 right-0 w-full overflow-y-auto p-6 pt-[max(1.5rem,calc(var(--sat)+10px))] sm:inset-y-3 sm:pt-6 sm:right-3 sm:w-[440px] sm:rounded-[28px]">
         <div className="flex items-start gap-3">
           <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-xl font-extrabold text-white" style={{ background: m.color, fontFamily: "var(--font-display)" }}>{code}</span>
           <div className="min-w-0 flex-1">

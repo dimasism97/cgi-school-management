@@ -8,6 +8,7 @@ import clsx from "clsx";
 import { Icon } from "@/components/glass/Icon";
 import { takeMorphOrigin } from "@/lib/morph";
 import { haptic, useMediaNow } from "@/lib/prefs";
+import { SHEET_OUT } from "@/lib/motion";
 
 const EASE = [0.32, 0.72, 0, 1] as const;
 const SheetContext = createContext<(() => void) | null>(null);
@@ -43,8 +44,8 @@ export function SideSheet({ title, subtitle, icon, children }: { title: string; 
 
   // both axes in every variant, so switching phone ⇄ desktop mid-animation can never leave the sheet off-screen
   const slide = phone
-    ? { initial: { x: 0, y: "100%" }, animate: { x: 0, y: 0 }, exit: { x: 0, y: "100%" }, transition: { duration: 0.42, ease: EASE } }
-    : { initial: { x: "100%", y: 0 }, animate: { x: 0, y: 0 }, exit: { x: "100%", y: 0 }, transition: { duration: 0.42, ease: EASE } };
+    ? { initial: { x: 0, y: "100%" }, animate: { x: 0, y: 0 }, exit: { x: 0, y: "100%", transition: SHEET_OUT }, transition: { duration: 0.42, ease: EASE } }
+    : { initial: { x: "100%", y: 0 }, animate: { x: 0, y: 0 }, exit: { x: "100%", y: 0, transition: SHEET_OUT }, transition: { duration: 0.42, ease: EASE } };
   const asideRef = useRef<HTMLElement>(null);
   useFocusTrap(asideRef, true);
 
@@ -60,8 +61,8 @@ export function SideSheet({ title, subtitle, icon, children }: { title: string; 
               dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0.06, bottom: 0.75 }} onDragEnd={onDragEnd}
               className={clsx("glass pointer-events-auto absolute flex flex-col overflow-hidden",
                 phone
-                  ? clsx("inset-x-0 bottom-0 rounded-t-[28px] pb-[env(safe-area-inset-bottom)] transition-[height] duration-300", full ? "h-[calc(100dvh-env(safe-area-inset-top)-8px)]" : "max-h-[88dvh]")
-                  : "inset-y-3 right-3 w-[min(680px,calc(100vw-1.5rem))] rounded-[28px]")}>
+                  ? clsx("inset-x-0 bottom-0 rounded-t-[28px] pb-[env(safe-area-inset-bottom)] transition-[height] duration-300", full ? "h-[calc(100dvh-var(--sat)-8px)]" : "max-h-[88dvh]")
+                  : "top-[max(12px,var(--sat))] right-3 bottom-3 w-[min(680px,calc(100vw-1.5rem))] rounded-[28px]")}>
               {phone && (
                 <div className="flex shrink-0 touch-none justify-center pt-2.5 pb-1" onPointerDown={startDrag} onDoubleClick={() => setFull((f) => !f)}>
                   <span className="h-1.5 w-11 rounded-full bg-[var(--ink-2)]/35" aria-hidden />

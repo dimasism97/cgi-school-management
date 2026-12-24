@@ -2,6 +2,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useTransition } from "react";
 import { X } from "lucide-react";
+import { useMediaNow } from "@/lib/prefs";
 
 type Opt = { id: string; full_name?: string; name?: string };
 
@@ -10,6 +11,7 @@ export function CalFilters({ teachers, students, locations }: { teachers: Opt[];
   const path = usePathname();
   const sp = useSearchParams();
   const [pending, start] = useTransition();
+  const phone = useMediaNow("(max-width: 639px)"); // three selects share one row: "Semua pendidik" would be cut to "Semua p"
   const set = (k: string, v: string) => {
     const p = new URLSearchParams(sp.toString());
     if (v) p.set(k, v); else p.delete(k);
@@ -19,7 +21,7 @@ export function CalFilters({ teachers, students, locations }: { teachers: Opt[];
     <label className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-64">
       <span className="sr-only">{label}</span>
       <select value={sp.get(k) ?? ""} onChange={(e) => set(k, e.target.value)} className="field !h-10 w-full">
-        <option value="">Semua {label.toLowerCase()}</option>
+        <option value="">{phone ? label : `Semua ${label.toLowerCase()}`}</option>
         {opts.map((o) => <option key={o.id} value={o.id}>{o.full_name ?? o.name}</option>)}
       </select>
     </label>

@@ -28,7 +28,7 @@ export function ShareSchedule({ scope: fixedScope, label: fixedLabel, anchor, ra
   const [open, setOpen] = useState(false);
   const btn = variant === "icon"
     ? <button type="button" className={clsx("btn btn-icon btn-sm", className)} title="Bagikan jadwal (PDF / link)" aria-label="Bagikan jadwal" onClick={() => setOpen(true)}><Share2 size={15} /></button>
-    : <button type="button" className={clsx("btn", variant === "small" && "btn-sm", className)} onClick={() => setOpen(true)}><Share2 size={variant === "small" ? 14 : 16} /> Bagikan jadwal</button>;
+    : <button type="button" className={clsx("btn", variant === "small" && "btn-sm", pickScope && "max-sm:w-10 max-sm:px-0", className)} aria-label="Bagikan jadwal" onClick={() => setOpen(true)}><Share2 size={variant === "small" ? 14 : 16} /> <span className={clsx(pickScope && "max-sm:hidden")}>Bagikan jadwal</span></button>;
   return (
     <>
       {btn}

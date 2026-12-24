@@ -51,19 +51,19 @@ export default async function Keuangan() {
         {perms.keuangan?.read && <GlassLink href="/kas"><Wallet size={16} /> Buku kas</GlassLink>}
       </PageHeader>
       {perms.keuangan?.read && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
           <Kpi i={0} label="Piutang" value={receivable} money icon="ReceiptText" href="/tagihan" hint={`${invoices.length} tagihan terbuka`} />
           <Kpi i={1} label="Lewat jatuh tempo" value={overdue} money icon="AlarmClock" tone={overdue > 0 ? "red" : "green"} />
           <Kpi i={2} label="Saldo kas & bank" value={balance} money icon="Landmark" href="/kas" tone="gold" />
-          <Kpi i={3} label="Kas menunggu approval" value={pendingApprovals} icon="ShieldCheck" href="/kas?f_approved=false" tone={pendingApprovals ? "red" : "green"} hint={profile.role === "pimpinan" ? "Anda yang menyetujui" : "Disetujui Pimpinan"} />
+          <Kpi i={3} label="Menunggu approval" value={pendingApprovals} icon="ShieldCheck" href="/kas?f_approved=false" tone={pendingApprovals ? "red" : "green"} hint={profile.role === "pimpinan" ? "Anda yang menyetujui" : "Disetujui Pimpinan"} />
         </div>
       )}
 
       <FinanceTools canInvoice={!!perms.keuangan?.write} canPayroll={!!perms.honor?.write} />
 
       {perms.keuangan?.read && (
-        <div className="mt-4 grid gap-4 xl:grid-cols-3">
-          <section className="glass rounded-[24px] p-5">
+        <div className="mt-3 grid gap-3 sm:mt-4 sm:gap-4 xl:grid-cols-3">
+          <section className="glass rounded-[24px] p-4 sm:p-5">
             <h2 className="font-bold" style={{ fontFamily: "var(--font-display)" }}>Umur piutang</h2>
             <ul className="mt-3 space-y-2">
               {buckets.map((b, i) => (
@@ -85,7 +85,7 @@ export default async function Keuangan() {
               {!invoices.length && <li className="py-4 text-center text-[var(--ink-2)]">Tidak ada piutang.</li>}
             </ul>
           </section>
-          <section className="glass rounded-[24px] p-5 xl:col-span-2">
+          <section className="glass rounded-[24px] p-4 sm:p-5 xl:col-span-2">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-bold" style={{ fontFamily: "var(--font-display)" }}>Laba-rugi bulanan (basis kas)</h2>
               <a className="btn btn-sm" href={`/api/export/pl`} download>Ekspor Excel</a>
@@ -106,7 +106,7 @@ export default async function Keuangan() {
       )}
 
       {perms.honor?.read && (
-        <section id="honor" className="glass mt-4 scroll-mt-24 rounded-[24px] p-5">
+        <section id="honor" className="glass mt-4 scroll-mt-24 rounded-[24px] p-4 sm:p-5">
           <div className="flex items-center justify-between"><h2 className="font-bold" style={{ fontFamily: "var(--font-display)" }}>Honor pendidik terbaru</h2><Link href="/honor" className="text-sm">Semua →</Link></div>
           <ul className="mt-2 divide-y divide-[var(--line)] text-sm">
             {((pay ?? []) as unknown as { id: string; period_month: string; status: string; net: number; teacher: { full_name: string } | null }[]).map((p) => (

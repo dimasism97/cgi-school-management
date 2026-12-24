@@ -333,7 +333,7 @@ function Palette({ voice, nav, perms, currentRes, onClose, onToggleTheme, onTogg
           ? { initial: { y: "-105%" }, animate: { y: 0 }, exit: { y: "-105%" }, transition: { duration: 0.38, ease: EASE } }
           : { initial: origin ? false : { opacity: 0, y: -12, scale: 0.98 }, animate: { opacity: 1, y: 0, scale: 1 }, exit: { opacity: 0, y: -8, scale: 0.98 }, transition: { duration: 0.22, ease: EASE } })}
         className={phone
-          ? "glass absolute inset-x-0 top-0 flex max-h-[85dvh] flex-col overflow-hidden rounded-b-[26px] pt-[env(safe-area-inset-top)]"
+          ? "glass absolute inset-x-0 top-0 flex max-h-[85dvh] flex-col overflow-hidden rounded-b-[26px] pt-[var(--sat)]"
           : "glass absolute inset-x-3 top-3 mx-auto flex max-h-[calc(100dvh-1.5rem)] max-w-[640px] flex-col overflow-hidden rounded-[24px] sm:top-[12vh] sm:max-h-[72vh]"}>
         <div className="flex items-center gap-2.5 border-b border-[var(--line)] px-4">
           {loading ? <Loader2 size={18} className="shrink-0 animate-spin text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]" /> : <Search size={18} className="shrink-0 text-[var(--ink-2)]" />}

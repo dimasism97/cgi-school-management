@@ -273,7 +273,7 @@ export function MobileDoc({ doc, versions, canWrite, lockedBy: lockedAtLoad = nu
 
   return (
     <div className="mdoc min-h-[100dvh] bg-[#E9EEF2] dark:bg-[#0b1621]">
-      <header className="sticky top-0 z-30 border-b border-[#E4EAEE] bg-white pt-[env(safe-area-inset-top)] dark:border-white/10 dark:bg-[#10202e]">
+      <header className="sticky top-0 z-30 border-b border-[#E4EAEE] bg-white pt-[var(--sat)] dark:border-white/10 dark:bg-[#10202e]">
         <div className="relative flex items-center gap-2.5 px-3.5 py-3">
           <button onClick={back} aria-label="Kembali" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#9FAEBB]/70 bg-[#DFE6EC] text-[#153B59] active:scale-95 dark:border-white/15 dark:bg-white/10 dark:text-white"><ChevronLeft size={22} /></button>
           <div className="flex min-w-0 flex-1 flex-col">

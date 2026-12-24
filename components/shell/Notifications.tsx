@@ -76,7 +76,7 @@ export function NotificationBellView({ items, setItems, load }:
 
   const place = useCallback(() => {
     const r = bell.current?.getBoundingClientRect();
-    if (!r || !r.width) { setAt(null); return; }
+    if (!r || !r.width || r.bottom < 0) { setAt(null); return; }
     const vw = window.innerWidth, cx = r.left + r.width / 2;
     const w = phone ? vw - 24 : Math.min(400, vw - 24);
     const right = phone ? 12 : Math.max(12, vw - r.right - 6);
@@ -102,7 +102,7 @@ export function NotificationBellView({ items, setItems, load }:
   const groups = [...new Set((items ?? []).map((i) => i.group))];
   const remove = (id: string) => setItems((s) => s?.filter((x) => x.id !== id) ?? null);
   // bell hidden (e.g. header collapsed) → fall back to the top-right corner
-  const a = at ?? { top: 72, left: phone ? 12 : (typeof window !== "undefined" ? window.innerWidth - 412 : 0), right: 12, tail: 30 };
+  const a = at ?? { top: typeof window === "undefined" ? 72 : 12 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--hdr")) || 0), left: phone ? 12 : (typeof window !== "undefined" ? window.innerWidth - 412 : 0), right: 12, tail: 30 };
 
   return (
     <>

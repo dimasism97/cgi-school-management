@@ -52,13 +52,13 @@ body {
   margin: 0;
   color: var(--ink);
   font-family: var(--font-sans);
-  background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
+  background: var(--bg-1); /* the gradient sits on .ambient (fixed): on body it repeated every screen height, with a visible seam */
   -webkit-font-smoothing: antialiased;
 }
 
 /* ---------- ambient background behind the glass ---------- */
 @layer components {
-.ambient { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.ambient { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: linear-gradient(160deg, var(--bg-1), var(--bg-2)); }
 .ambient i { position: absolute; border-radius: 9999px; opacity: .55; }
 .ambient i:nth-child(1) { width: 46vw; height: 46vw; left: -8vw; top: -12vw; background: radial-gradient(circle, #6d91ac 0%, transparent 65%); }
 .ambient i:nth-child(2) { width: 38vw; height: 38vw; right: -6vw; top: 18vh; background: radial-gradient(circle, #cf9d46 0%, transparent 62%); opacity: .38; }
@@ -238,7 +238,15 @@ select.field { appearance: none; background-image: url("data:image/svg+xml,%3Csv
 }
 
 /* ---------- shell: collapsing bars, comfort settings (Pengaturan → Tampilan) ---------- */
-:root { --hdr: 68px; }                 /* visible header height; 0px while collapsed (sticky toolbars use it) */
+/* --sat: height of the phone's status bar when the page draws under it (native app, iOS), 0 elsewhere.
+   --hdr-pt: space above the header bar. --hdr: everything sticky toolbars must stay below — status bar + header,
+   or only the status bar while the header is collapsed. Registered as a length so JS reads it back in px. */
+@property --hdr { syntax: "<length>"; inherits: true; initial-value: 68px; }
+:root {
+  --sat: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --hdr-pt: max(12px, calc(var(--sat) + 4px));
+  --hdr: calc(56px + var(--hdr-pt));
+}
 html { -webkit-tap-highlight-color: transparent; }
 body { overscroll-behavior-y: contain; } /* our pull-to-refresh replaces the browser's */
 [data-app-shell] a, [data-href], [data-hold] { -webkit-touch-callout: none; } /* long-press opens our menu, not the iOS preview */
@@ -282,6 +290,11 @@ body { overscroll-behavior-y: contain; } /* our pull-to-refresh replaces the bro
     background: linear-gradient(145deg, rgba(30,48,68,.82), rgba(20,36,54,.74));
   }
   html:not(.glass-full) :is(main, [data-lite]) .glass:not(.sticky, .fixed, .absolute)::before { mix-blend-mode: normal; opacity: .28; }
+  /* docked bars (tabs, period picker): page text scrolls right behind them, so they must be opaque */
+  html:not(.glass-full) main .sticky > .glass:not(.sticky, .fixed, .absolute) { background: linear-gradient(var(--th-bg), var(--th-bg)), var(--bg-1); }
+  /* sheets, search, notifications and the drawer sit over a dimmed page: nearly solid, or the text behind shows through */
+  html:not(.glass-full) :is([role="dialog"], [role="menu"], [data-panel]) { --glass-top: rgba(251, 252, 253, .96); --glass-bot: rgba(243, 246, 249, .93); }
+  html.dark:not(.glass-full) :is([role="dialog"], [role="menu"], [data-panel]) { --glass-top: rgba(28, 45, 64, .97); --glass-bot: rgba(17, 32, 48, .95); }
   /* off-screen list rows skip layout and paint until scrolled near */
   [data-cv] { content-visibility: auto; contain-intrinsic-size: auto 76px; }
 }
@@ -310,7 +323,7 @@ html[data-drawer] [data-bnav] { transform: translateX(min(80vw, 304px)) scale(.9
 /* phone document screen (MobileDoc) owns the whole page: no shell header, bottom nav or main padding */
 @media (max-width: 767px) {
   html[data-fullpage] { --hdr: 0px !important; }
-  html[data-fullpage] [data-app-shell] > header, html[data-fullpage] [data-bnav] { display: none !important; }
+  html[data-fullpage] [data-app-shell] > :is(header, [data-statusfade]), html[data-fullpage] [data-bnav] { display: none !important; }
   html[data-fullpage] main { padding: 0 !important; }
 }
 .no-glass [data-drawer-dim] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
@@ -321,10 +334,13 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html, body { max-width: 100%; overflow-x: clip; }
 main :where(h1, h2, h3, h4, p, li, dd, dt, label, blockquote) { overflow-wrap: break-word; }
 main img, main video, main canvas, main iframe { max-width: 100%; }
+/* grid children may not be wider than their column: one long line would push the whole card past the screen edge */
+@layer base { :where(main, [role="dialog"]) :where(.grid) > :where(*) { min-width: 0; } }
 .btn { max-width: 100%; }
 @media (max-width: 1023px), (pointer: coarse) {
-  /* iOS zooms the whole page into any input under 16px and leaves it zoomed (looks "cut off") */
-  .field, input.field, select.field, textarea.field { font-size: 16px; }
+  .field, input.field, select.field, textarea.field { font-size: 15px; }
+  /* iOS zooms the whole page into any input under 16px and leaves it zoomed (looks "cut off"); Android doesn't */
+  @supports (-webkit-touch-callout: none) { .field, input.field, select.field, textarea.field { font-size: 16px; } }
   .tbl { font-size: .875rem; }
   .chip { font-size: .75rem; }
   .label { font-size: .75rem; }

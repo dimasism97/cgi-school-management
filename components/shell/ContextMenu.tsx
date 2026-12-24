@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
+import { SHEET_OUT } from "@/lib/motion";
 import clsx from "clsx";
 import {
   ArrowLeft, ArrowRight, RotateCw, Plus, Upload, Link2, Printer, MoonStar, PanelLeft, ExternalLink, Copy, Pencil, Trash2,
@@ -166,7 +167,7 @@ export function ContextMenuProvider({ children, onToggleSidebar, onToggleTheme }
           <div key="ctx-sheet" className="fixed inset-0 z-[90]">
             <motion.div className="absolute inset-0 bg-[#0b1724]/30" onClick={() => setMenu(null)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
             {/* phones: long-press opens a bottom sheet that slides up */}
-            <motion.div ref={ref} role="menu" initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ duration: 0.36, ease: [0.32, 0.72, 0, 1] }}
+            <motion.div ref={ref} role="menu" initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%", transition: SHEET_OUT }} transition={{ duration: 0.36, ease: [0.32, 0.72, 0, 1] }}
               drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }} onDragEnd={(_, i) => { if (i.offset.y > 80 || i.velocity.y > 550) setMenu(null); }}
               onContextMenu={(e) => e.preventDefault()}
               className="glass absolute inset-x-0 bottom-0 max-h-[80dvh] overflow-y-auto rounded-t-[28px] px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">

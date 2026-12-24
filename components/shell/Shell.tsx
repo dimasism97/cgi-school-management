@@ -52,7 +52,7 @@ function useScrollBars(enabled: boolean) {
     on();
     return () => { window.removeEventListener("scroll", on); cancelAnimationFrame(raf); };
   }, [enabled]);
-  useEffect(() => { document.documentElement.style.setProperty("--hdr", hidden ? "0px" : "68px"); }, [hidden]);
+  useEffect(() => { document.documentElement.style.setProperty("--hdr", hidden ? "var(--sat)" : "calc(56px + var(--hdr-pt))"); }, [hidden]);
   return { hidden, scrolled };
 }
 
@@ -141,7 +141,12 @@ function ShellInner({ nav, perms, user, children, signOut, sheet }: ShellProps) 
         <Sidebar nav={nav} collapsed={collapsed} onToggle={toggle} mobileOpen={mobile} onClose={() => setMobile(false)} />
         <div data-app-shell className="min-h-screen lg:pl-[var(--sbw)]"
           style={{ "--sbw": `${sbw + 24}px` } as React.CSSProperties}>
-          <header className={clsx("sticky top-0 z-30 px-3 pt-3 transition-transform before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-6 before:bg-[linear-gradient(to_bottom,var(--bg-1)_45%,transparent)] before:content-[''] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] lg:pr-3 lg:pl-0 print:hidden", hidden && "-translate-y-[calc(100%+4px)]")}>
+          {/* page content fades out behind the status bar and the gap above the header; stays put while the header is collapsed */}
+          <div data-statusfade aria-hidden className="pointer-events-none sticky top-0 z-[29] h-0 print:hidden">
+            <div className={clsx("absolute inset-x-0 top-0 transition-[opacity,height] duration-300", scrolled ? "opacity-100" : "opacity-0", hidden ? "h-[calc(var(--sat)*1.15)]" : "h-[calc(var(--hdr-pt)+14px)]")}
+              style={{ background: "linear-gradient(to bottom, var(--bg-1) calc(100% - 18px), transparent)" }} />
+          </div>
+          <header className={clsx("sticky top-0 z-30 px-3 pt-[var(--hdr-pt)] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] lg:pr-3 lg:pl-0 print:hidden", hidden && "-translate-y-[calc(100%+28px)]")}>
             <div className="glass flex h-14 items-center gap-2 rounded-[22px] px-2.5">
               {/* phones: back (every page but Beranda) + ☰ · a wide search pill that gives way to the page title once it scrolls away */}
               <div className="flex min-w-0 flex-1 items-center gap-1.5 md:hidden">

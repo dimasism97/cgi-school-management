@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getMe } from "@/lib/data";
-import { jam, tgl } from "@/lib/format";
+import { jam, rupiahShort, tgl } from "@/lib/format";
 import { PageHeader } from "@/components/data/PageHeader";
 import { Kpi, Bars, Split, NextUp } from "@/components/dash/Widgets";
 import { Chip } from "@/components/glass/Chip";
@@ -41,8 +41,8 @@ export default async function Dashboard() {
   if (s.students_active !== undefined) kpis.push({ key: "siswa", props: { label: "Siswa aktif", value: s.students_active, icon: "GraduationCap", href: "/siswa?f_status=aktif" } });
   if (s.leads_open !== undefined) kpis.push({ key: "ppdb", props: { label: "Calon siswa", value: s.leads_open, icon: "UserPlus", href: "/papan-ppdb", hint: `${s.followups_due ?? 0} perlu follow-up`, tone: "gold" } });
   if (s.sessions_week !== undefined) kpis.push({ key: "sesi", props: { label: "Sesi minggu ini", value: s.sessions_week, icon: "CalendarClock", href: "/kalender", hint: s.conflicts_week ? `${s.conflicts_week} bentrok jadwal!` : "Tidak ada bentrok", tone: s.conflicts_week ? "red" : "navy" } });
-  if (s.attendance_rate_30d !== undefined) kpis.push({ key: "hadir", props: { label: "Kehadiran 30 hari", value: Number(s.attendance_rate_30d ?? 0), icon: "CheckCheck", href: "/jadwal?f_attendance=alpa", hint: "% sesi hadir · lihat yang alpa", tone: "green" } });
-  if (s.receivable !== undefined) kpis.push({ key: "piutang", props: { label: "Piutang", value: Number(s.receivable), money: true, icon: "ReceiptText", href: "/tagihan?f_status=belum", hint: `Jatuh tempo: Rp${Number(s.overdue ?? 0).toLocaleString("id-ID")}`, tone: Number(s.overdue) > 0 ? "red" : "navy" } });
+  if (s.attendance_rate_30d !== undefined) kpis.push({ key: "hadir", props: { label: "Kehadiran 30 hari", value: s.attendance_rate_30d === null ? null : Number(s.attendance_rate_30d), unit: "%", icon: "CheckCheck", href: "/jadwal?f_attendance=alpa", hint: s.attendance_rate_30d === null ? "Belum ada absensi" : "Lihat yang alpa", tone: "green" } });
+  if (s.receivable !== undefined) kpis.push({ key: "piutang", props: { label: "Piutang", value: Number(s.receivable), money: true, icon: "ReceiptText", href: "/tagihan?f_status=belum", hint: Number(s.overdue) > 0 ? `${rupiahShort(s.overdue)} lewat tempo` : "Tidak ada yang lewat tempo", tone: Number(s.overdue) > 0 ? "red" : "navy" } });
   if (s.cash_balance !== undefined) kpis.push({ key: "kas", props: { label: "Saldo kas & bank", value: Number(s.cash_balance), money: true, icon: "Landmark", href: "/kas", tone: "gold" } });
   if (s.complaints_open !== undefined && s.receivable === undefined) kpis.push({ key: "keluhan", props: { label: "Keluhan terbuka", value: s.complaints_open, icon: "MessageSquareWarning", href: "/keluhan", tone: s.complaints_open ? "red" : "green" } });
   const ROLE_ORDER: Record<string, string[]> = {
@@ -57,46 +57,53 @@ export default async function Dashboard() {
   const modeLabel = { online: "Full Online", hybrid: "Hybrid", onsite: "Full Onsite", "-": "Belum diisi" };
   return (
     <div>
-      <PageHeader title={`${greet}, ${first}`} subtitle={`${tgl(todayIso)} · CGI School Management System`} icon="LayoutDashboard" />
+      <PageHeader title={`${greet}, ${first}`} subtitle={`${new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", weekday: "long" }).format(now)}, ${tgl(todayIso)}`} icon="LayoutDashboard" />
       {/* Hari ini: what needs attention right now */}
-      <div className="scroll-thin -mx-3 mb-4 flex snap-x gap-2 overflow-x-auto px-3 pb-1">
-        {perms.jadwal?.read && <div className="glass flex min-w-[85%] shrink-0 snap-start items-center rounded-full px-4 py-2.5 sm:min-w-0 sm:flex-1"><NextUp sessions={(today ?? []) as never} /></div>}
+      <div className="no-scrollbar -mx-3 -mt-1 flex snap-x scroll-px-3 gap-2 overflow-x-auto px-3 pt-1 pb-5">
+        {perms.jadwal?.read && <div className="glass flex max-w-[85%] shrink-0 snap-start items-center rounded-full px-4 py-2.5 sm:max-w-none sm:flex-1"><NextUp sessions={(today ?? []) as never} /></div>}
         {!!s.followups_due && <Link href="/papan-ppdb" className="glass shrink-0 snap-start rounded-full px-4 py-2.5 text-sm"><b>{s.followups_due}</b> follow-up PPDB jatuh tempo</Link>}
-        {Number(s.overdue) > 0 && <Link href="/tagihan?f_status=belum" className="glass shrink-0 snap-start rounded-full px-4 py-2.5 text-sm text-red-600"><b>Rp{Number(s.overdue).toLocaleString("id-ID")}</b> tagihan lewat jatuh tempo</Link>}
+        {Number(s.overdue) > 0 && <Link href="/tagihan?f_status=belum" className="glass shrink-0 snap-start rounded-full px-4 py-2.5 text-sm text-red-600"><b>{rupiahShort(s.overdue)}</b> tagihan lewat jatuh tempo</Link>}
         {!!s.conflicts_week && <Link href="/kalender" className="glass shrink-0 snap-start rounded-full px-4 py-2.5 text-sm text-red-600"><b>{s.conflicts_week}</b> jadwal bentrok minggu ini</Link>}
         <Link href="/ringkasan" className="glass flex shrink-0 snap-start items-center gap-1.5 rounded-full px-4 py-2.5 text-sm"><Icon name="ClipboardList" size={15} /> Laporan ringkasan minggu ini →</Link>
       </div>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-3 xl:grid-cols-6">
         {kpis.sort((a, b) => order(a.key) - order(b.key)).map((k, i) => <Kpi key={k.key} i={i} {...k.props} />)}
       </div>
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <section className="glass rounded-[24px] p-5 lg:col-span-2">
-          <div className="flex items-center justify-between"><h2 className="font-bold" style={{ fontFamily: "var(--font-display)" }}>Jadwal hari ini</h2><Link href="/kalender" className="text-sm text-[var(--color-navy-2)] dark:text-[var(--color-academic)]">Kalender →</Link></div>
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:mt-4 sm:gap-4 lg:grid-cols-3">
+        <section className="glass rounded-[24px] p-4 sm:p-5 lg:col-span-2">
+          <div className="flex items-center justify-between gap-3"><h2 className="font-bold" style={{ fontFamily: "var(--font-display)" }}>Jadwal hari ini</h2><Link href="/kalender" className="shrink-0 text-sm text-[var(--color-navy-2)] dark:text-[var(--color-academic)]">Kalender →</Link></div>
           <ul className="mt-3 divide-y divide-[var(--line)]">
             {(today ?? []).length === 0 && <li className="py-8 text-center text-sm text-[var(--ink-2)]">Tidak ada sesi hari ini.</li>}
             {(today as unknown as { id: string; subject: string; starts_at: string; ends_at: string; mode: string; status: string; student: { full_name: string } | null; teacher: { full_name: string } | null }[] ?? []).map((x) => (
               <li key={x.id}><Link href={`/jadwal/${x.id}`} className="flex items-center gap-3 py-2.5 transition hover:translate-x-1">
-                <span className="w-24 shrink-0 text-sm font-semibold tabular-nums">{jam(x.starts_at)}–{jam(x.ends_at)}</span>
-                <span className="min-w-0 flex-1 truncate text-sm"><b>{x.subject ?? "Sesi"}</b> · {x.student?.full_name ?? "-"} <span className="text-[var(--ink-2)]">bersama {x.teacher?.full_name ?? "-"}</span></span>
+                <span className="shrink-0 text-[13px] leading-snug font-semibold tabular-nums sm:w-24 sm:text-sm">
+                  {jam(x.starts_at)}<span className="max-sm:hidden">–{jam(x.ends_at)}</span>
+                  <span className="block font-normal text-[var(--ink-2)] sm:hidden">{jam(x.ends_at)}</span>
+                </span>
+                {/* phones: two lines, so subject and student aren't cut off by the teacher's name */}
+                <span className="min-w-0 flex-1 text-sm sm:truncate">
+                  <span className="block truncate sm:inline"><b>{x.subject ?? "Sesi"}</b> · {x.student?.full_name ?? "-"} </span>
+                  <span className="block truncate text-xs text-[var(--ink-2)] sm:inline sm:text-sm">bersama {x.teacher?.full_name ?? "-"}</span>
+                </span>
                 <Chip value={x.mode === "online" ? "terjadwal" : "lead"} label={x.mode === "online" ? "Online" : "Tatap muka"} />
               </Link></li>
             ))}
           </ul>
         </section>
-        <section className="glass rounded-[24px] p-5">
+        <section className="glass rounded-[24px] p-4 sm:p-5">
           <h2 className="font-bold" style={{ fontFamily: "var(--font-display)" }}>Siswa per mode belajar</h2>
           <div className="mt-4"><Split data={s.students_by_mode ?? {}} labels={modeLabel} /></div>
           <h3 className="mt-6 font-bold" style={{ fontFamily: "var(--font-display)" }}>Per fase</h3>
           <div className="mt-3"><Split data={s.students_by_phase ?? {}} /></div>
         </section>
         {s.cashflow_6m && (
-          <section className="glass rounded-[24px] p-5 lg:col-span-2">
-            <div className="flex items-center justify-between"><h2 className="font-bold" style={{ fontFamily: "var(--font-display)" }}>Arus kas 6 bulan</h2>
+          <section className="glass rounded-[24px] p-4 sm:p-5 lg:col-span-2">
+            <div className="flex items-center justify-between gap-3"><h2 className="font-bold" style={{ fontFamily: "var(--font-display)" }}>Arus kas 6 bulan</h2>
               <span className="flex gap-3 text-xs text-[var(--ink-2)]"><span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[var(--color-navy)]" />Masuk</span><span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[var(--color-gold)]" />Keluar</span></span></div>
             <Bars data={s.cashflow_6m} />
           </section>
         )}
-        <section className="glass rounded-[24px] p-5">
+        <section className="glass rounded-[24px] p-4 sm:p-5">
           <h2 className="font-bold" style={{ fontFamily: "var(--font-display)" }}>Perlu tindakan</h2>
           <ul className="mt-3 space-y-2 text-sm">
             {(follow ?? []).map((l: { id: string; child_name: string | null; parent_name: string; next_followup: string; stage: string }) => (

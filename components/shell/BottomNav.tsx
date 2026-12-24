@@ -2,6 +2,7 @@
 import { Avatar } from "@/components/files/Avatar";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { SHEET_OUT } from "@/lib/motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
@@ -44,7 +45,7 @@ export function BottomActions({ children }: { children: React.ReactNode }) {
   return slot ? createPortal(children, slot) : null;
 }
 
-const tabCls = (on: boolean) => clsx("relative flex select-none flex-col items-center justify-center gap-0.5 rounded-2xl text-[10.5px] font-semibold transition-colors", on ? "text-[var(--color-navy)] dark:text-white" : "text-[var(--ink-2)]");
+const tabCls = (on: boolean) => clsx("relative flex select-none flex-col items-center justify-center gap-0.5 rounded-2xl text-[10.5px] font-semibold tracking-[-0.01em] transition-colors", on ? "text-[var(--color-navy)] dark:text-white" : "text-[var(--ink-2)]");
 function Pill({ on }: { on: boolean }) {
   return on ? <motion.span layoutId="bnav-pill" transition={spring} className="absolute inset-x-1 inset-y-1.5 rounded-2xl border border-white/70 bg-white/70 dark:border-white/15 dark:bg-white/12" /> : null;
 }
@@ -133,7 +134,7 @@ export function BottomNav({ nav, perms, hidden, user, dark, onToggleTheme, signO
   return (
     <>
       <nav data-bnav aria-label="Navigasi utama" className={clsx("fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(0.6rem,env(safe-area-inset-bottom))] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] lg:hidden print:hidden", hidden && !hasActions && "translate-y-[calc(100%+12px)]")}>
-        <div className={clsx("glass relative mx-auto max-w-md rounded-[24px] px-1", compact ? "h-14" : "h-16")}>
+        <div className={clsx("glass relative mx-auto max-w-md rounded-[24px] px-0.5", compact ? "h-14" : "h-16")}>
           {/* page action bar (detail pages) */}
           <div ref={bar.setSlot} className={clsx("absolute inset-0 items-center gap-1.5 px-2", hasActions ? "flex" : "hidden")} />
           <div className={clsx("grid h-full items-stretch", quick.length ? "grid-cols-5" : "grid-cols-4", hasActions && "invisible")}>
@@ -141,7 +142,7 @@ export function BottomNav({ nav, perms, hidden, user, dark, onToggleTheme, signO
               <Pill on={active("/dashboard")} /><TabIcon I={LayoutDashboard} on={active("/dashboard")} /><span className="nav-label relative">Beranda</span>
             </Link>
             <button onClick={() => { haptic(6); setView(null); setHub(true); }} className={tabCls(hubOn)} aria-haspopup="dialog" aria-label={`Menu ${hubGroup}`}>
-              <Pill on={hubOn} /><TabIcon I={HubI} on={hubOn} /><span className="nav-label relative max-w-full truncate px-0.5">{hubGroup}</span>
+              <Pill on={hubOn} /><TabIcon I={HubI} on={hubOn} /><span className="nav-label relative max-w-full truncate">{hubGroup}</span>
             </button>
             {quick.length > 0 && <div className="flex items-center justify-center">
               <button {...plus.bind} onClick={openAdd} aria-label="Tambah cepat (tahan untuk favorit)" aria-haspopup="dialog"
@@ -243,7 +244,7 @@ export function BottomNav({ nav, perms, hidden, user, dark, onToggleTheme, signO
             {add && (
               <div className="fixed inset-0 z-[65] lg:hidden" role="dialog" aria-modal="true" aria-label="Tambah cepat">
                 <motion.div className="absolute inset-0 bg-[#0b1724]/30" onClick={() => setAdd(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
-                <motion.div initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
+                <motion.div initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%", transition: SHEET_OUT }}
                   transition={{ duration: 0.4, ease: EASE }}
                   drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }} onDragEnd={(_, i) => { if (i.offset.y > 90 || i.velocity.y > 600) setAdd(false); }}
                   className="glass absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-[28px] px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">

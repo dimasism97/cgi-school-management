@@ -72,12 +72,13 @@ export function StackView({ children }: { children: React.ReactNode }) {
   // start every new page at the top (browser back/forward keeps its own restoration)
   useEffect(() => { if (dir !== -1) window.scrollTo({ top: 0 }); }, [path, dir]);
   const variants = {
-    enter: (d: number) => (reduce || d === 2 ? { opacity: 0 } : d === 1 ? { x: "100%", opacity: 1, scale: 1 } : d === -1 ? { x: "-28%", opacity: 0.6, scale: 0.98 } : { y: 12, opacity: 0 }),
+    enter: (d: number) => (reduce || d === 2 ? { opacity: 0 } : d === 1 ? { x: "105%", opacity: 1, scale: 1 } : d === -1 ? { x: "-28%", opacity: 0.6, scale: 0.98 } : { y: 12, opacity: 0 }),
     center: { x: 0, y: 0, opacity: 1, scale: 1 },
-    exit: (d: number) => (reduce || d === 2 ? { opacity: 0 } : d === 1 ? { x: "-28%", opacity: 0.5, scale: 0.98 } : d === -1 ? { x: "100%", opacity: 1, scale: 1 } : { opacity: 0 }),
+    exit: (d: number) => (reduce || d === 2 ? { opacity: 0 } : d === 1 ? { x: "-28%", opacity: 0.5, scale: 0.98 } : d === -1 ? { x: "105%", opacity: 1, scale: 1 } : { opacity: 0 }),
   };
+  // -mx-3 px-3: the clip edge is the screen edge, so card shadows and full-bleed strips aren't cut at the page padding
   return (
-    <motion.div className="relative min-h-[calc(100vh-5rem)] overflow-x-clip" style={{ x: swipeX, boxShadow: shadow }}>
+    <motion.div className="relative -mx-3 min-h-[calc(100vh-5rem)] overflow-x-clip px-3" style={{ x: swipeX, boxShadow: shadow }}>
       <AnimatePresence mode="popLayout" custom={dir} initial={false}>
         <motion.div key={path} custom={dir} variants={variants} initial="enter" animate="center" exit="exit"
           transition={{ x: { duration: 0.42, ease: EASE }, default: { duration: 0.26, ease: EASE } }}

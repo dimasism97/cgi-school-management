@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import { Icon } from "@/components/glass/Icon";
 import { delta, num, rp } from "@/lib/summary";
+import { rupiahShort } from "@/lib/format";
 
 const display = { fontFamily: "var(--font-display)" } as const;
 
@@ -149,8 +150,6 @@ export const Sub = ({ children }: { children: React.ReactNode }) => (
 
 /** money: full on ≥640px, short (Rp8,7 jt) on phones so big amounts fit two-up cards */
 export function Money({ n }: { n: number }) {
-  const a = Math.abs(n);
-  const short = a >= 1e9 ? `${num(n / 1e9, 1)} M` : a >= 1e6 ? `${num(n / 1e6, 1)} jt` : a >= 1e4 ? `${num(n / 1e3, 0)} rb` : null;
-  if (!short) return <>{rp(n)}</>;
-  return <><span className="sm:hidden" title={rp(n)}>Rp{short}</span><span className="max-sm:hidden">{rp(n)}</span></>;
+  if (Math.abs(n) < 1e4) return <>{rp(n)}</>;
+  return <><span className="sm:hidden" title={rp(n)}>{rupiahShort(n)}</span><span className="max-sm:hidden">{rp(n)}</span></>;
 }

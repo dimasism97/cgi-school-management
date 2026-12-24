@@ -6,6 +6,7 @@ import { AnimatePresence, motion, useDragControls, type PanInfo } from "motion/r
 import { X } from "lucide-react";
 import clsx from "clsx";
 import { haptic } from "@/lib/prefs";
+import { DIM_OUT, SHEET_OUT } from "@/lib/motion";
 
 const EASE = [0.32, 0.72, 0, 1] as const;
 
@@ -32,10 +33,10 @@ export function BottomSheet({ open, onClose, title, children, footer, className,
     <AnimatePresence>
       {open && (
         <div ref={box} className="fixed inset-0 z-[90] flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={typeof title === "string" ? title : undefined}>
-          <motion.div className="absolute inset-0 bg-[#0b1724]/30" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
+          <motion.div className="absolute inset-0 bg-[#0b1724]/30" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: DIM_OUT }} />
           <motion.div
             drag="y" dragControls={drag} dragListener={false} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0.04, bottom: 0.8 }} onDragEnd={onDragEnd}
-            initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ duration: 0.4, ease: EASE }}
+            initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%", transition: SHEET_OUT }} transition={{ duration: 0.4, ease: EASE }}
             className={clsx("glass relative flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-[28px] pb-[env(safe-area-inset-bottom)] sm:max-w-md sm:rounded-[28px] sm:pb-0", className)}>
             <div className="shrink-0 touch-none cursor-grab pt-2.5 sm:hidden" onPointerDown={(e) => drag.start(e)}>
               <span className="mx-auto block h-1.5 w-11 rounded-full bg-[var(--ink-2)]/35" aria-hidden />
