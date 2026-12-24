@@ -127,11 +127,12 @@ export function UserAdmin({ users, roles, me, teachers = [], students = [] }: { 
   const [state, act, busy] = useActionState(createUser, null);
   const [hide, setHide] = useState(false);
   return (
-    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="glass rounded-[24px] p-5">
-      <h2 className="flex items-center gap-2 font-bold" style={{ fontFamily: "var(--font-display)" }}><Users size={18} /> Pengguna & peran</h2>
+    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="sec glass">
+      <div className="sec-head"><h2 className="sec-title"><Users size={18} /> Pengguna & peran</h2></div>
+      <div className="sec-body glass">
       <p className="mt-1 text-sm text-[var(--ink-2)]">3 pendiri plus admin. Akun nonaktif tidak bisa login dan kehilangan semua akses, tetapi riwayatnya tetap tercatat.
         Akun <b>Pendidik (portal)</b> dan <b>Orang tua (portal)</b> masuk ke <code>/portal</code> (hanya-baca) — tautkan ke data pendidik / anaknya di bawah nama akun.</p>
-      <ul className="mt-3 divide-y divide-[var(--line)]">{users.map((u) => <Row key={u.id} u={u} roles={roles} me={me} people={people} />)}</ul>
+      <ul className="mt-1 divide-y divide-[var(--line)]">{users.map((u) => <Row key={u.id} u={u} roles={roles} me={me} people={people} />)}</ul>
 
       <form action={(fd) => { setHide(false); act(fd); }} className="mt-4 rounded-2xl border border-dashed border-[var(--line)] p-3">
         <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><UserPlus size={16} /> Tambah akun</h3>
@@ -153,6 +154,7 @@ export function UserAdmin({ users, roles, me, teachers = [], students = [] }: { 
           {roles.filter((r) => ["manager", "admin_akademik", "admin_keuangan"].includes(r.value)).map((r) => <li key={r.value}><b>{r.label}:</b> {r.description}</li>)}
         </ul>
       </form>
+      </div>
     </motion.section>
   );
 }

@@ -51,7 +51,7 @@ export default async function Keuangan() {
         {perms.keuangan?.read && <GlassLink href="/kas"><Wallet size={16} /> Buku kas</GlassLink>}
       </PageHeader>
       {perms.keuangan?.read && (
-        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+        <div className="sp-cards grid-cols-2 lg:grid-cols-4">
           <Kpi i={0} label="Piutang" value={receivable} money icon="ReceiptText" href="/tagihan" hint={`${invoices.length} tagihan terbuka`} />
           <Kpi i={1} label="Lewat jatuh tempo" value={overdue} money icon="AlarmClock" tone={overdue > 0 ? "red" : "green"} />
           <Kpi i={2} label="Saldo kas & bank" value={balance} money icon="Landmark" href="/kas" tone="gold" />
@@ -62,10 +62,10 @@ export default async function Keuangan() {
       <FinanceTools canInvoice={!!perms.keuangan?.write} canPayroll={!!perms.honor?.write} />
 
       {perms.keuangan?.read && (
-        <div className="mt-3 grid gap-3 sm:mt-4 sm:gap-4 xl:grid-cols-3">
-          <section className="glass rounded-[24px] p-4 sm:p-5">
-            <h2 className="font-bold" style={{ fontFamily: "var(--font-display)" }}>Umur piutang</h2>
-            <ul className="mt-3 space-y-2">
+        <div className="sp-cols mt-[var(--sp-sec)] xl:grid-cols-3">
+          <section className="sec glass">
+            <div className="sec-head"><h2 className="sec-title">Umur piutang</h2></div>
+            <div className="sec-body glass"><ul className="space-y-3">
               {buckets.map((b, i) => (
                 <li key={b.k} className="text-sm">
                   <div className="flex justify-between"><span>{b.k} <span className="text-[var(--ink-2)]">({b.n})</span></span><b className="tabular-nums">{rupiah(b.sum)}</b></div>
@@ -83,14 +83,14 @@ export default async function Keuangan() {
                 </Link></li>
               ))}
               {!invoices.length && <li className="py-4 text-center text-[var(--ink-2)]">Tidak ada piutang.</li>}
-            </ul>
+            </ul></div>
           </section>
-          <section className="glass rounded-[24px] p-4 sm:p-5 xl:col-span-2">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-bold" style={{ fontFamily: "var(--font-display)" }}>Laba-rugi bulanan (basis kas)</h2>
+          <section className="sec glass xl:col-span-2">
+            <div className="sec-head">
+              <h2 className="sec-title">Laba-rugi bulanan (basis kas)</h2>
               <a className="btn btn-sm" href={`/api/export/pl`} download>Ekspor Excel</a>
             </div>
-            <div className="mt-3 overflow-x-auto">
+            <div className="sec-body glass overflow-x-auto">
               <table className="tbl min-w-[560px] text-sm">
                 <thead><tr><th>Pos</th>{shown.map((m) => <th key={m} className="text-right">{bulan(m)}</th>)}</tr></thead>
                 <tbody>
@@ -106,17 +106,17 @@ export default async function Keuangan() {
       )}
 
       {perms.honor?.read && (
-        <section id="honor" className="glass mt-4 scroll-mt-24 rounded-[24px] p-4 sm:p-5">
-          <div className="flex items-center justify-between"><h2 className="font-bold" style={{ fontFamily: "var(--font-display)" }}>Honor pendidik terbaru</h2><Link href="/honor" className="text-sm">Semua →</Link></div>
-          <ul className="mt-2 divide-y divide-[var(--line)] text-sm">
+        <section id="honor" className="sec glass mt-[var(--sp-sec)] scroll-mt-24">
+          <div className="sec-head"><h2 className="sec-title">Honor pendidik terbaru</h2><Link href="/honor" className="text-sm">Semua →</Link></div>
+          <div className="sec-body glass"><ul className="-my-[var(--sp-row)] divide-y divide-[var(--line)] text-sm">
             {((pay ?? []) as unknown as { id: string; period_month: string; status: string; net: number; teacher: { full_name: string } | null }[]).map((p) => (
-              <li key={p.id}><Link href={`/honor/${p.id}`} className="flex items-center justify-between gap-2 py-2 hover:underline">
+              <li key={p.id}><Link href={`/honor/${p.id}`} className="flex items-center justify-between gap-2 py-[var(--sp-row)] hover:underline">
                 <span>{p.teacher?.full_name ?? "-"} <span className="text-[var(--ink-2)]">· {bulan(p.period_month)}</span></span>
                 <span className="flex items-center gap-2"><span className={`chip chip-${p.status === "draft" ? "amber" : "green"}`}>{p.status}</span><b className="tabular-nums">{rupiah(p.net)}</b></span>
               </Link></li>
             ))}
             {!(pay ?? []).length && <li className="py-4 text-center text-[var(--ink-2)]">Belum ada honor dihitung.</li>}
-          </ul>
+          </ul></div>
         </section>
       )}
     </div>

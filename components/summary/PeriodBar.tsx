@@ -30,7 +30,7 @@ export function PeriodBar({ period, text, sections }: { period: Period; text: st
   const copy = async () => { await navigator.clipboard?.writeText(text); toast("Ringkasan disalin — tempel di WhatsApp atau email"); };
   const seg = "h-9 rounded-full px-3.5 text-[13px] font-semibold transition";
   return (
-    <div className="sticky top-[calc(var(--hdr)+6px)] z-20 mb-4 print:hidden">
+    <div className="sticky top-[calc(var(--hdr)+6px)] z-20 mb-[var(--sp-bar)] print:hidden">
       <div className="glass flex flex-wrap items-center gap-2 rounded-[22px] p-2">
         <div className="flex w-full rounded-full bg-black/[.04] p-0.5 sm:w-auto dark:bg-white/[.06]" role="tablist" aria-label="Jenis periode">
           {UNITS.map(([u, l]) => (
@@ -63,7 +63,7 @@ export function PeriodBar({ period, text, sections }: { period: Period; text: st
         </div>
       </div>
       {sections.length > 1 && (
-        <nav aria-label="Bagian laporan" className="no-scrollbar -mx-3 mt-2 flex gap-1.5 overflow-x-auto px-3">
+        <nav aria-label="Bagian laporan" className="no-scrollbar sp-bleed mt-2 flex gap-1.5 overflow-x-auto">
           {sections.map(([id, l]) => (
             <a key={id} href={`#${id}`} className="shrink-0 rounded-full border border-[var(--line)] bg-white/50 px-3 py-1 text-[12.5px] font-medium text-[var(--ink-2)] hover:text-[var(--ink)] dark:bg-white/[.05]">{l}</a>
           ))}

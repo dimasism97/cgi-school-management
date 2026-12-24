@@ -27,11 +27,12 @@ export function ProofCard({ id, path, canWrite }: { id: string; path: string | n
   } : {};
 
   return (
-    <section id="sec-bukti" className={clsx("glass mb-4 scroll-mt-36 rounded-[24px] p-5 transition", over && "ring-4 ring-[var(--color-gold)]")} {...drop}>
-      <div className="mb-3 flex items-center gap-2">
-        <h2 className="flex-1 text-sm font-bold tracking-wide text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>Bukti bayar</h2>
+    <section id="sec-bukti" className={clsx("sec glass mb-[var(--sp-sec)] scroll-mt-36 transition", over && "ring-4 ring-[var(--color-gold)]")} {...drop}>
+      <div className="sec-head">
+        <h2 className="sec-title">Bukti bayar</h2>
         {busy && <Loader2 size={16} className="animate-spin text-[var(--ink-2)]" />}
       </div>
+      <div className="sec-body glass">
       {path || preview ? (
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           {img ? (
@@ -66,6 +67,7 @@ export function ProofCard({ id, path, canWrite }: { id: string; path: string | n
           </div>
         </div>
       ) : <p className="text-sm text-[var(--ink-2)]">Belum ada bukti bayar.</p>}
+      </div>
       <input ref={pick} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf" hidden onChange={(e) => { void put(e.target.files?.[0]); e.target.value = ""; }} />
       <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { void put(e.target.files?.[0]); e.target.value = ""; }} />
       <Lightbox src={view && !pdf ? url : null} title="Bukti bayar" download={fileUrl(path, true) ?? undefined} onClose={() => setView(false)} />

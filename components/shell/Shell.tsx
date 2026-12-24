@@ -8,6 +8,7 @@ import { Moon, Sun, LogOut, KeyRound, Search, Keyboard, ChevronLeft, Palette, Me
 import Link from "next/link";
 import { Sidebar } from "./Sidebar";
 import { Breadcrumbs, useCrumbs } from "./Breadcrumbs";
+import { DockTitle } from "./DockTitle";
 import { StackView } from "./StackView";
 import { CrumbProvider } from "./Crumbs";
 import { ToastProvider } from "@/components/glass/Toast";
@@ -20,7 +21,7 @@ import { useHold, holdRingStyle } from "@/lib/hold";
 import { setMorphOrigin } from "@/lib/morph";
 import { ShellEffects } from "./ShellEffects";
 import { ConfirmHost } from "@/components/glass/Confirm";
-import type { NavItem } from "@/lib/resources";
+import { RES, STATIC_PAGES, type NavItem } from "@/lib/resources";
 
 const spring = { type: "spring" as const, stiffness: 340, damping: 34 };
 type ShellProps = { nav: [string, NavItem[]][]; perms: Record<string, { read: boolean; write: boolean }>; user: { name: string; role: string; roleKey: string; title: string | null; avatar?: string | null }; children: React.ReactNode; signOut: () => Promise<void>; sheet?: React.ReactNode };
@@ -29,7 +30,7 @@ export function Shell(props: ShellProps) {
   return <PrefsProvider><ShellInner {...props} /></PrefsProvider>;
 }
 
-/** Hides header and bottom nav while scrolling down, brings them back on a small scroll up. */
+/** Scrolling down shrinks the header (the page title stays in it) and hides the bottom nav; a small scroll up brings both back. */
 function useScrollBars(enabled: boolean) {
   const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -53,7 +54,7 @@ function useScrollBars(enabled: boolean) {
     on();
     return () => { window.removeEventListener("scroll", on); cancelAnimationFrame(raf); };
   }, [enabled]);
-  useEffect(() => { document.documentElement.style.setProperty("--hdr", hidden ? "var(--sat)" : "calc(56px + var(--hdr-pt))"); }, [hidden]);
+  useEffect(() => { document.documentElement.style.setProperty("--hdr", hidden ? "calc(46px + var(--hdr-pt))" : "calc(56px + var(--hdr-pt))"); }, [hidden]);
   return { hidden, scrolled };
 }
 
@@ -123,7 +124,8 @@ function ShellInner({ nav, perms, user, children, signOut, sheet }: ShellProps) 
   }, [mobile]);
   useEffect(() => setMobile(false), [path]);
   const isHome = path === "/" || path === "/dashboard";
-  const title = crumbs.at(-1)?.label ?? "";
+  const title = crumbs.at(-1)?.label ?? "", root = path.split("/")[1] || "dashboard";
+  const pageIcon = RES[root]?.icon ?? STATIC_PAGES[root]?.icon;
   const sbw = collapsed ? 76 : prefs.sidebarWidth;
   // search button: tap = palette (grows out of the button), hold = voice search
   const searchFrom = (el: HTMLElement, ev: string) => { setMorphOrigin(el.getBoundingClientRect(), { id: "palette" }); window.dispatchEvent(new Event(ev)); };
@@ -143,37 +145,28 @@ function ShellInner({ nav, perms, user, children, signOut, sheet }: ShellProps) 
         <Sidebar nav={nav} collapsed={collapsed} onToggle={toggle} mobileOpen={mobile} onClose={() => setMobile(false)} />
         <div data-app-shell className="min-h-screen lg:pl-[var(--sbw)]"
           style={{ "--sbw": `${sbw + 24}px` } as React.CSSProperties}>
-          {/* page content fades out behind the status bar and the gap above the header; stays put while the header is collapsed */}
+          {/* page content fades out behind the status bar and, on phones, behind the bar itself, so no card corners stick out around it */}
           <div data-statusfade aria-hidden className="pointer-events-none sticky top-0 z-[29] h-0 print:hidden">
-            <div className={clsx("absolute inset-x-0 top-0 transition-[opacity,height] duration-300", scrolled ? "opacity-100" : "opacity-0", hidden ? "h-[calc(var(--sat)*1.15)]" : "h-[calc(var(--hdr-pt)+14px)]")}
+            <div className={clsx("absolute inset-x-0 top-0 h-[calc(var(--hdr)-2px)] transition-opacity duration-300 lg:h-[calc(var(--hdr-pt)+14px)]", scrolled ? "opacity-100" : "opacity-0")}
               style={{ background: "linear-gradient(to bottom, var(--bg-1) calc(100% - 18px), transparent)" }} />
           </div>
-          <header className={clsx("sticky top-0 z-30 px-3 pt-[var(--hdr-pt)] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] lg:pr-3 lg:pl-0 print:hidden", hidden && "-translate-y-[calc(100%+28px)]")}>
-            <div className="glass orn flex h-14 items-center gap-2 rounded-full px-2.5">
-              {/* phones: back (every page but Beranda) + ☰ · a wide search pill that gives way to the page title once it scrolls away */}
-              <div className="flex min-w-0 flex-1 items-center gap-1.5 md:hidden">
-                {!isHome && <button onClick={back} className="btn btn-icon btn-sm shrink-0" aria-label="Kembali"><ChevronLeft size={19} /></button>}
-                <button onClick={() => setMobile(true)} className="btn btn-icon btn-sm shrink-0" aria-label="Buka menu" aria-expanded={mobile}><Menu size={18} /></button>
-                <div className="relative h-10 min-w-0 flex-1">
-                  <motion.button ref={pillBtn} {...pillHold.bind} onClick={(e) => searchFrom(e.currentTarget, "cgi:search")} data-search-btn
-                    initial={false} animate={{ opacity: scrolled ? 0 : 1, y: scrolled ? -8 : 0 }} transition={{ duration: 0.22 }}
-                    aria-label="Cari — tahan untuk cari dengan suara" tabIndex={scrolled ? -1 : 0}
-                    className={clsx("absolute inset-0 flex items-center gap-2 rounded-full border border-[var(--line)] bg-white/45 px-3.5 text-left text-[13.5px] text-[var(--ink-2)] dark:bg-white/[.06]", scrolled && "pointer-events-none")}>
-                    {pillHold.progress > 0 && <span aria-hidden className="pointer-events-none absolute -inset-1 rounded-full" style={holdRingStyle(pillHold.progress)} />}
-                    <Search size={16} className="shrink-0" /><span className="truncate">Cari siswa, tagihan, menu…</span>
-                  </motion.button>
-                  <motion.p initial={false} animate={{ opacity: scrolled ? 1 : 0, y: scrolled ? 0 : 8 }} transition={{ duration: 0.22 }} aria-hidden={!scrolled}
-                    className={clsx("absolute inset-0 flex items-center truncate px-1 text-[16px] font-bold text-[var(--color-navy)] dark:text-white", !scrolled && "pointer-events-none")} style={{ fontFamily: "var(--font-display)" }}>
-                    <span className="truncate">{title}</span>
-                  </motion.p>
-                </div>
-                <motion.div initial={false} animate={{ width: scrolled ? 36 : 0, opacity: scrolled ? 1 : 0 }} transition={{ duration: 0.22 }} className="shrink-0 overflow-visible">
-                  <button tabIndex={scrolled ? 0 : -1} onClick={(e) => searchFrom(e.currentTarget, "cgi:search")} aria-label="Cari" className={clsx("btn btn-icon btn-sm", !scrolled && "pointer-events-none")}><Search size={16} /></button>
-                </motion.div>
+          {/* the header keeps its place in the page (56px); only the bar inside it shrinks, so nothing below jumps */}
+          <header className="pointer-events-none sticky top-0 z-30 h-[calc(56px+var(--hdr-pt))] px-[var(--sp-page)] pt-[var(--hdr-pt)] lg:pr-3 lg:pl-0 print:hidden">
+            <div className={clsx("glass orn pointer-events-auto flex items-center gap-1.5 rounded-full transition-[height,padding] duration-[350ms] ease-[cubic-bezier(0.32,0.72,0,1)] md:gap-2", hidden ? "h-[46px] px-1" : "h-14 px-2.5")}>
+              {!isHome && <button onClick={back} className="btn btn-icon btn-sm shrink-0 lg:hidden" aria-label="Kembali"><ChevronLeft size={19} /></button>}
+              <button onClick={() => setMobile(true)} tabIndex={hidden && !isHome ? -1 : undefined}
+                className={clsx("btn btn-icon btn-sm shrink-0 transition-[width,opacity,margin] duration-300 lg:hidden", hidden && !isHome && "max-md:pointer-events-none max-md:-ml-1.5 max-md:!w-0 max-md:!border-0 max-md:opacity-0")} aria-label="Buka menu" aria-expanded={mobile}><Menu size={18} /></button>
+              {/* while the bar is shrunk, phones fold ☰ away so the title gets its room; scrolling up a little brings it back */}
+              {/* phones: a wide search pill that folds into a round button; wide screens: breadcrumbs. Both make room for the page title that docks here */}
+              <div className="relative h-10 min-w-0 flex-1">
+                <button ref={pillBtn} {...pillHold.bind} onClick={(e) => searchFrom(e.currentTarget, "cgi:search")} data-search-btn data-dock-pill aria-label="Cari — tahan untuk cari dengan suara"
+                  className="absolute inset-y-0 right-0 flex items-center overflow-hidden rounded-full border border-[var(--line)] bg-white/45 text-left text-[13.5px] text-[var(--ink-2)] md:hidden dark:bg-white/[.06]">
+                  {pillHold.progress > 0 && <span aria-hidden className="pointer-events-none absolute -inset-1 rounded-full" style={holdRingStyle(pillHold.progress)} />}
+                  <Search size={16} className="ml-[11px] shrink-0" /><span className="truncate pr-3 pl-2">Cari siswa, tagihan, menu…</span>
+                </button>
+                <div className="hidden h-full min-w-0 items-center md:flex"><Breadcrumbs /></div>
+                <DockTitle fallback={title} icon={pageIcon} className="right-[46px] left-0.5 md:right-2 md:left-9" />
               </div>
-              {!isHome && <button onClick={back} className="btn btn-icon btn-sm hidden shrink-0 md:inline-flex lg:hidden" aria-label="Kembali"><ChevronLeft size={19} /></button>}
-              <button onClick={() => setMobile(true)} className="btn btn-icon btn-sm hidden shrink-0 md:inline-flex lg:hidden" aria-label="Buka menu"><Menu size={18} /></button>
-              <div className="hidden min-w-0 flex-1 md:block"><Breadcrumbs /></div>
               <button ref={searchBtn} {...searchHold.bind} onClick={(e) => searchFrom(e.currentTarget, "cgi:search")} aria-label="Cari (Ctrl K) — tahan untuk cari dengan suara" title={`Cari & perintah (${mod} K) · tahan = suara`} data-search-btn
                 className="btn btn-icon btn-sm relative hidden md:inline-flex md:!w-auto md:min-w-52 md:justify-start md:gap-2 md:!px-3 md:!font-normal md:text-[var(--ink-2)]">
                 {searchHold.progress > 0 && <span aria-hidden className="pointer-events-none absolute -inset-1 rounded-full" style={holdRingStyle(searchHold.progress)} />}
@@ -207,7 +200,7 @@ function ShellInner({ nav, perms, user, children, signOut, sheet }: ShellProps) 
               </div>
             </div>
           </header>
-          <main className="px-3 pt-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pt-3 lg:pr-3 lg:pb-3 lg:pl-0">
+          <main className="px-[var(--sp-page)] pt-[var(--sp-bar)] pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pt-3 lg:pr-3 lg:pb-3 lg:pl-0">
             <div className="win"><StackView>{children}</StackView></div>
           </main>
         </div>

@@ -38,13 +38,13 @@ export function SummaryView({ period, prevPeriod, s, prev, trend, trendUnit, not
 
   return (
     <div>
-      <PageHeader title="Laporan Ringkasan" subtitle={`${period.label} · dibanding ${prevPeriod.short}`} icon="ClipboardList" />
+      <PageHeader title="Laporan Ringkasan" context={period.label} subtitle={`${period.label} · dibanding ${prevPeriod.short}`} icon="ClipboardList" />
       <PeriodBar period={period} text={summaryText(period, s, notes)} sections={sections} />
       {error && <p className="mb-3 rounded-2xl bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">Ringkasan gagal dimuat: {error}</p>}
       {nothing && !error && <Card title="Tidak ada data"><Empty text="Peran Anda belum punya akses ke modul yang dirangkum di sini." /></Card>}
 
       {/* headline numbers with change vs the previous period */}
-      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-4 [&>*]:min-w-0">
+      <div className="sp-cards grid-cols-2 md:grid-cols-4 [&>*]:min-w-0">
         {siswa && <Stat big label="Siswa aktif" value={num(siswa.active)} now={siswa.new} before={p.siswa?.new} hint={siswa.new ? `+${siswa.new} siswa baru` : "Tidak ada siswa baru"} href="/siswa?f_status=aktif" />}
         {jadwal && <Stat big label="Sesi belajar" value={num(jadwal.total)} now={jadwal.total} before={p.jadwal?.total} hint={`${num(jadwal.hours, 1)} jam`} href="/kalender" />}
         {jadwal && <Stat big label="Kehadiran" value={jadwal.rate == null ? "–" : `${num(jadwal.rate, 1)}%`} now={jadwal.rate} before={p.jadwal?.rate} hint={`${att.alpa ?? 0} alpa · ${att.belum ?? 0} belum diabsen`} href="/jadwal?f_attendance=alpa" />}
@@ -55,7 +55,7 @@ export function SummaryView({ period, prevPeriod, s, prev, trend, trendUnit, not
         {insiden && <Stat big label="Insiden" value={num(insiden.total)} now={insiden.total} before={p.insiden?.total} good="down" hint={`${insiden.open_now} belum selesai`} href="/insiden" />}
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+      <div className="sp-cols mt-[var(--sp-sec)] lg:grid-cols-2 [&>*]:min-w-0">
         {hasTrend && (
           <Card id="tren" title={`Tren ${trendUnit === "bulan" ? "6 bulan" : "8 minggu"}`} icon="TrendingUp" className="lg:col-span-2">
             <div className="grid grid-cols-2 gap-2 sm:gap-2.5 xl:grid-cols-3 [&>*]:min-w-0">

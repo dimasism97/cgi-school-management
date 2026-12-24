@@ -62,7 +62,7 @@ function SwipeCard({ enabled, open, onOpen, onEdit, onDelete, children, ...li }:
         onDragStart={() => { dragged.current = Date.now(); }}
         onDragEnd={(_, i) => { dragged.current = Date.now(); const o = i.offset.x < -50 || i.velocity.x < -400; if (o !== open) haptic(8); onOpen(o); if (!o) animate(x, 0, { type: "spring", stiffness: 520, damping: 42 }); else animate(x, -ACTIONS_W, { type: "spring", stiffness: 520, damping: 42 }); }}
         onClick={(e) => { if (Date.now() - dragged.current < 250) return; if (open) { e.stopPropagation(); onOpen(false); return; } (li.onClick as ((e: React.MouseEvent<HTMLElement>) => void) | undefined)?.(e as unknown as React.MouseEvent<HTMLElement>); }}
-        className="relative flex min-h-16 cursor-pointer touch-pan-y items-center gap-3 bg-[var(--th-bg)] px-4 py-3 active:bg-black/5 dark:active:bg-white/5">
+        className="relative flex min-h-16 cursor-pointer touch-pan-y items-center gap-3 bg-[var(--th-bg)] px-[var(--sp-card)] py-[var(--sp-line)] active:bg-black/5 dark:active:bg-white/5">
         {children}
       </motion.div>
     </motion.li>
@@ -300,11 +300,11 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
     setExporting(false);
   };
   return (
-    <div className={clsx("glass overflow-hidden", compact ? "rounded-[22px]" : "rounded-[26px]")}>
+    <div className={clsx("list-card glass overflow-hidden", compact ? "rounded-[22px]" : "rounded-[26px]")}>
       {!compact && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line)] p-3">
+        <div className="list-tools flex flex-wrap items-center gap-2 border-b border-[var(--line)] p-3">
           {!hideSearch && (
-            <label className="relative min-w-[160px] flex-1 sm:min-w-[220px]">
+            <label className="relative min-w-[130px] flex-1 sm:min-w-[220px]">
               <Search size={16} className="absolute top-1/2 left-3.5 -translate-y-1/2 text-[var(--ink-2)]" />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Cari ${res.title.toLowerCase()}…`} className="field h-10 rounded-full pl-10" />
             </label>
@@ -349,7 +349,7 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
           <button onClick={exportCsv} className="btn btn-sm hidden sm:inline-flex" title="Ekspor halaman ini ke CSV">.csv</button>
         </div>
       )}
-      <div onScroll={(e) => e.currentTarget.toggleAttribute("data-sx", e.currentTarget.scrollLeft > 2)} className={clsx("scroll-thin overflow-x-auto transition-opacity", pending && "opacity-60")}>
+      <div onScroll={(e) => e.currentTarget.toggleAttribute("data-sx", e.currentTarget.scrollLeft > 2)} className={clsx("list-body glass scroll-thin overflow-x-auto transition-opacity", pending && "opacity-60")}>
         {rows.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 py-14 text-[var(--ink-2)]">
             <Inbox size={28} className="opacity-50" />
@@ -378,7 +378,7 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
                   onDelete={() => { setSwiped(null); undoDelete(res.key, String(r.id), () => router.refresh()); }}
                   initial={firstPaint.current ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 10) * 0.02, duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
                   data-cv="" data-href={`/${res.key}/${r.id}`} data-ctx-title={titleOf(r) || res.singular}
-                  onClick={(e) => go(r, e.currentTarget)} className="flex min-h-16 cursor-pointer items-center gap-3 px-4 py-3 active:bg-black/5 dark:active:bg-white/5">
+                  onClick={(e) => go(r, e.currentTarget)} className="flex min-h-16 cursor-pointer items-center gap-3 px-[var(--sp-card)] py-[var(--sp-line)] active:bg-black/5 dark:active:bg-white/5">
                   {photos && <span data-morph-avatar className="inline-flex shrink-0 rounded-full"><Avatar path={r.photo_path as string | null} name={String(r.full_name ?? titleOf(r) ?? "")} size={40} /></span>}
                   <div className="min-w-0 flex-1">
                     <p data-morph-title className="truncate text-[15px] font-semibold">{titleOf(r) || "—"}</p>
@@ -457,9 +457,9 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
           </>
         )}
       </div>
-      {!compact && pages > 1 && <div className="border-t border-[var(--line)] px-4 py-2.5 text-xs text-[var(--ink-2)] md:hidden">{cardRows.length} dari {count} data</div>}
+      {!compact && pages > 1 && <div className="list-foot border-t border-[var(--line)] px-4 py-2.5 text-xs text-[var(--ink-2)] md:hidden">{cardRows.length} dari {count} data</div>}
       {!compact && pages > 1 && (
-        <div className="hidden flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] px-4 py-2.5 text-sm text-[var(--ink-2)]">
+        <div className="list-foot hidden flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] px-4 py-2.5 text-sm text-[var(--ink-2)]">
           <span>{count} data · hal. {page}/{pages}</span>
           <nav className="flex items-center gap-1" aria-label="Halaman">
             <button className="btn btn-sm btn-icon" disabled={page <= 1} onClick={() => setParam("page", String(page - 1))} aria-label="Sebelumnya"><ChevronLeft size={15} /></button>
@@ -471,7 +471,7 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
           </nav>
         </div>
       )}
-      {!compact && pages <= 1 && rows.length > 0 && <div className="border-t border-[var(--line)] px-4 py-2.5 text-xs text-[var(--ink-2)]">{count} data</div>}
+      {!compact && pages <= 1 && rows.length > 0 && <div className="list-foot border-t border-[var(--line)] px-4 py-2.5 text-xs text-[var(--ink-2)]">{count} data</div>}
       {!compact && filterFields.length > 0 && (
         <BottomSheet open={filterOpen} onClose={() => setFilterOpen(false)} title={`Filter ${res.title.toLowerCase()}`}
           footer={

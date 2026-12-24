@@ -57,25 +57,25 @@ export default async function Dashboard() {
   const modeLabel = { online: "Full Online", hybrid: "Hybrid", onsite: "Full Onsite", "-": "Belum diisi" };
   return (
     <div>
-      <PageHeader title={`${greet}, ${first}`} subtitle={`${new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", weekday: "long" }).format(now)}, ${tgl(todayIso)}`} icon="LayoutDashboard" />
+      <PageHeader dock="Dashboard" title={`${greet}, ${first}`} subtitle={`${new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", weekday: "long" }).format(now)}, ${tgl(todayIso)}`} icon="LayoutDashboard" />
       {/* Hari ini: what needs attention right now */}
-      <div className="no-scrollbar -mx-3 -mt-1 flex snap-x scroll-px-3 gap-2 overflow-x-auto px-3 pt-1 pb-5 [mask-image:linear-gradient(to_right,transparent,#000_12px,#000_calc(100%-28px),transparent)]">
+      <div className="no-scrollbar sp-bleed -mt-1 flex snap-x scroll-px-[var(--sp-page)] gap-2 overflow-x-auto pt-1 pb-[max(20px,var(--sp-bar))] [mask-image:linear-gradient(to_right,transparent,#000_12px,#000_calc(100%-28px),transparent)]">
         {perms.jadwal?.read && <div className="glass flex max-w-[85%] shrink-0 snap-start items-center rounded-full px-4 py-2.5 sm:max-w-none sm:flex-1"><NextUp sessions={(today ?? []) as never} /></div>}
         {!!s.followups_due && <Link href="/papan-ppdb" className="lift glass shrink-0 snap-start rounded-full px-4 py-2.5 text-sm"><b>{s.followups_due}</b> follow-up PPDB jatuh tempo</Link>}
         {Number(s.overdue) > 0 && <Link href="/tagihan?f_status=belum" className="lift glass shrink-0 snap-start rounded-full px-4 py-2.5 text-sm text-red-600"><b>{rupiahShort(s.overdue)}</b> tagihan lewat jatuh tempo</Link>}
         {!!s.conflicts_week && <Link href="/kalender" className="lift glass shrink-0 snap-start rounded-full px-4 py-2.5 text-sm text-red-600"><b>{s.conflicts_week}</b> jadwal bentrok minggu ini</Link>}
         <Link href="/ringkasan" className="lift glass flex shrink-0 snap-start items-center gap-1.5 rounded-full px-4 py-2.5 text-sm"><Icon name="ClipboardList" size={15} /> Laporan ringkasan minggu ini →</Link>
       </div>
-      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <div className="sp-cards sp-kpis grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
         {kpis.sort((a, b) => order(a.key) - order(b.key)).map((k, i) => <Kpi key={k.key} i={i} {...k.props} />)}
       </div>
-      <div className="mt-3 grid grid-cols-1 gap-3 sm:mt-4 sm:gap-4 lg:grid-cols-3">
-        <section className="glass rounded-[24px] p-4 sm:p-5 lg:col-span-2">
-          <div className="flex items-center justify-between gap-3"><h2 className="font-bold" style={{ fontFamily: "var(--font-display)" }}>Jadwal hari ini</h2><Link href="/kalender" className="shrink-0 text-sm text-[var(--color-navy-2)] dark:text-[var(--color-academic)]">Kalender →</Link></div>
-          <ul className="mt-3 divide-y divide-[var(--line)]">
+      <div className="sp-cols mt-[var(--sp-sec)] grid-cols-1 lg:grid-cols-3">
+        <section className="sec glass lg:col-span-2">
+          <div className="sec-head"><h2 className="sec-title">Jadwal hari ini</h2><Link href="/kalender" className="shrink-0 text-sm text-[var(--color-navy-2)] dark:text-[var(--color-academic)]">Kalender →</Link></div>
+          <div className="sec-body glass"><ul className="-my-[var(--sp-row)] divide-y divide-[var(--line)]">
             {(today ?? []).length === 0 && <li className="py-8 text-center text-sm text-[var(--ink-2)]">Tidak ada sesi hari ini.</li>}
             {(today as unknown as { id: string; subject: string; starts_at: string; ends_at: string; mode: string; status: string; student: { full_name: string } | null; teacher: { full_name: string } | null }[] ?? []).map((x) => (
-              <li key={x.id}><Link href={`/jadwal/${x.id}`} className="flex items-center gap-3 py-2.5 transition hover:translate-x-1">
+              <li key={x.id}><Link href={`/jadwal/${x.id}`} className="flex items-center gap-3 py-[var(--sp-row)] transition hover:translate-x-1">
                 <span className="shrink-0 text-[13px] leading-snug font-semibold tabular-nums sm:w-24 sm:text-sm">
                   {jam(x.starts_at)}<span className="max-sm:hidden">–{jam(x.ends_at)}</span>
                   <span className="block font-normal text-[var(--ink-2)] sm:hidden">{jam(x.ends_at)}</span>
@@ -88,35 +88,35 @@ export default async function Dashboard() {
                 <Chip value={x.mode === "online" ? "terjadwal" : "lead"} label={x.mode === "online" ? "Online" : "Tatap muka"} />
               </Link></li>
             ))}
-          </ul>
+          </ul></div>
         </section>
-        <section className="glass rounded-[24px] p-4 sm:p-5">
-          <h2 className="font-bold" style={{ fontFamily: "var(--font-display)" }}>Siswa per mode belajar</h2>
-          <div className="mt-4"><Split data={s.students_by_mode ?? {}} labels={modeLabel} /></div>
-          <h3 className="mt-6 font-bold" style={{ fontFamily: "var(--font-display)" }}>Per fase</h3>
-          <div className="mt-3"><Split data={s.students_by_phase ?? {}} /></div>
+        <section className="sec glass">
+          <div className="sec-head"><h2 className="sec-title">Siswa per mode belajar</h2></div>
+          <div className="sec-body glass"><Split data={s.students_by_mode ?? {}} labels={modeLabel} />
+          <h3 className="mt-[calc(var(--sp-card)+4px)] mb-3 text-[15px] font-bold" style={{ fontFamily: "var(--font-display)" }}>Per fase</h3>
+          <Split data={s.students_by_phase ?? {}} /></div>
         </section>
         {s.cashflow_6m && (
-          <section className="glass rounded-[24px] p-4 sm:p-5 lg:col-span-2">
-            <div className="flex items-center justify-between gap-3"><h2 className="font-bold" style={{ fontFamily: "var(--font-display)" }}>Arus kas 6 bulan</h2>
+          <section className="sec glass lg:col-span-2">
+            <div className="sec-head"><h2 className="sec-title">Arus kas 6 bulan</h2>
               <span className="flex gap-3 text-xs text-[var(--ink-2)]"><span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[var(--color-navy)] dark:bg-[var(--color-academic)]" />Masuk</span><span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[var(--color-gold)]" />Keluar</span></span></div>
-            <Bars data={s.cashflow_6m} />
+            <div className="sec-body glass"><Bars data={s.cashflow_6m} /></div>
           </section>
         )}
-        <section className="glass rounded-[24px] p-4 sm:p-5">
-          <h2 className="font-bold" style={{ fontFamily: "var(--font-display)" }}>Perlu tindakan</h2>
-          <ul className="mt-3 space-y-2 text-sm">
+        <section className="sec glass">
+          <div className="sec-head"><h2 className="sec-title">Perlu tindakan</h2></div>
+          <div className="sec-body glass"><ul className="-mx-2 -my-[var(--sp-row)] text-sm">
             {(follow ?? []).map((l: { id: string; child_name: string | null; parent_name: string; next_followup: string; stage: string }) => (
-              <li key={l.id}><Link href={`/ppdb/${l.id}`} className="flex items-center justify-between gap-2 rounded-xl px-2 py-1.5 hover:bg-white/40 dark:hover:bg-white/5">
+              <li key={l.id}><Link href={`/ppdb/${l.id}`} className="flex items-center justify-between gap-2 rounded-xl px-2 py-[var(--sp-row)] hover:bg-white/40 dark:hover:bg-white/5">
                 <span className="truncate">Follow-up {l.child_name ?? l.parent_name}</span><span className="shrink-0 text-xs text-[var(--ink-2)]">{tgl(l.next_followup)}</span></Link></li>
             ))}
             {(s.exams_upcoming ?? []).map((e) => (
-              <li key={e.id}><Link href={`/ujian/${e.id}`} className="flex items-center justify-between gap-2 rounded-xl px-2 py-1.5 hover:bg-white/40 dark:hover:bg-white/5">
+              <li key={e.id}><Link href={`/ujian/${e.id}`} className="flex items-center justify-between gap-2 rounded-xl px-2 py-[var(--sp-row)] hover:bg-white/40 dark:hover:bg-white/5">
                 <span className="truncate">Ujian: {e.name}</span><span className="shrink-0 text-xs text-[var(--ink-2)]">tenggat {tgl(e.entry_deadline)}</span></Link></li>
             ))}
-            {!!s.complaints_open && <li><Link href="/keluhan" className="block rounded-xl px-2 py-1.5 text-red-600 hover:bg-white/40">{s.complaints_open} keluhan belum selesai</Link></li>}
+            {!!s.complaints_open && <li><Link href="/keluhan" className="block rounded-xl px-2 py-[var(--sp-row)] text-red-600 hover:bg-white/40">{s.complaints_open} keluhan belum selesai</Link></li>}
             {!(follow ?? []).length && !(s.exams_upcoming ?? []).length && !s.complaints_open && <li className="py-6 text-center text-[var(--ink-2)]">Semua beres ✓</li>}
-          </ul>
+          </ul></div>
         </section>
       </div>
     </div>

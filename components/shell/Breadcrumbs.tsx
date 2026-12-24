@@ -25,6 +25,7 @@ export function Breadcrumbs() {
   return (
     <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-sm">
       <Link href="/dashboard" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--ink-2)] transition hover:bg-white/50 dark:hover:bg-white/10" aria-label="Dashboard"><Home size={16} /></Link>
+      <span data-dock-crumbs className="flex min-w-0 items-center gap-1">
       <AnimatePresence initial={false} mode="popLayout">
         {items.map((it, i) => (
           <motion.span key={it.href} layout className="flex min-w-0 items-center gap-1"
@@ -39,6 +40,7 @@ export function Breadcrumbs() {
           </motion.span>
         ))}
       </AnimatePresence>
+      </span>
     </nav>
   );
 }

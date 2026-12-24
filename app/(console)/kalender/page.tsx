@@ -37,7 +37,7 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
 
   const header = (subtitle: string) => (
     <>
-      <PageHeader title="Kalender" subtitle={subtitle} icon="CalendarDays">
+      <PageHeader title="Kalender" subtitle={subtitle} context={subtitle} icon="CalendarDays">
         <GlassLink href={prevHref} icon title="Sebelumnya"><ChevronLeft size={17} /></GlassLink>
         <GlassLink href={`/kalender${keep ? `?${keep}` : ""}`}>{nowLabel}</GlassLink>
         <GlassLink href={nextHref} icon title="Berikutnya"><ChevronRight size={17} /></GlassLink>

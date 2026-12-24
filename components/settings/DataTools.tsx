@@ -107,8 +107,9 @@ export function DataTools({ isBoss, demoCount, perms }: { isBoss: boolean; demoC
   };
 
   return (
-    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="glass rounded-[24px] p-5">
-      <h2 className="flex items-center gap-2 font-bold" style={{ fontFamily: "var(--font-display)" }}><Database size={18} /> Data</h2>
+    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="sec glass">
+      <div className="sec-head"><h2 className="sec-title"><Database size={18} /> Data</h2></div>
+      <div className="sec-body glass">
       <div className="mt-3 grid gap-4 lg:grid-cols-2">
         <div className="rounded-2xl border border-[var(--line)] p-4">
           <h3 className="flex items-center gap-2 text-sm font-semibold"><FileSpreadsheet size={16} /> Impor dari Excel lama</h3>
@@ -142,6 +143,7 @@ export function DataTools({ isBoss, demoCount, perms }: { isBoss: boolean; demoC
             </div>
           </div>
         )}
+      </div>
       </div>
     </motion.section>
   );

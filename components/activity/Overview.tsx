@@ -56,7 +56,7 @@ export function Overview({ filter: f, people, person, now }: { filter: Filter; p
   const what = single ? "per jam" : list.length <= 45 ? "per hari" : "per minggu";
 
   return (
-    <section className="glass mb-4 rounded-[24px] p-4 sm:p-5" aria-label={person ? `Ringkasan ${person.name}` : "Ringkasan semua orang"}>
+    <section className="glass mb-[var(--sp-sec)] rounded-[24px] p-[var(--sp-card)]" aria-label={person ? `Ringkasan ${person.name}` : "Ringkasan semua orang"}>
       {person && (
         <div className="mb-4 flex items-center gap-3">
           <Avatar path={person.avatar} name={person.name} size={48} />

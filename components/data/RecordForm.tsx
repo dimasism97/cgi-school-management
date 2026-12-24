@@ -203,9 +203,9 @@ export function RecordForm({ resKey, id, row, options, prefill, returnTo, varian
   };
   const sectionEls = sections.map((sec, si) => (
         <motion.section key={sec} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 + si * 0.05, duration: 0.5, ease: [0.32, 0.72, 0, 1] }}
-          className={sheet ? "border-b border-[var(--line)] pb-5 last:border-0" : "glass rounded-[24px] p-5 sm:p-6"}>
-          <h2 className="mb-4 text-sm font-bold tracking-wide text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>{sec}</h2>
-          <div className="grid grid-cols-1 gap-x-5 gap-y-4 md:grid-cols-2">
+          className={sheet ? "border-b border-[var(--line)] pb-5 last:border-0" : "sec glass"}>
+          {sheet ? <h2 className="mb-4 text-sm font-bold tracking-wide text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>{sec}</h2> : <div className="sec-head"><h2 className="sec-title">{sec}</h2></div>}
+          <div className={clsx("sp-fields md:grid-cols-2", !sheet && "sec-body glass")}>
             {res.fields.filter((f) => (f.section ?? "Data") === sec && !f.hideInForm && !(f.type === "readonly" && !id)).map((f) => (
               <div key={f.name} className={clsx((f.wide || f.type === "textarea") && "md:col-span-2")}>
                 <label htmlFor={f.name} className="label">{f.label}{f.required && <span className="text-[var(--color-gold-dk)]"> *</span>}</label>

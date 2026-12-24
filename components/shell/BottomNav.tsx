@@ -134,7 +134,7 @@ export function BottomNav({ nav, perms, hidden, user, dark, onToggleTheme, signO
 
   return (
     <>
-      <nav data-bnav aria-label="Navigasi utama" className={clsx("fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(0.6rem,env(safe-area-inset-bottom))] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] lg:hidden print:hidden", hidden && !hasActions && "translate-y-[calc(100%+12px)]")}>
+      <nav data-bnav aria-label="Navigasi utama" className={clsx("fixed inset-x-0 bottom-0 z-30 px-[min(var(--sp-page),16px)] pb-[max(0.6rem,env(safe-area-inset-bottom))] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] lg:hidden print:hidden", hidden && !hasActions && "translate-y-[calc(100%+12px)]")}>
         <div className={clsx("glass orn relative mx-auto max-w-md rounded-full px-2", compact ? "h-14" : "h-16")}>
           {/* page action bar (detail pages) */}
           <div ref={bar.setSlot} className={clsx("absolute inset-0 items-center gap-1.5 px-2", hasActions ? "flex" : "hidden")} />

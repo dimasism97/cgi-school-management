@@ -20,7 +20,7 @@ export function Kpi({ label, value, money, unit, icon, href, hint, tone, i = 0 }
   const color = tone === "red" ? "text-red-600" : tone === "green" ? "text-emerald-600" : tone === "gold" ? "text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]" : "text-[var(--color-navy-2)] dark:text-[var(--color-academic)]";
   const inner = (
     <motion.div initial={{ opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: 0.04 * i, duration: 0.55, ease: [0.32, 0.72, 0, 1] }}
-      className={`${href ? "lift " : ""}glass @container h-full rounded-[20px] p-3.5 sm:rounded-[24px] sm:p-5 xl:p-4 2xl:p-5`}>
+      className={`${href ? "lift " : ""}glass @container h-full rounded-[20px] p-[var(--sp-kpi)] sm:rounded-[24px]`}>
       {/* phones: label gets the full width (one line), number and icon share the next row, so numbers line up across cards */}
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 sm:items-start sm:gap-x-3">
       <p className="col-span-2 text-[12.5px] leading-snug font-semibold tracking-[-0.01em] text-[var(--ink-2)] sm:col-span-1 sm:pt-0.5 sm:text-[13px]" style={{ fontFamily: "var(--font-display)" }}>{label}</p>

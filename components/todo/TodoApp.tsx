@@ -1,4 +1,5 @@
 "use client";
+import { useDockSource } from "@/lib/dock";
 import { askConfirm, UNDO_HINT } from "@/components/glass/Confirm";
 import { Switch } from "@/components/glass/Switch";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -427,6 +428,17 @@ function ListsNav({ current, lists, me, count, go, onNewList, wide }:
   );
 }
 
+/** the open list's name; travels into the header while scrolling, like every page title */
+function ListName({ title, color, onEdit }: { title: string; color?: string; onEdit?: () => void }) {
+  const h1 = useRef<HTMLHeadingElement>(null);
+  useDockSource({ title: h1 }, { label: title, context: "To Do", icon: "ListTodo" });
+  return (
+    <h1 ref={h1} className={clsx("truncate text-2xl font-bold", onEdit && "cursor-text")} style={{ fontFamily: "var(--font-display)", color }} onClick={onEdit} title={onEdit ? "Klik untuk mengganti nama" : undefined}>
+      <span className={clsx(!color && "text-[var(--color-navy)] dark:text-white")}>{title}</span>
+    </h1>
+  );
+}
+
 function ListTitle({ title, smart, list, canEdit, onRename }: { title: string; smart: SmartKey | null; list?: TodoList; canEdit: boolean; onRename: (n: string) => void }) {
   const [edit, setEdit] = useState(false);
   const [val, setVal] = useState(title);
@@ -442,10 +454,7 @@ function ListTitle({ title, smart, list, canEdit, onRename }: { title: string; s
         <input autoFocus className="field h-10 min-w-0 text-xl font-bold" value={val} maxLength={60} onChange={(e) => setVal(e.target.value)} onBlur={save}
           onKeyDown={(e) => { if (e.key === "Enter") save(); if (e.key === "Escape") { setVal(title); setEdit(false); } }} />
       ) : (
-        <h1 className={clsx("truncate text-2xl font-bold", canEdit && "cursor-text")} style={{ fontFamily: "var(--font-display)", color: color ?? undefined }}
-          onClick={() => canEdit && setEdit(true)} title={canEdit ? "Klik untuk mengganti nama" : undefined}>
-          <span className={clsx(!color && "text-[var(--color-navy)] dark:text-white")}>{title}</span>
-        </h1>
+        <ListName title={title} color={color} onEdit={canEdit ? () => setEdit(true) : undefined} />
       )}
     </div>
   );

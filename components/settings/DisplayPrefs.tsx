@@ -22,7 +22,7 @@ function Seg<T extends string | number>({ value, options, onChange, label }: { v
 
 function Row({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] py-3.5 first:border-t-0">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] py-[var(--sp-line)] first:border-t-0">
       <div className="min-w-[12rem] flex-1">
         <p className="text-sm font-semibold">{title}</p>
         {hint && <p className="text-xs text-[var(--ink-2)]">{hint}</p>}
@@ -39,14 +39,15 @@ export function DisplayPrefs() {
     .filter((k) => !["hubGroup", "quickFavs", "favorites"].includes(k))
     .forEach((k) => set(k, DEFAULT_PREFS[k]));
   return (
-    <motion.section id="tampilan" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="glass scroll-mt-24 rounded-[24px] p-5">
-      <div className="mb-1 flex items-center gap-2">
-        <h2 className="flex flex-1 items-center gap-2 font-bold" style={{ fontFamily: "var(--font-display)" }}><MonitorSmartphone size={18} /> Tampilan</h2>
+    <motion.section id="tampilan" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="sec glass scroll-mt-24">
+      <div className="sec-head">
+        <h2 className="sec-title"><MonitorSmartphone size={18} /> Tampilan</h2>
         <button type="button" className="btn btn-sm" onClick={reset}><RotateCcw size={14} /> Bawaan</button>
       </div>
+      <div className="sec-body glass">
       <p className="mb-2 text-xs text-[var(--ink-2)]">Berlaku di perangkat ini saja.</p>
-      <Row title="Sembunyikan header & navigasi saat menggulir" hint="Matikan agar menu atas dan bawah selalu terlihat.">
-        <Switch checked={prefs.collapseBars} onChange={(v) => set("collapseBars", v)} label="Sembunyikan saat menggulir" />
+      <Row title="Kecilkan header & sembunyikan navigasi bawah saat menggulir" hint="Nama menu tetap terlihat di header. Matikan agar ukuran keduanya tidak berubah.">
+        <Switch checked={prefs.collapseBars} onChange={(v) => set("collapseBars", v)} label="Kecilkan saat menggulir" />
       </Row>
       <Row title="Ukuran navigasi bawah" hint="Ringkas = ikon saja, tanpa label (ponsel).">
         <Seg label="Ukuran navigasi" value={prefs.navSize} onChange={(v) => set("navSize", v)} options={[{ v: "normal", l: "Normal" }, { v: "compact", l: "Ringkas" }]} />
@@ -73,6 +74,7 @@ export function DisplayPrefs() {
       <Row title="Tur pengenalan" hint="Tampilkan lagi panduan singkat di ponsel.">
         <button type="button" className="btn btn-sm" onClick={() => set("tourDone", false)} disabled={!prefs.tourDone}>Ulangi tur</button>
       </Row>
+      </div>
     </motion.section>
   );
 }

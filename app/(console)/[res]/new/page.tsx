@@ -19,7 +19,7 @@ export default async function NewPage({ params, searchParams }: { params: Promis
   for (const f of res.fields) if (f.type === "date" && f.required && !prefill[f.name] && f.name !== "birth_date") prefill[f.name] = today;
   return (
     <div className="mx-auto max-w-5xl">
-      <PageHeader title={`Tambah ${res.singular.toLowerCase()}`} subtitle={res.title} icon={res.icon} />
+      <PageHeader title={`Tambah ${res.singular.toLowerCase()}`} subtitle={res.title} context={res.title} icon={res.icon} />
       <RecordForm resKey={key} id={null} row={null} options={options} prefill={prefill} returnTo={_return} />
     </div>
   );

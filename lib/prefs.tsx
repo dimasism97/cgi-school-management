@@ -5,7 +5,7 @@ import { nativeHaptic } from "@/lib/native";
 
 /** Per-device display preferences (Pengaturan → Tampilan). Stored in localStorage, never on the server. */
 export type Prefs = {
-  collapseBars: boolean;              // hide header & bottom nav while scrolling down
+  collapseBars: boolean;              // shrink the header & hide the bottom nav while scrolling down
   navSize: "normal" | "compact";
   motion: "system" | "reduce";
   textSize: 100 | 112 | 125;

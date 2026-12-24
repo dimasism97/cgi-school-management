@@ -29,8 +29,9 @@ export function PermMatrix({ roles, modules, matrix, editable, myRole }: { roles
   };
 
   return (
-    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="glass rounded-[24px] p-5">
-      <h2 className="flex items-center gap-2 font-bold" style={{ fontFamily: "var(--font-display)" }}><ShieldCheck size={18} /> {editable ? "Matriks hak akses" : "Hak akses saya"}</h2>
+    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="sec glass">
+      <div className="sec-head"><h2 className="sec-title"><ShieldCheck size={18} /> {editable ? "Matriks hak akses" : "Hak akses saya"}</h2></div>
+      <div className="sec-body glass">
       <p className="mt-1 text-sm text-[var(--ink-2)]">
         {editable ? "Klik sel untuk berganti: — (tidak ada) → Baca → Ubah. Berlaku langsung, dijaga di database. Baris Pimpinan dikunci." : "Diatur oleh Pimpinan."}
       </p>
@@ -61,6 +62,7 @@ export function PermMatrix({ roles, modules, matrix, editable, myRole }: { roles
             ))}
           </tbody>
         </table>
+      </div>
       </div>
     </motion.section>
   );

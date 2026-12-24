@@ -86,7 +86,7 @@ export function ActivityView({ filter: f, people, feed, modules, all, now }: { f
         <button type="button" className="btn btn-sm max-sm:!w-10 max-sm:!px-0" onClick={save} disabled={saving} aria-label="Ekspor Excel" title="Ekspor log sesuai filter ke Excel">{saving ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}<span className="max-sm:hidden">Ekspor Excel</span></button>
       </PageHeader>
 
-      <div className="z-20 mb-4 sm:sticky sm:top-[calc(var(--hdr)+6px)]">
+      <div className="z-20 mb-[var(--sp-bar)] sm:sticky sm:top-[calc(var(--hdr)+6px)]">
         <div className="glass flex flex-wrap items-center gap-2 rounded-[24px] p-2" aria-busy={pending}>
           <div className="flex w-full rounded-full bg-black/[.04] p-0.5 sm:w-auto dark:bg-white/[.06]" role="group" aria-label="Periode">
             {SPANS.map(([k, l]) => {
@@ -111,7 +111,7 @@ export function ActivityView({ filter: f, people, feed, modules, all, now }: { f
 
       <div className={clsx("gap-5 transition-opacity lg:grid lg:grid-cols-[290px_minmax(0,1fr)] lg:items-start", pending && "opacity-60")}>
         <nav aria-label="Pilih orang" className="glass mb-4 rounded-[24px] p-2 max-lg:contents lg:sticky lg:top-[calc(var(--hdr)+74px)] lg:max-h-[calc(100dvh-var(--hdr)-100px)] lg:overflow-y-auto">
-          <div ref={strip} className="no-scrollbar max-lg:-mx-4 max-lg:mb-4 max-lg:flex max-lg:gap-2 max-lg:overflow-x-auto max-lg:px-4 lg:space-y-0.5">
+          <div ref={strip} className="no-scrollbar max-lg:-mx-[var(--sp-page)] max-lg:mb-[var(--sp-bar)] max-lg:flex max-lg:gap-2 max-lg:overflow-x-auto max-lg:px-[var(--sp-page)] lg:space-y-0.5">
             {row(null)}
             {people.map(row)}
           </div>

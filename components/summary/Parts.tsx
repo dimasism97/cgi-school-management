@@ -12,15 +12,15 @@ export function Card({ id, title, icon, href, hrefLabel, children, className }: 
   id?: string; title: string; icon?: string; href?: string; hrefLabel?: string; children: React.ReactNode; className?: string;
 }) {
   return (
-    <section id={id} className={clsx("glass scroll-mt-[calc(var(--hdr)+16px)] rounded-[24px] p-4 sm:p-5", className)}>
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="flex min-w-0 items-center gap-2 text-[15.5px] font-bold" style={display}>
+    <section id={id} className={clsx("sec glass scroll-mt-[calc(var(--hdr)+16px)]", className)}>
+      <div className="sec-head">
+        <h2 className="sec-title">
           {icon && <span className="rounded-lg bg-white/60 p-1.5 text-[var(--color-navy-2)] dark:bg-white/10 dark:text-[var(--color-academic)]"><Icon name={icon} size={15} /></span>}
           <span className="truncate">{title}</span>
         </h2>
         {href && <Link href={href} className="shrink-0 text-[13px] text-[var(--color-navy-2)] hover:underline dark:text-[var(--color-academic)]">{hrefLabel ?? "Buka"} →</Link>}
       </div>
-      {children}
+      <div className="sec-body glass">{children}</div>
     </section>
   );
 }
@@ -36,7 +36,7 @@ export function Stat({ label, value, now, before, good = "up", hint, href, big }
     : (d > 0) === (good === "up") ? "text-emerald-700 bg-emerald-500/12 dark:text-emerald-300" : "text-red-700 bg-red-500/12 dark:text-red-300";
   const Arrow = d == null || d === 0 ? Minus : d > 0 ? ArrowUpRight : ArrowDownRight;
   const body = (
-    <div className={clsx("flex h-full flex-col rounded-2xl", big ? "glass p-4" : "bg-white/45 p-3 dark:bg-white/[.04]", href && big && "lift")}>
+    <div className={clsx("flex h-full flex-col rounded-2xl", big ? "glass p-[var(--sp-kpi)]" : "bg-white/45 p-3 dark:bg-white/[.04]", href && big && "lift")}>
       <p className="text-[11.5px] font-semibold uppercase tracking-wide text-[var(--ink-2)]" style={display}>{label}</p>
       <p className={clsx("mt-1.5 font-extrabold leading-none tracking-tight tabular-nums", big ? "text-[24px] sm:text-[26px]" : "text-[20px]")} style={display}>{value}</p>
       <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-2 text-[11.5px]">

@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { animate, motion } from "motion/react";
 import { peekMorphOrigin, takeMorphOrigin } from "@/lib/morph";
 import { Icon } from "@/components/glass/Icon";
+import { useDockSource } from "@/lib/dock";
 
 const EASE = [0.32, 0.72, 0, 1] as const;
 const EASE_CSS = "cubic-bezier(0.32, 0.72, 0, 1)";
@@ -11,12 +12,17 @@ const EASE_CSS = "cubic-bezier(0.32, 0.72, 0, 1)";
  * Page title. With `morphId`, opening a record from a card is a shared-element ("magic move") transition:
  * the tapped card grows into the header while its avatar, name and subtitle fly to their new places (FLIP).
  * StackView cross-fades the pages meanwhile instead of sliding (see StackView: morph navigation).
+ * While scrolling, icon and title fly into the header (lib/dock.ts); `dock` = other words for there, `context` = its second line.
  */
-export function PageHeader({ title, subtitle, icon, children, morphId, media }: { title: string; subtitle?: string; icon?: string; children?: React.ReactNode; morphId?: string; media?: React.ReactNode }) {
+export function PageHeader({ title, subtitle, icon, children, morphId, media, dock, context, dockMedia }: {
+  title: string; subtitle?: string; icon?: string; children?: React.ReactNode; morphId?: string; media?: React.ReactNode; dock?: string; context?: string; dockMedia?: React.ReactNode;
+}) {
   const root = useRef<HTMLDivElement>(null);
   const h1 = useRef<HTMLHeadingElement>(null);
   const mediaEl = useRef<HTMLSpanElement>(null);
   const sub = useRef<HTMLParagraphElement>(null);
+  const mediaIn = useRef<HTMLSpanElement>(null);
+  useDockSource({ title: h1, media: mediaIn, sub }, { label: dock ?? title, context, icon, mediaNode: dockMedia });
   const [morphing] = useState(() => (typeof window !== "undefined" && morphId ? peekMorphOrigin()?.id === morphId : false));
   useLayoutEffect(() => {
     if (!morphing || !h1.current) return;
@@ -63,15 +69,15 @@ export function PageHeader({ title, subtitle, icon, children, morphId, media }: 
     }
   }, [morphing, morphId]);
   return (
-    <div ref={root} className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:gap-4">
+    <div ref={root} className="mb-[var(--sp-top)] flex flex-wrap items-end justify-between gap-3 sm:gap-4">
       <motion.div initial={morphing ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE, delay: 0.05 }} className={morphing ? "relative z-[1] flex min-w-0 items-center gap-3.5" : "flex min-w-0 items-center gap-3.5"}>
         {(media || icon) && (
           <span ref={mediaEl} className="inline-flex shrink-0">
-            {media ?? (
+            <span ref={mediaIn} className="inline-flex">{media ?? (
               <span className="glass flex h-11 w-11 shrink-0 sm:h-12 sm:w-12 items-center justify-center rounded-2xl text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]">
                 <Icon name={icon!} size={22} />
               </span>
-            )}
+            )}</span>
           </span>
         )}
         <div className="min-w-0">

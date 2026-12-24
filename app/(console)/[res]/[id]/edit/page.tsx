@@ -19,7 +19,7 @@ export default async function EditPage({ params }: { params: Promise<{ res: stri
   return (
     <div className="mx-auto max-w-5xl">
       <Crumb path={`/${key}/${id}`} label={label} />
-      <PageHeader title={`Edit ${res.singular.toLowerCase()}`} subtitle={label} icon={res.icon} />
+      <PageHeader title={`Edit ${res.singular.toLowerCase()}`} subtitle={label} context={label} icon={res.icon} />
       <RecordForm resKey={key} id={id} row={row} options={options} />
     </div>
   );

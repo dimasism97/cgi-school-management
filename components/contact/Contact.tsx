@@ -81,9 +81,9 @@ export function ContactCard({ people, siswa, title = "Hubungi" }: { people: Pers
   const shown = people.filter((p) => p.name || p.phone || p.email);
   if (!shown.length) return null;
   return (
-    <section className="glass rounded-[24px] p-5">
-      <h2 className="mb-3 text-sm font-bold tracking-wide text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>{title}</h2>
-      <ul className="space-y-3">
+    <section className="sec glass">
+      <div className="sec-head"><h2 className="sec-title">{title}</h2></div>
+      <ul className="sec-body glass space-y-[var(--sp-field)]">
         {shown.map((p, i) => (
           <li key={i} className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <div className="min-w-40 flex-1">

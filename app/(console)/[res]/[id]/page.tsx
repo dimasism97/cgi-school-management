@@ -1,3 +1,4 @@
+import { Avatar } from "@/components/files/Avatar";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Plus } from "lucide-react";
@@ -56,12 +57,13 @@ export default async function DetailPage({ params, searchParams }: { params: Pro
   return (
     <div className="mx-auto max-w-6xl">
       <Crumb path={`/${key}/${id}`} label={label} />
-      <PageHeader morphId={id} title={label} subtitle={`${res.singular}${res.subtitle ? " · " + res.subtitle(row) : ""}`} icon={res.icon}
+      <PageHeader morphId={id} title={label} context={res.title} dockMedia={key === "siswa" || key === "pendidik" ? <Avatar path={(row.photo_path as string) ?? null} name={String(row.full_name || label)} size={32} /> : undefined}
+         subtitle={`${res.singular}${res.subtitle ? " · " + res.subtitle(row) : ""}`} icon={res.icon}
         media={key === "siswa" || key === "pendidik" ? <PhotoEdit kind={key} id={id} path={(row.photo_path as string) ?? null} name={String(row.full_name || label)} canWrite={canWrite} size={56} /> : undefined}>
         <RecordActions resKey={key} id={id} flags={{ canWrite, isPimpinan: profile.role === "pimpinan", row }} />
       </PageHeader>
       <DetailBar resKey={key} id={id} row={row} canWrite={canWrite} phone={phone} printHref={printHref} />
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className="mb-[var(--sp-bar)] flex flex-wrap items-center gap-2">
         {statusVal && <Chip value={statusVal} />}
         {row.is_demo === true && <span className="chip chip-violet">DATA CONTOH</span>}
         {key === "tagihan" && <span className="chip chip-blue">Sisa {rupiah(Number(row.total) - Number(row.paid))}</span>}
@@ -84,9 +86,9 @@ export default async function DetailPage({ params, searchParams }: { params: Pro
         ...Object.fromEntries(sections.map((sec) => {
           const fs = res.fields.filter((f) => (f.section ?? "Data") === sec);
           return [slug(sec), (
-            <section key={sec} className="glass rounded-[24px] p-5 sm:p-6">
-              <h2 className="mb-4 text-sm font-bold tracking-wide text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>{sec}</h2>
-              <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+            <section key={sec} className="sec glass">
+              <div className="sec-head"><h2 className="sec-title">{sec}</h2></div>
+              <div className="sec-body glass"><dl className="sp-fields sm:grid-cols-2 lg:grid-cols-3">
                 {fs.map((f) => {
                   const v = row[f.name];
                   const txt = display(f, v, refs[f.name]);
@@ -105,7 +107,7 @@ export default async function DetailPage({ params, searchParams }: { params: Pro
                     </div>
                   );
                 })}
-              </dl>
+              </dl></div>
             </section>
           )];
         })),
@@ -113,8 +115,8 @@ export default async function DetailPage({ params, searchParams }: { params: Pro
           <PersonSchedule key={c.res} who={key} id={id} name={String(row.nickname || row.full_name || label)} fullName={String(row.full_name || label)} total={count} canWrite={canWrite} canShare={!!perms.jadwal?.read} />
         ) : (
           <section key={c.res}>
-            <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
-              <h2 className="text-base font-bold text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>{c.title} <span className="ml-1 text-sm font-medium text-[var(--ink-2)]">{count}</span></h2>
+            <div className="sec-head px-1">
+              <h2 className="sec-title">{c.title} <span className="ml-1 text-sm font-medium text-[var(--ink-2)]">{count}</span></h2>
               {canWrite && <Link href={`/${c.res}/new?${c.fk}=${id}&_return=/${key}/${id}`} className="btn btn-sm"><Plus size={14} /> Tambah</Link>}
             </div>
             <ListView resKey={cr.key} rows={rows} refs={crefs} count={count} page={1} pageSize={50} compact hideCols={[c.fk]} />
@@ -144,9 +146,10 @@ async function Extras({ resKey, row }: { resKey: string; row: R }) {
     const name = String(row.nickname || row.full_name);
     const tip = pairingTip(t?.stifin_type, str(row.stifin_type));
     return (
-      <div className="mb-4 grid gap-4 lg:grid-cols-2">
-        <section className="glass rounded-[24px] p-5">
-          <h2 className="mb-3 text-sm font-bold tracking-wide text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>Profil STIFIn keluarga</h2>
+      <div className="sp-cols mb-[var(--sp-sec)] lg:grid-cols-2">
+        <section className="sec glass">
+          <div className="sec-head"><h2 className="sec-title">Profil STIFIn keluarga</h2></div>
+          <div className="sec-body glass">
           <ul className="space-y-2.5 text-sm">
             {[
               { who: `Siswa · ${name}`, t: str(row.stifin_type), d: str(row.stifin_drive) },
@@ -158,7 +161,7 @@ async function Extras({ resKey, row }: { resKey: string; row: R }) {
             ))}
           </ul>
           {tip && <p className="mt-3 rounded-2xl bg-[var(--color-gold)]/10 p-3 text-xs">💡 {tip}</p>}
-          {!row.stifin_type && <p className="mt-3 text-xs text-[var(--ink-2)]">Belum ada hasil tes STIFIn siswa. Isi lewat tombol Edit.</p>}
+          {!row.stifin_type && <p className="mt-3 text-xs text-[var(--ink-2)]">Belum ada hasil tes STIFIn siswa. Isi lewat tombol Edit.</p>}</div>
         </section>
         <ContactCard siswa={name} title="Hubungi orang tua" people={[
           { role: str(row.guardian_relation) ?? "Wali utama", name: str(row.guardian_name), phone: str(row.guardian_phone), email: str(row.guardian_email) },
@@ -208,8 +211,9 @@ async function History({ resKey, id }: { resKey: string; id: string }) {
   const items = (data ?? []) as { id: number; at: string; actor_name: string | null; action: string; changes: Record<string, unknown> | null }[];
   const fieldOf = (n: string) => res.fields.find((f) => f.name === n);
   return (
-    <section className="glass rounded-[24px] p-5 sm:p-6">
-      <h2 className="mb-3 text-sm font-bold tracking-wide text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>Riwayat perubahan</h2>
+    <section className="sec glass">
+      <div className="sec-head"><h2 className="sec-title">Riwayat perubahan</h2></div>
+      <div className="sec-body glass">
       {!items.length ? <p className="text-sm text-[var(--ink-2)]">Belum ada riwayat tercatat.</p> : (
         <ol className="relative space-y-4 border-l border-[var(--line)] pl-5">
           {items.map((it) => {
@@ -237,6 +241,7 @@ async function History({ resKey, id }: { resKey: string; id: string }) {
           })}
         </ol>
       )}
+      </div>
     </section>
   );
 }

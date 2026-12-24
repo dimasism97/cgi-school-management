@@ -62,7 +62,7 @@ export function Sidebar({ nav, collapsed, onToggle, mobileOpen, onClose }:
             )}
           </AnimatePresence>
         </div>
-        <nav className="scroll-thin flex-1 space-y-4 overflow-y-auto px-2.5 pb-4">
+        <nav className="scroll-thin flex flex-1 flex-col gap-[var(--sp-navsec)] overflow-y-auto px-2.5 pb-4">
           {groups.map(([group, items]) => (
             <div key={group}>
               {!mini ? (
@@ -75,7 +75,7 @@ export function Sidebar({ nav, collapsed, onToggle, mobileOpen, onClose }:
                   return (
                     <li key={it.href} className="group/item relative">
                       <Link href={it.href} onClick={isMobile ? onClose : undefined} title={mini ? it.label : undefined}
-                        data-gaze className={clsx("group relative flex h-9 items-center gap-3 rounded-full px-3 text-[13.5px] transition-colors",
+                        data-gaze className={clsx("group relative flex h-[var(--sp-nav)] items-center gap-3 rounded-full px-3 text-[13.5px] transition-colors",
                           mini && "justify-center px-0", !mini && !isMobile && "pr-8", on ? "font-semibold text-[var(--color-navy)] dark:text-white" : "text-[var(--ink-2)] hover:text-[var(--ink)]")}>
                         {on && (
                           <motion.span layoutId={group === "Favorit" ? undefined : isMobile ? "nav-pill-m" : "nav-pill"} transition={spring}
