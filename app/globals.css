@@ -585,43 +585,30 @@ html.intro .login-page :is(.login-head, .login-sheet) { animation-play-state: pa
      --sp-card  card edge → content                 --sp-kpi   the same, for small number cards
      --sp-row / --sp-line / --sp-cell  above and below the text of a row, a list item, a table cell
      --sp-field / --sp-label  form field → next field, label → its field
-   Use the classes below (or these variables), never a loose mb-3 between sections.
-   PREVIEW: html[data-space=a|b|c] are the three proposals; without the attribute the app keeps its current distances. */
+     --sp-item / --sp-tile  small cards in one list (to-dos, sessions, board cards): between them, inside them
+   Use the classes below (or these variables), never a loose mb-3 between sections. */
 :root {
-  --sp-page: 12px; --sp-win: 22px; --sp-top: 20px; --sp-bar: 16px; --sp-sec: 12px; --sp-side: 16px; --sp-head: 12px; --sp-gap: 10px;
-  --sp-card: 16px; --sp-kpi: 14px; --sp-row: 10px; --sp-line: 12px; --sp-cell: .7rem; --sp-field: 16px; --sp-label: .35rem;
-  --sp-title: 16px; --sp-nav: 36px; --sp-navsec: 16px;
+  --sp-page: 20px; --sp-win: 40px; --sp-top: 28px; --sp-bar: 28px; --sp-sec: 44px; --sp-side: 32px; --sp-head: 16px; --sp-gap: 16px;
+  --sp-card: 20px; --sp-kpi: 18px; --sp-row: 16px; --sp-line: 18px; --sp-cell: 18px; --sp-field: 24px; --sp-label: 8px;
+  --sp-title: 22px; --sp-nav: 44px; --sp-navsec: 28px; --sp-item: 10px; --sp-tile: 14px;
 }
-@media (min-width: 640px) { :root { --sp-sec: 16px; --sp-gap: 12px; --sp-card: 20px; --sp-kpi: 16px; } }
-html[data-space="a"] { --sp-page: 16px; --sp-win: 24px; --sp-top: 20px; --sp-bar: 20px; --sp-sec: 24px; --sp-side: 20px; --sp-head: 12px; --sp-gap: 12px; --sp-card: 16px; --sp-kpi: 14px; --sp-row: 12px; --sp-line: 12px; --sp-cell: 12px; --sp-field: 20px; --sp-label: 6px; --sp-title: 17px; --sp-nav: 36px; --sp-navsec: 20px; }
-html[data-space="b"] { --sp-page: 16px; --sp-win: 32px; --sp-top: 24px; --sp-bar: 24px; --sp-sec: 32px; --sp-side: 24px; --sp-head: 12px; --sp-gap: 12px; --sp-card: 16px; --sp-kpi: 16px; --sp-row: 14px; --sp-line: 14px; --sp-cell: 14px; --sp-field: 20px; --sp-label: 8px; --sp-title: 20px; --sp-nav: 40px; --sp-navsec: 24px; }
-html[data-space="c"] { --sp-page: 20px; --sp-win: 40px; --sp-top: 28px; --sp-bar: 28px; --sp-sec: 44px; --sp-side: 32px; --sp-head: 16px; --sp-gap: 16px; --sp-card: 20px; --sp-kpi: 18px; --sp-row: 16px; --sp-line: 18px; --sp-cell: 18px; --sp-field: 24px; --sp-label: 8px; --sp-title: 22px; --sp-nav: 44px; --sp-navsec: 28px; }
-@media (min-width: 640px) {
-  html[data-space="a"] { --sp-top: 24px; --sp-sec: 28px; --sp-head: 14px; --sp-gap: 16px; --sp-card: 20px; --sp-kpi: 16px; }
-  html[data-space="b"] { --sp-top: 28px; --sp-sec: 40px; --sp-head: 14px; --sp-gap: 16px; --sp-card: 24px; --sp-kpi: 18px; --sp-field: 24px; }
-  html[data-space="c"] { --sp-top: 36px; --sp-bar: 32px; --sp-sec: 56px; --sp-head: 20px; --sp-gap: 24px; --sp-card: 28px; --sp-kpi: 24px; --sp-field: 28px; --sp-title: 22px; }
-}
+@media (min-width: 640px) { :root { --sp-top: 36px; --sp-bar: 32px; --sp-sec: 56px; --sp-head: 20px; --sp-gap: 24px; --sp-card: 28px; --sp-kpi: 24px; --sp-field: 28px; } }
 @layer components {
   .sp-stack { display: flex; flex-direction: column; gap: var(--sp-sec); }
-  .sp-cols { display: grid; gap: var(--sp-sec) var(--sp-side); }
-  .sp-cards { display: grid; gap: var(--sp-gap); }
-  .sp-fields { display: grid; gap: var(--sp-field) 20px; }
+  .sp-cols, .sp-cards, .sp-fields { display: grid; grid-template-columns: minmax(0, 1fr); } /* one column that may never grow past the screen */
+  .sp-cols { gap: var(--sp-sec) var(--sp-side); }
+  .sp-cards { gap: var(--sp-gap); }
+  .sp-fields { gap: var(--sp-field) 20px; }
   .sp-bleed { margin-inline: calc(var(--sp-page) * -1); padding-inline: var(--sp-page); }
-  /* a section: title + content. The title sits in the card (now, A) or above it (B, C) */
+  /* a section: the title stands above, the card holds the content */
   .sec { display: flex; flex-direction: column; }
   .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: var(--sp-head); }
+  .sec > .sec-head { padding-inline: 4px; }
+  .sec-head > .btn { flex-shrink: 0; }
   .sec-title { display: flex; min-width: 0; align-items: center; gap: 8px; font: 700 var(--sp-title)/1.25 var(--font-display); letter-spacing: -.01em; }
-  .sec-body { flex: 1; }
-  :is(.sec, .sec-body) { border-radius: 24px; padding: var(--sp-card); }
+  .sec-body { flex: 1; border-radius: 24px; padding: var(--sp-card); }
+  /* a list: tools above, rows in the card, paging below */
+  .list-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: var(--sp-bar); }
+  .list-body { border-radius: 24px; }
+  .list-foot { padding: 12px 4px 0; }
 }
-/* the side that isn't the card gives up everything that makes one */
-html:not([data-space="b"], [data-space="c"]) :is(.sec > .sec-body, .list-body), html:is([data-space="b"], [data-space="c"]) :is(.sec, .list-card) {
-  background: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border-radius: 0; padding: 0; }
-html:is([data-space="b"], [data-space="c"]) .sec > .sec-head { padding-inline: 4px; }
-html:is([data-space="b"], [data-space="c"]) .list-card { overflow: visible; }
-html:is([data-space="b"], [data-space="c"]) .list-tools { border: 0; padding: 0; margin-bottom: var(--sp-bar); }
-html:is([data-space="b"], [data-space="c"]) .list-body { border-radius: 24px; }
-html:is([data-space="b"], [data-space="c"]) .list-foot { border: 0; padding: 12px 4px 0; }
-/* B, C: number cards get room for their label (B goes back to one row on very wide screens) */
-@media (min-width: 1024px) and (max-width: 1599px) { html[data-space="b"] .sp-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (min-width: 1024px) { html[data-space="c"] .sp-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

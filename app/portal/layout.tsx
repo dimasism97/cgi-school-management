@@ -4,7 +4,7 @@ import { ToastProvider } from "@/components/glass/Toast";
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
   return (
     <ToastProvider>
-      <div data-lite className="mx-auto min-h-dvh max-w-[880px] px-3 pt-[max(10px,var(--sat))] pb-[max(28px,env(safe-area-inset-bottom))] sm:px-6 sm:pt-6">
+      <div data-lite className="mx-auto min-h-dvh max-w-[880px] px-[var(--sp-page)] pt-[max(10px,var(--sat))] pb-[max(28px,env(safe-area-inset-bottom))] sm:px-6 sm:pt-6">
         {children}
       </div>
     </ToastProvider>

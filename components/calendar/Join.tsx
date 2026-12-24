@@ -22,7 +22,7 @@ export function JoinButton({ link, starts, ends, size = "md", className, label }
   return (
     <a href={link} target="_blank" rel="noopener noreferrer" onClick={(e) => { e.stopPropagation(); haptic(10); }}
       title={`Gabung lewat ${p.name}`}
-      className={clsx("relative inline-flex shrink-0 items-center gap-1.5 rounded-full font-semibold text-white transition active:scale-95",
+      className={clsx("relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full font-semibold text-white transition active:scale-95",
         size === "sm" ? "h-7 px-2.5 text-[11.5px]" : "h-9 px-3.5 text-[13px]",
         live ? "bg-emerald-600 shadow-[0_6px_18px_-6px_rgba(5,150,105,.7)] hover:bg-emerald-700" : "bg-[var(--color-navy)] hover:brightness-110", className)}>
       {live && <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-75" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-300" /></span>}

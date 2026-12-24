@@ -18,7 +18,7 @@ export function FinanceTools({ canInvoice, canPayroll }: { canInvoice: boolean; 
   return (
     <div className="sp-cols mt-[var(--sp-sec)] md:grid-cols-2">
       {canInvoice && (
-        <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.32, 0.72, 0, 1] }} className="sec glass">
+        <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.32, 0.72, 0, 1] }} className="sec">
           <div className="sec-head"><h2 className="sec-title"><ReceiptText size={18} /> Buat tagihan SPP massal</h2></div>
           <div className="sec-body glass"><p className="text-sm text-[var(--ink-2)]">Satu tagihan untuk setiap siswa aktif yang punya paket tarif. Siswa yang sudah ditagih di periode itu dilewati.</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -28,7 +28,7 @@ export function FinanceTools({ canInvoice, canPayroll }: { canInvoice: boolean; 
         </motion.section>
       )}
       {canPayroll && (
-        <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.32, 0.72, 0, 1], delay: 0.05 }} className="sec glass">
+        <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.32, 0.72, 0, 1], delay: 0.05 }} className="sec">
           <div className="sec-head"><h2 className="sec-title"><Calculator size={18} /> Hitung honor dari absensi</h2></div>
           <div className="sec-body glass"><p className="text-sm text-[var(--ink-2)]">Jam mengajar dari sesi berstatus hadir (dan alpa siswa) dikali tarif per jam pendidik. Hasilnya draft; Pimpinan yang menyetujui.</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">

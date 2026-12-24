@@ -86,7 +86,7 @@ function DesktopViewer({ doc, versions, canWrite, lockedBy, updatedBy }: Props) 
 
   return (
     <div>
-      <div className="sticky top-[calc(var(--hdr)+8px)] z-20 mb-3 transition-[top] duration-300">
+      <div className="sticky top-[calc(var(--hdr)+8px)] z-20 mb-[var(--sp-head)] transition-[top] duration-300">
       <div className="glass flex items-center gap-2 rounded-[22px] p-2.5">
         <div className="min-w-0 flex-1 px-1.5">
           <h1 className="truncate text-lg font-bold leading-tight" style={{ fontFamily: "var(--font-display)" }}>{doc.title}</h1>
@@ -125,7 +125,7 @@ function DesktopViewer({ doc, versions, canWrite, lockedBy, updatedBy }: Props) 
       </div>
 
       {preview && (
-        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--color-gold)]/40 bg-[var(--color-gold)]/12 px-4 py-2.5 text-sm">
+        <div className="mb-[var(--sp-head)] flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--color-gold)]/40 bg-[var(--color-gold)]/12 px-4 py-2.5 text-sm">
           <History size={15} /> Anda melihat versi <b>{tgl(preview.at, true)}</b> (hanya baca).
           <span className="ml-auto flex gap-2">
             {canWrite && <ConfirmMorph size="sm" variant="primary" confirmText="Pulihkan?" onConfirm={() => restore(preview.id)}><RotateCcw size={13} /> Pulihkan versi ini</ConfirmMorph>}
@@ -135,9 +135,9 @@ function DesktopViewer({ doc, versions, canWrite, lockedBy, updatedBy }: Props) 
       )}
 
       {isDoc ? (
-        <div className="xl:grid xl:grid-cols-[13rem_minmax(0,1fr)] xl:gap-5">
+        <div className="xl:grid xl:grid-cols-[13rem_minmax(0,1fr)] xl:gap-[var(--sp-gap)]">
           <aside className="no-print hidden xl:block">
-            {editor && <Outline ed={editor} items={outline} className="glass sticky top-[calc(var(--hdr)+90px)] max-h-[calc(100vh-var(--hdr)-120px)] overflow-y-auto rounded-[20px] p-2" />}
+            {editor && <Outline ed={editor} items={outline} className="glass sticky top-[calc(var(--hdr)+90px)] max-h-[calc(100vh-var(--hdr)-120px)] overflow-y-auto rounded-[20px] p-3" />}
           </aside>
           <div className="min-w-0">
             <DocSurface ed={editor} zoom={zoom} />

@@ -74,8 +74,8 @@ function Frame({ eyebrow, name, sub, onPassword, children, right }: { eyebrow: s
         {sub && <p className="relative mt-1 text-[13.5px] text-[var(--color-silver)]">{sub}</p>}
         {right && <div className="relative mt-4">{right}</div>}
       </header>
-      <div className="rise-in mt-4">{children}</div>
-      <footer className="mt-10 text-center text-[11.5px] text-[var(--ink-2)]">
+      <div className="rise-in mt-[var(--sp-bar)]">{children}</div>
+      <footer className="mt-[var(--sp-sec)] text-center text-[11.5px] text-[var(--ink-2)]">
         Portal ini hanya untuk melihat informasi. Perubahan jadwal, absensi, dan pembayaran diurus oleh admin CGI Homeschool.
         <div className="mt-1"><b className="font-semibold text-[var(--color-navy)] dark:text-white">CGI Homeschool</b> · Yayasan Cendekia Global Intrapersona</div>
       </footer>
@@ -101,7 +101,7 @@ function useTab<T extends string>(keys: readonly T[], initial?: string) {
 }
 function Tabs<T extends string>({ items, value, onChange, id }: { items: { key: T; label: string; icon: React.ComponentType<{ size?: number; className?: string }>; badge?: number }[]; value: T; onChange: (t: T) => void; id: string }) {
   return (
-    <nav className={clsx("glass sticky top-[max(8px,var(--sat))] z-20 mb-4 flex gap-1 p-1", items.length > 2 ? "rounded-[24px] sm:rounded-full" : "rounded-full")} aria-label="Bagian portal" role="tablist">
+    <nav className={clsx("glass sticky top-[max(8px,var(--sat))] z-20 mb-[var(--sp-bar)] flex gap-1 p-1", items.length > 2 ? "rounded-[24px] sm:rounded-full" : "rounded-full")} aria-label="Bagian portal" role="tablist">
       {items.map((t) => (
         <button key={t.key} type="button" role="tab" aria-selected={value === t.key} onClick={() => onChange(t.key)}
           className={clsx("relative flex min-w-0 flex-1 items-center justify-center rounded-full px-1.5 font-semibold",
@@ -148,11 +148,11 @@ function WeekSchedule({ scope, today, title }: { scope: SchedScope; today: strin
   const to = addDays(w.monday, 6);
   return (
     <section>
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto text-[15px] font-bold text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>{title}</h2>
+      <div className="sec-head px-1">
+        <h2 className="sec-title">{title}</h2>
         <a href={pdfHref(scope, w.monday, to, true)} className="btn btn-sm"><Download size={14} /> PDF</a>
       </div>
-      <div className="glass mb-3 flex items-center gap-1 rounded-full p-1">
+      <div className="glass mb-[var(--sp-gap)] flex items-center gap-1 rounded-full p-1">
         <button type="button" className="btn btn-icon btn-sm" aria-label="Minggu sebelumnya" onClick={() => w.setMonday(addDays(w.monday, -7))}><ChevronLeft size={16} /></button>
         <button type="button" className="min-w-0 flex-1 truncate text-center text-[13.5px] font-semibold" onClick={() => w.setMonday(mondayOf(today))} title="Kembali ke minggu ini">
           {w.monday === mondayOf(today) ? "Minggu ini · " : ""}{weekLabel(w.monday)}
@@ -181,7 +181,7 @@ function NextUp({ scope, today, who }: { scope: SchedScope; today: string; who: 
   const todayRows = rows?.filter((r) => jktYmd(r.starts_at) === today && r.status !== "batal") ?? [];
   if (!rows) return <div className="h-[92px] animate-pulse rounded-2xl bg-black/[.05] dark:bg-white/[.06]" />;
   if (!next) return (
-    <div className="flex items-center gap-3 rounded-2xl border border-dashed border-[var(--line)] p-4 text-sm text-[var(--ink-2)]">
+    <div className="flex items-center gap-3 rounded-[22px] border border-dashed border-[var(--line)] p-[var(--sp-card)] text-sm text-[var(--ink-2)]">
       <CalendarDays size={18} /> Belum ada sesi terjadwal dalam 2 minggu ke depan.
     </div>
   );
@@ -189,14 +189,14 @@ function NextUp({ scope, today, who }: { scope: SchedScope; today: string; who: 
   const live = Date.parse(next.starts_at) - now < 15 * 60_000;
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: EASE }}
-      className={clsx("rounded-2xl border p-4", live ? "border-emerald-500/40 bg-emerald-500/[.07]" : "border-[var(--line)] bg-[var(--field)]")}>
+      className={clsx("glass rounded-[24px] p-[var(--sp-card)]", live && "outline outline-2 outline-emerald-500/50")}>
       <div className="flex items-center justify-between gap-2">
         <p className="text-[11px] font-bold tracking-[0.12em] text-[var(--color-gold-dk)] uppercase dark:text-[var(--color-gold)]">
           {live ? "Sedang / segera berlangsung" : isToday ? "Sesi berikutnya · hari ini" : "Sesi berikutnya"}
         </p>
         {isToday && todayRows.length > 1 && <span className="text-[11.5px] text-[var(--ink-2)]">{todayRows.length} sesi hari ini</span>}
       </div>
-      <div className="mt-2 flex items-center gap-3">
+      <div className="mt-3 flex items-center gap-3">
         <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[var(--color-navy)] text-center leading-tight text-white">
           <div><b className="block text-[17px]" style={{ fontFamily: "var(--font-display)" }}>{hmDot(next.starts_at)}</b><span className="text-[11px] text-[var(--color-silver)]">{isToday ? "hari ini" : fmtIso(next.starts_at, { weekday: "short", day: "numeric" })}</span></div>
         </div>
@@ -226,14 +226,14 @@ function TeacherView({ home, today, tab: t0, onPassword }: { home: Extract<Porta
         <Stat n={s.month_count} l="sesi bulan ini" /><Stat n={Number(s.month_hours).toLocaleString("id-ID")} l="jam selesai" /><Stat n={s.upcoming} l="akan datang" />
       </div>}>
       <NextUp scope={scope} today={today} who="teacher" />
-      <div className="mt-4">
+      <div className="mt-[var(--sp-bar)]">
         <Tabs id="t" value={tab} onChange={setTab} items={[{ key: "jadwal", label: "Jadwal mengajar", icon: CalendarDays }, { key: "siswa", label: "Siswa saya", icon: Users, badge: home.students.length }]} />
         {tab === "jadwal" ? <WeekSchedule scope={scope} today={today} title="Jadwal mengajar" /> : (
           <section>
             {home.students.length === 0 ? <Empty icon={Users} title="Belum ada siswa" body="Siswa muncul di sini setelah ada sesi bersama Anda (90 hari terakhir / 60 hari ke depan)." /> : (
-              <ul className="grid gap-3 sm:grid-cols-2">
+              <ul className="sp-cards sm:grid-cols-2">
                 {home.students.map((st) => (
-                  <li key={st.id} className="rounded-2xl border border-[var(--line)] bg-[var(--field)] p-4">
+                  <li key={st.id} className="glass rounded-[24px] p-[var(--sp-card)]">
                     <div className="flex items-center gap-3">
                       <Avatar name={st.full_name} size={44} />
                       <div className="min-w-0">
@@ -291,7 +291,7 @@ function ParentView({ home, today, child, tab: t0, onPassword }: { home: Extract
         </div>
       }>
       <NextUp key={st.id} scope={scope} today={today} who="parent" />
-      <div className="mt-4">
+      <div className="mt-[var(--sp-bar)]">
         <Tabs id="p" value={tab} onChange={setTab} items={[
           { key: "jadwal", label: "Jadwal", icon: CalendarDays },
           { key: "kehadiran", label: "Kehadiran", icon: ClipboardCheck },
@@ -303,7 +303,7 @@ function ParentView({ home, today, child, tab: t0, onPassword }: { home: Extract
         {tab === "tagihan" && <Invoices list={c.invoices} />}
         {tab === "laporan" && <Reports list={c.reports} />}
         {(st.stifin_type || st.stifin_drive) && tab === "jadwal" && (
-          <div className="mt-5"><StifinBadge type={st.stifin_type} drive={st.stifin_drive} who={st.nickname ?? st.full_name} /></div>
+          <div className="mt-[var(--sp-bar)]"><StifinBadge type={st.stifin_type} drive={st.stifin_drive} who={st.nickname ?? st.full_name} /></div>
         )}
       </div>
     </Frame>
@@ -315,8 +315,8 @@ function Attendance({ c }: { c: Child }) {
   const pct = a.total ? Math.round((a.hadir / a.total) * 100) : null;
   const parts = [{ k: "hadir", n: a.hadir, c: "bg-emerald-500" }, { k: "izin", n: a.izin, c: "bg-amber-400" }, { k: "sakit", n: a.sakit, c: "bg-sky-400" }, { k: "alpa", n: a.alpa, c: "bg-red-500" }];
   return (
-    <section className="space-y-4">
-      <div className="rounded-2xl border border-[var(--line)] bg-[var(--field)] p-4">
+    <section className="space-y-[var(--sp-sec)]">
+      <div className="glass rounded-[24px] p-[var(--sp-card)]">
         <div className="flex items-end justify-between gap-3">
           <div>
             <p className="text-[11px] font-bold tracking-[0.1em] text-[var(--ink-2)] uppercase">Kehadiran 90 hari</p>
@@ -324,7 +324,7 @@ function Attendance({ c }: { c: Child }) {
           </div>
           <p className="text-right text-[12.5px] text-[var(--ink-2)]">{a.hadir} dari {a.total} sesi<br />tercatat hadir</p>
         </div>
-        <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-black/[.06] dark:bg-white/[.08]">
+        <div className="mt-4 flex h-2.5 overflow-hidden rounded-full bg-black/[.06] dark:bg-white/[.08]">
           {a.total > 0 && parts.map((p) => p.n > 0 && <div key={p.k} className={p.c} style={{ width: `${(p.n / a.total) * 100}%` }} />)}
         </div>
         <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px]">
@@ -332,11 +332,11 @@ function Attendance({ c }: { c: Child }) {
         </div>
       </div>
       <div>
-        <h3 className="mb-2 px-1 text-[13px] font-bold text-[var(--ink-2)]">Sesi terakhir (45 hari)</h3>
+        <h3 className="sec-title mb-[var(--sp-head)] px-1">Sesi terakhir <span className="text-sm font-medium text-[var(--ink-2)]">45 hari</span></h3>
         {c.recent.length === 0 ? <Empty icon={Clock} title="Belum ada sesi" body="Riwayat sesi muncul setelah sesi berlangsung." /> : (
-          <ul className="divide-y divide-[var(--line)] overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--field)]">
+          <ul className="glass divide-y divide-[var(--line)] overflow-hidden rounded-[24px]">
             {c.recent.map((r) => (
-              <li key={r.id} className="flex gap-3 px-4 py-3">
+              <li key={r.id} className="flex gap-3 px-[var(--sp-card)] py-[var(--sp-row)]">
                 <div className="w-12 shrink-0 text-center leading-tight">
                   <b className="block text-[16px] text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>{fmtIso(r.starts_at, { day: "numeric" })}</b>
                   <span className="text-[11px] text-[var(--ink-2)] uppercase">{fmtIso(r.starts_at, { month: "short" })}</span>
@@ -369,18 +369,18 @@ function Invoices({ list }: { list: Invoice[] }) {
   if (!list.length) return <Empty icon={Receipt} title="Belum ada tagihan" body="Tagihan dari CGI Homeschool akan muncul di sini." />;
   const due = list.reduce((s, i) => s + Math.max(0, Number(i.total) - Number(i.paid)), 0);
   return (
-    <section className="space-y-3">
-      <div className="flex items-center justify-between rounded-2xl border border-[var(--line)] bg-[var(--field)] px-4 py-3">
+    <section className="space-y-[var(--sp-gap)]">
+      <div className="flex items-center justify-between glass rounded-[24px] px-[var(--sp-card)] py-[var(--sp-row)]">
         <span className="text-[13px] text-[var(--ink-2)]">Sisa yang belum dibayar</span>
         <b className={clsx("text-[18px]", due > 0 ? "text-[var(--color-navy)] dark:text-white" : "text-emerald-600")} style={{ fontFamily: "var(--font-display)" }}>{due > 0 ? rupiah(due) : "Lunas semua"}</b>
       </div>
-      <ul className="space-y-2">
+      <ul className="space-y-[var(--sp-gap)]">
         {list.map((i) => {
           const pct = Number(i.total) ? Math.min(100, Math.round((Number(i.paid) / Number(i.total)) * 100)) : 0;
           const lunas = i.status === "lunas" || pct >= 100;
           const late = !lunas && i.due_date && i.due_date < new Date().toISOString().slice(0, 10);
           return (
-            <li key={i.id} className="rounded-2xl border border-[var(--line)] bg-[var(--field)] p-4">
+            <li key={i.id} className="glass rounded-[24px] p-[var(--sp-card)]">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="truncate text-[14px] font-semibold">{i.description || (i.period_month ? `Tagihan ${fmt(i.period_month.slice(0, 10), { month: "long", year: "numeric" })}` : "Tagihan")}</p>
@@ -406,10 +406,10 @@ function Invoices({ list }: { list: Invoice[] }) {
 function Reports({ list }: { list: Report[] }) {
   if (!list.length) return <Empty icon={FileText} title="Belum ada laporan" body="Laporan perkembangan muncul di sini setelah diselesaikan oleh pendidik dan disetujui." />;
   return (
-    <ul className="space-y-2">
+    <ul className="space-y-[var(--sp-gap)]">
       {list.map((r) => (
         <li key={r.id}>
-          <Link href={`/portal/laporan/${r.id}`} className="flex items-center gap-3 rounded-2xl border border-[var(--line)] bg-[var(--field)] p-4 transition hover:border-[var(--color-academic)]/50">
+          <Link href={`/portal/laporan/${r.id}`} className="flex items-center gap-3 lift glass rounded-[24px] p-[var(--sp-card)]">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--color-navy)] text-white"><Sparkles size={17} /></span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[14px] font-semibold">{r.period === "semester" ? "Laporan semester" : "Laporan tengah semester"}{r.term ? ` · ${r.term}` : ""}</p>
@@ -450,5 +450,5 @@ function ErrorBox({ msg, retry }: { msg: string; retry: () => void }) {
   );
 }
 function Skeleton() {
-  return <div className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="h-28 animate-pulse rounded-2xl bg-black/[.05] dark:bg-white/[.06]" />)}</div>;
+  return <div className="space-y-[var(--sp-gap)]">{[0, 1, 2].map((i) => <div key={i} className="h-28 animate-pulse rounded-2xl bg-black/[.05] dark:bg-white/[.06]" />)}</div>;
 }

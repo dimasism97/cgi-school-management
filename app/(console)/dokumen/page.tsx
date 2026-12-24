@@ -3,7 +3,7 @@ import { getMe } from "@/lib/data";
 import { tgl } from "@/lib/format";
 import { PageHeader } from "@/components/data/PageHeader";
 import { NoAccess } from "@/components/data/NoAccess";
-import { NewDocBar } from "@/components/office/NewDocBar";
+import { DocSearch, NewDocBar } from "@/components/office/NewDocBar";
 import { FileText, Sheet, Lock, FolderOpen } from "lucide-react";
 
 export const metadata = { title: "Dokumen & Spreadsheet" };
@@ -27,31 +27,46 @@ export default async function Dokumen({ searchParams }: { searchParams: Promise<
     <div>
       <PageHeader title="Dokumen & Spreadsheet" subtitle="Editor dokumen berkop CGI dan spreadsheet; impor/ekspor .docx, .xlsx, dan PDF" icon="FileText" />
       {perms.dokumen.write && <NewDocBar folders={folders} />}
-      <div className="mt-4 grid gap-4 lg:grid-cols-[220px_1fr]">
-        <nav className="glass h-fit rounded-[22px] p-2 text-sm">
-          <Link href="/dokumen" className={`flex items-center gap-2 rounded-xl px-3 py-2 ${!sp.folder ? "bg-white/60 font-semibold dark:bg-white/10" : ""}`}><FolderOpen size={15} /> Semua <span className="ml-auto text-xs text-[var(--ink-2)]">{docs.length}</span></Link>
+      <div className="mt-[var(--sp-bar)] grid gap-[var(--sp-bar)] lg:grid-cols-[220px_1fr] lg:gap-[var(--sp-side)]">
+        {/* phones: folders as one row of chips; wide screens: a list beside the documents */}
+        <nav aria-label="Folder" className="no-scrollbar sp-bleed flex min-w-0 gap-2 overflow-x-auto py-0.5 lg:hidden">
+          {[null, ...folders].map((f) => (
+            <Link key={f ?? "semua"} href={f ? `/dokumen?folder=${encodeURIComponent(f)}` : "/dokumen"} aria-current={(sp.folder ?? null) === f ? "page" : undefined}
+              className={`inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold ${(sp.folder ?? null) === f ? "bg-[var(--color-navy)] text-white" : "pane"}`}>
+              {f ?? "Semua"} <span className="text-[11px] tabular-nums opacity-70">{f ? docs.filter((d) => (d.folder || "Umum") === f).length : docs.length}</span>
+            </Link>
+          ))}
+        </nav>
+        <nav aria-label="Folder" className="glass hidden h-fit rounded-[24px] p-3 text-sm lg:block">
+          <Link href="/dokumen" className={`flex items-center gap-2 rounded-xl px-3 min-h-[var(--sp-nav)] ${!sp.folder ? "bg-white/60 font-semibold dark:bg-white/10" : ""}`}><FolderOpen size={15} /> Semua <span className="ml-auto text-xs text-[var(--ink-2)]">{docs.length}</span></Link>
           {folders.map((f) => (
-            <Link key={f} href={`/dokumen?folder=${encodeURIComponent(f)}`} className={`flex items-center gap-2 rounded-xl px-3 py-2 ${sp.folder === f ? "bg-white/60 font-semibold dark:bg-white/10" : ""}`}>
+            <Link key={f} href={`/dokumen?folder=${encodeURIComponent(f)}`} className={`flex items-center gap-2 rounded-xl px-3 min-h-[var(--sp-nav)] ${sp.folder === f ? "bg-white/60 font-semibold dark:bg-white/10" : ""}`}>
               <FolderOpen size={15} /> <span className="truncate">{f}</span> <span className="ml-auto text-xs text-[var(--ink-2)]">{docs.filter((d) => (d.folder || "Umum") === f).length}</span>
             </Link>
           ))}
         </nav>
-        <div className="grid content-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <section className="min-w-0">
+        <div className="sec-head flex-wrap px-1">
+          <h2 className="sec-title">{sp.q ? "Hasil pencarian" : sp.folder ?? "Semua dokumen"} <span className="text-sm font-medium text-[var(--ink-2)]">{shown.length}</span></h2>
+          <DocSearch />
+        </div>
+        <div className="sp-cards sm:grid-cols-2 2xl:grid-cols-3">
           {shown.map((d) => (
-            <Link key={d.id} href={`/dokumen/${d.id}`} className="lift glass group flex gap-3 rounded-[22px] p-4">
+            <Link key={d.id} href={`/dokumen/${d.id}`} className="lift glass group flex gap-4 rounded-[24px] p-[var(--sp-kpi)]">
               <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${d.kind === "doc" ? "bg-sky-500/15 text-sky-700 dark:text-sky-300" : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"}`}>
                 {d.kind === "doc" ? <FileText size={20} /> : <Sheet size={20} />}
               </span>
               <span className="min-w-0">
-                <span className="block truncate font-semibold group-hover:underline">{d.title}</span>
+                <span className="line-clamp-2 font-semibold group-hover:underline">{d.title}</span>
                 <span className="block text-xs text-[var(--ink-2)]">{d.folder || "Umum"} · {tgl(d.updated_at, true)}</span>
                 {isLocked(d) && <span className="mt-1 inline-flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400"><Lock size={11} /> Diedit {names.get(d.locked_by!) ?? "pengguna lain"}</span>}
                 {d.is_demo && <span className="chip chip-gray mt-1">contoh</span>}
               </span>
             </Link>
           ))}
-          {!shown.length && <p className="glass col-span-full rounded-[22px] p-10 text-center text-sm text-[var(--ink-2)]">Belum ada dokumen. Buat baru atau impor file .docx / .xlsx.</p>}
+          {!shown.length && <p className="glass col-span-full rounded-[24px] p-10 text-center text-sm text-[var(--ink-2)]">{sp.q ? `Tidak ada dokumen dengan judul “${sp.q}”.` : "Belum ada dokumen. Buat baru atau impor file .docx / .xlsx."}</p>}
         </div>
+        </section>
       </div>
     </div>
   );

@@ -81,7 +81,7 @@ export function ContactCard({ people, siswa, title = "Hubungi" }: { people: Pers
   const shown = people.filter((p) => p.name || p.phone || p.email);
   if (!shown.length) return null;
   return (
-    <section className="sec glass">
+    <section className="sec">
       <div className="sec-head"><h2 className="sec-title">{title}</h2></div>
       <ul className="sec-body glass space-y-[var(--sp-field)]">
         {shown.map((p, i) => (

@@ -12,7 +12,7 @@ export function Card({ id, title, icon, href, hrefLabel, children, className }: 
   id?: string; title: string; icon?: string; href?: string; hrefLabel?: string; children: React.ReactNode; className?: string;
 }) {
   return (
-    <section id={id} className={clsx("sec glass scroll-mt-[calc(var(--hdr)+16px)]", className)}>
+    <section id={id} className={clsx("sec scroll-mt-[calc(var(--hdr)+16px)]", className)}>
       <div className="sec-head">
         <h2 className="sec-title">
           {icon && <span className="rounded-lg bg-white/60 p-1.5 text-[var(--color-navy-2)] dark:bg-white/10 dark:text-[var(--color-academic)]"><Icon name={icon} size={15} /></span>}
@@ -36,9 +36,9 @@ export function Stat({ label, value, now, before, good = "up", hint, href, big }
     : (d > 0) === (good === "up") ? "text-emerald-700 bg-emerald-500/12 dark:text-emerald-300" : "text-red-700 bg-red-500/12 dark:text-red-300";
   const Arrow = d == null || d === 0 ? Minus : d > 0 ? ArrowUpRight : ArrowDownRight;
   const body = (
-    <div className={clsx("flex h-full flex-col rounded-2xl", big ? "glass p-[var(--sp-kpi)]" : "bg-white/45 p-3 dark:bg-white/[.04]", href && big && "lift")}>
+    <div className={clsx("@container flex h-full flex-col rounded-2xl", big ? "glass p-[var(--sp-kpi)]" : "bg-white/45 p-3 dark:bg-white/[.04]", href && big && "lift")}>
       <p className="text-[11.5px] font-semibold uppercase tracking-wide text-[var(--ink-2)]" style={display}>{label}</p>
-      <p className={clsx("mt-1.5 font-extrabold leading-none tracking-tight tabular-nums", big ? "text-[24px] sm:text-[26px]" : "text-[20px]")} style={display}>{value}</p>
+      <p className={clsx("mt-1.5 font-extrabold leading-none tracking-tight whitespace-nowrap tabular-nums", big ? "text-[24px] sm:text-[26px]" : "text-[20px]")} style={display}>{value}</p>
       <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-2 text-[11.5px]">
         {before !== undefined && (
           <span className={clsx("inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 font-semibold tabular-nums", tone)} title="Dibanding periode sebelumnya">
@@ -151,5 +151,12 @@ export const Sub = ({ children }: { children: React.ReactNode }) => (
 /** money: full on ≥640px, short (Rp8,7 jt) on phones so big amounts fit two-up cards */
 export function Money({ n }: { n: number }) {
   if (Math.abs(n) < 1e4) return <>{rp(n)}</>;
-  return <><span className="sm:hidden" title={rp(n)}>{rupiahShort(n)}</span><span className="max-sm:hidden">{rp(n)}</span></>;
+  // the card's own width decides, a laptop card can be as narrow as a phone's
+  const long = Math.abs(n) >= 1e9;
+  return (
+    <>
+      <span className={long ? "@[260px]:hidden" : "@[210px]:hidden"} title={rp(n)}>{rupiahShort(n)}</span>
+      <span className={long ? "hidden @[260px]:inline" : "hidden @[210px]:inline"}>{rp(n)}</span>
+    </>
+  );
 }

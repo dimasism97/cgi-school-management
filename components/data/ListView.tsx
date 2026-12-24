@@ -300,9 +300,9 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
     setExporting(false);
   };
   return (
-    <div className={clsx("list-card glass overflow-hidden", compact ? "rounded-[22px]" : "rounded-[26px]")}>
+    <div className="min-w-0">
       {!compact && (
-        <div className="list-tools flex flex-wrap items-center gap-2 border-b border-[var(--line)] p-3">
+        <div className="list-tools">
           {!hideSearch && (
             <label className="relative min-w-[130px] flex-1 sm:min-w-[220px]">
               <Search size={16} className="absolute top-1/2 left-3.5 -translate-y-1/2 text-[var(--ink-2)]" />
@@ -457,9 +457,9 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
           </>
         )}
       </div>
-      {!compact && pages > 1 && <div className="list-foot border-t border-[var(--line)] px-4 py-2.5 text-xs text-[var(--ink-2)] md:hidden">{cardRows.length} dari {count} data</div>}
+      {!compact && pages > 1 && <div className="list-foot text-xs text-[var(--ink-2)] md:hidden">{cardRows.length} dari {count} data</div>}
       {!compact && pages > 1 && (
-        <div className="list-foot hidden flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] px-4 py-2.5 text-sm text-[var(--ink-2)]">
+        <div className="list-foot hidden flex-wrap items-center justify-between gap-2 text-sm text-[var(--ink-2)]">
           <span>{count} data · hal. {page}/{pages}</span>
           <nav className="flex items-center gap-1" aria-label="Halaman">
             <button className="btn btn-sm btn-icon" disabled={page <= 1} onClick={() => setParam("page", String(page - 1))} aria-label="Sebelumnya"><ChevronLeft size={15} /></button>
@@ -471,7 +471,7 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
           </nav>
         </div>
       )}
-      {!compact && pages <= 1 && rows.length > 0 && <div className="list-foot border-t border-[var(--line)] px-4 py-2.5 text-xs text-[var(--ink-2)]">{count} data</div>}
+      {!compact && pages <= 1 && rows.length > 0 && <div className="list-foot text-xs text-[var(--ink-2)]">{count} data</div>}
       {!compact && filterFields.length > 0 && (
         <BottomSheet open={filterOpen} onClose={() => setFilterOpen(false)} title={`Filter ${res.title.toLowerCase()}`}
           footer={

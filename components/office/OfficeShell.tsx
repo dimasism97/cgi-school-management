@@ -46,7 +46,7 @@ function DesktopEditor({ doc, versions, canWrite }: { doc: Doc; versions: Ver[];
 
   return (
     <div>
-      <div className="glass sticky top-[calc(var(--hdr)+8px)] z-20 mb-3 transition-[top] duration-300 flex flex-nowrap items-center gap-2 rounded-[22px] p-2.5 sm:flex-wrap">
+      <div className="glass sticky top-[calc(var(--hdr)+8px)] z-20 mb-[var(--sp-head)] transition-[top] duration-300 flex flex-nowrap items-center gap-2 rounded-[22px] p-2.5 sm:flex-wrap">
         <input value={title} readOnly={!editable} onChange={(e) => { setTitle(e.target.value); queue({ title: e.target.value }); }}
           className="min-w-0 flex-1 bg-transparent px-2 text-lg font-bold outline-none" style={{ fontFamily: "var(--font-display)" }} aria-label="Judul" />
         <input value={folder} readOnly={!editable} onChange={(e) => { setFolder(e.target.value); queue({ folder: e.target.value }); }} className="field hidden !h-9 !w-32 !text-xs sm:block" aria-label="Folder" />
@@ -63,7 +63,7 @@ function DesktopEditor({ doc, versions, canWrite }: { doc: Doc; versions: Ver[];
       </div>
 
       {lockedBy && (
-        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-sm text-amber-800 dark:text-amber-300">
+        <div className="mb-[var(--sp-head)] flex flex-wrap items-center gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-sm text-amber-800 dark:text-amber-300">
           <Lock size={15} /> {lockedBy} sedang mengedit dokumen ini. Perubahan Anda tidak bisa disimpan sampai mereka selesai.
           <Link href={`/dokumen/${doc.id}`} className="ml-auto font-semibold underline">Buka tampilan baca</Link>
         </div>

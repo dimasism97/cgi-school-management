@@ -109,8 +109,8 @@ export function ActivityView({ filter: f, people, feed, modules, all, now }: { f
         </div>
       </div>
 
-      <div className={clsx("gap-5 transition-opacity lg:grid lg:grid-cols-[290px_minmax(0,1fr)] lg:items-start", pending && "opacity-60")}>
-        <nav aria-label="Pilih orang" className="glass mb-4 rounded-[24px] p-2 max-lg:contents lg:sticky lg:top-[calc(var(--hdr)+74px)] lg:max-h-[calc(100dvh-var(--hdr)-100px)] lg:overflow-y-auto">
+      <div className={clsx("gap-[var(--sp-side)] transition-opacity lg:grid lg:grid-cols-[270px_minmax(0,1fr)] lg:items-start", pending && "opacity-60")}>
+        <nav aria-label="Pilih orang" className="glass rounded-[24px] p-3 max-lg:contents lg:sticky lg:top-[calc(var(--hdr)+74px)] lg:max-h-[calc(100dvh-var(--hdr)-100px)] lg:overflow-y-auto">
           <div ref={strip} className="no-scrollbar max-lg:-mx-[var(--sp-page)] max-lg:mb-[var(--sp-bar)] max-lg:flex max-lg:gap-2 max-lg:overflow-x-auto max-lg:px-[var(--sp-page)] lg:space-y-0.5">
             {row(null)}
             {people.map(row)}
@@ -119,7 +119,7 @@ export function ActivityView({ filter: f, people, feed, modules, all, now }: { f
         <div className="min-w-0">
           {(person || !f.orang) && !filtered && <Overview filter={f} people={people} person={person} now={now} />}
           {filtered && (
-            <div className="mb-3 flex flex-wrap items-center gap-2 px-1 text-[13.5px]">
+            <div className="mb-[var(--sp-head)] flex flex-wrap items-center gap-2 px-1 text-[13.5px]">
               <span className="text-[var(--ink-2)]">{person ? person.name : "Semua orang"}, {spanLabel(f)}:</span>
               {f.jenis && <button type="button" className="btn btn-sm" onClick={() => go({ jenis: undefined })} aria-label="Hapus filter jenis">{KINDS.find(([k]) => k === f.jenis)?.[1]} <X size={13} /></button>}
               {f.modul && <button type="button" className="btn btn-sm" onClick={() => go({ modul: undefined })} aria-label="Hapus filter modul">{MODULE_LABEL[f.modul]} <X size={13} /></button>}

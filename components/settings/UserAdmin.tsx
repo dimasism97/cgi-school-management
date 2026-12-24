@@ -127,7 +127,7 @@ export function UserAdmin({ users, roles, me, teachers = [], students = [] }: { 
   const [state, act, busy] = useActionState(createUser, null);
   const [hide, setHide] = useState(false);
   return (
-    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="sec glass">
+    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="sec">
       <div className="sec-head"><h2 className="sec-title"><Users size={18} /> Pengguna & peran</h2></div>
       <div className="sec-body glass">
       <p className="mt-1 text-sm text-[var(--ink-2)]">3 pendiri plus admin. Akun nonaktif tidak bisa login dan kehilangan semua akses, tetapi riwayatnya tetap tercatat.

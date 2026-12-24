@@ -39,13 +39,13 @@ export function YearGrid({ from, today, counts, showSessions, showTodos, qs, pre
 
   return (
     <>
-      <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="mb-[var(--sp-bar)] grid grid-cols-2 gap-[var(--sp-gap)] sm:grid-cols-4">
         {showSessions && <Stat label="Sesi" value={tot.s} />}
         {showSessions && <Stat label="Agenda" value={tot.a} />}
         {showTodos && <Stat label="Tugas selesai" value={`${tot.d}/${tot.t}`} bar={tot.t ? tot.d / tot.t : 0} />}
         {busiest && val(busiest) > 0 && <Stat label="Hari tersibuk" value={new Intl.DateTimeFormat("id-ID", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(asDate(busiest.day))} sub={label(busiest)} />}
       </div>
-      <motion.div className="grid touch-pan-y grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 xl:grid-cols-4"
+      <motion.div className="grid touch-pan-y grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-[var(--sp-gap)] xl:grid-cols-4"
         drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.15} dragDirectionLock
         onDragEnd={(_, i) => { if (i.offset.x < -80) { haptic(6); router.push(nextHref); } else if (i.offset.x > 80) { haptic(6); router.push(prevHref); } }}>
         {months.map((m, mi) => {
@@ -55,7 +55,7 @@ export function YearGrid({ from, today, counts, showSessions, showTodos, qs, pre
           const mTot = days.reduce((a, d) => a + val(by[d]), 0);
           const mOpen = days.reduce((a, d) => a + ((by[d]?.todos ?? 0) - (by[d]?.todos_done ?? 0)), 0);
           return (
-            <motion.section key={m} className="glass rounded-[20px] p-2.5 sm:p-3" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: Math.min(mi * 0.025, 0.3) }}>
+            <motion.section key={m} className="glass rounded-[20px] p-2.5 sm:p-4" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: Math.min(mi * 0.025, 0.3) }}>
               <Link href={href(`v=bulan&d=${m}`)} className="mb-1.5 flex items-baseline justify-between gap-1 rounded-lg px-1 hover:bg-[var(--color-navy)]/5">
                 <span className={clsx("text-sm font-bold", m.slice(0, 7) === today.slice(0, 7) && "text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]")}>
                   {MONTHS[Number(m.slice(5, 7)) - 1]}{m.slice(0, 4) !== from.slice(0, 4) || mi === 0 ? <span className="ml-1 hidden font-normal text-[var(--ink-2)] sm:inline">{m.slice(0, 4)}</span> : null}
@@ -83,7 +83,7 @@ export function YearGrid({ from, today, counts, showSessions, showTodos, qs, pre
           );
         })}
       </motion.div>
-      <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-[var(--ink-2)]">
+      <div className="mt-[var(--sp-gap)] flex flex-wrap items-center gap-x-4 gap-y-2 px-1 text-xs text-[var(--ink-2)]">
         <span className="inline-flex items-center gap-1">Sedikit {[1, 2, 3, 4].map((l) => <i key={l} className={clsx("h-3 w-3 rounded-[3px]", (todoOnly ? VIOLET : NAVY)[l])} />)} Banyak</span>
         <span>{todoOnly ? "Jumlah tugas bertenggat per hari" : "Sesi + agenda per hari"}</span>
         {showTodos && !todoOnly && <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-violet-500" /> Ada tugas belum selesai</span>}
@@ -95,7 +95,7 @@ export function YearGrid({ from, today, counts, showSessions, showTodos, qs, pre
 
 function Stat({ label, value, sub, bar }: { label: string; value: string | number; sub?: string; bar?: number }) {
   return (
-    <div className="glass rounded-[18px] px-3 py-2.5">
+    <div className="glass rounded-[20px] p-[var(--sp-kpi)]">
       <div className="text-[11px] text-[var(--ink-2)]">{label}</div>
       <div className="text-lg font-bold tabular-nums">{value}</div>
       {sub && <div className="truncate text-[11px] text-[var(--ink-2)]">{sub}</div>}

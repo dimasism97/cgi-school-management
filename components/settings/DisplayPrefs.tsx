@@ -39,7 +39,7 @@ export function DisplayPrefs() {
     .filter((k) => !["hubGroup", "quickFavs", "favorites"].includes(k))
     .forEach((k) => set(k, DEFAULT_PREFS[k]));
   return (
-    <motion.section id="tampilan" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="sec glass scroll-mt-24">
+    <motion.section id="tampilan" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="sec scroll-mt-24">
       <div className="sec-head">
         <h2 className="sec-title"><MonitorSmartphone size={18} /> Tampilan</h2>
         <button type="button" className="btn btn-sm" onClick={reset}><RotateCcw size={14} /> Bawaan</button>

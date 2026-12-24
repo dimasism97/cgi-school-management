@@ -49,21 +49,21 @@ export function PersonSchedule({ who, id, name, fullName, total, canWrite, canSh
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center gap-2 px-1">
-        <h2 className="mr-auto text-base font-bold text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>
+      <div className="mb-[var(--sp-head)] flex flex-wrap items-center gap-2 px-1">
+        <h2 className="sec-title mr-auto !inline">
           {who === "siswa" ? "Jadwal & riwayat belajar" : "Jadwal & riwayat mengajar"} <span className="ml-1 text-sm font-medium text-[var(--ink-2)]">{total}</span>
         </h2>
-        <Link href={`/kalender?v=minggu&src=umum&${who === "siswa" ? "s" : "t"}=${id}`} className="btn btn-sm"><ExternalLink size={14} /> Di kalender</Link>
+        <Link href={`/kalender?v=minggu&src=umum&${who === "siswa" ? "s" : "t"}=${id}`} className="btn btn-sm"><ExternalLink size={14} /> <span><span className="max-sm:hidden">Di </span><span className="max-sm:capitalize">kalender</span></span></Link>
         {canShare && <ShareSchedule variant="small" scope={{ kind: who === "siswa" ? "siswa" : "pendidik", id }} label={fullName ?? name} />}
         {canWrite && <Link href={`/jadwal/new?${newSess}&_return=/${who}/${id}`} className="btn btn-sm btn-primary"><Plus size={14} /> Sesi</Link>}
       </div>
       <Stats who={who} s={stats} />
-      <div className="glass my-3 inline-flex rounded-full p-1" role="tablist" aria-label="Tampilan jadwal">
+      <div className="glass my-[var(--sp-bar)] inline-flex rounded-full p-1" role="tablist" aria-label="Tampilan jadwal">
         {VIEWS.map((v) => (
           <button key={v.key} type="button" role="tab" aria-selected={view === v.key} onClick={() => pick(v.key)}
-            className={clsx("relative inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold", view === v.key ? "text-white" : "text-[var(--ink-2)] hover:text-[var(--ink)]")}>
+            className={clsx("relative inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[13px] sm:px-3 font-semibold", view === v.key ? "text-white" : "text-[var(--ink-2)] hover:text-[var(--ink)]")}>
             {view === v.key && <motion.span layoutId={`ps-${id}`} className="absolute inset-0 rounded-full bg-[var(--color-navy)]" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
-            <v.icon size={14} className="relative" /><span className="relative">{v.label}</span>
+            <v.icon size={14} className="relative max-[380px]:hidden" /><span className="relative">{v.label}</span>
           </button>
         ))}
       </div>
@@ -81,11 +81,11 @@ export function PersonSchedule({ who, id, name, fullName, total, canWrite, canSh
 }
 
 function Stats({ who, s }: { who: Who; s: PersonStats | null }) {
-  if (!s) return <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="glass h-[74px] animate-pulse rounded-[18px]" />)}</div>;
+  if (!s) return <div className="grid grid-cols-2 gap-[var(--sp-gap)] sm:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="glass h-[96px] animate-pulse rounded-[20px]" />)}</div>;
   const filled = ["hadir", "izin", "sakit", "alpa"].reduce((a, k) => a + (s.att[k] ?? 0), 0);
   const up = s.upcoming;
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <div className="grid grid-cols-2 gap-[var(--sp-gap)] sm:grid-cols-4">
       <Tile label="Bulan ini" value={`${s.monthCount} sesi`} sub={`${s.monthHours} jam`} />
       <Tile label="Kehadiran 90 hari" value={s.attRate === null ? "—" : `${s.attRate}%`} sub={filled ? `${s.att.hadir ?? 0} hadir dari ${filled}${s.att.kosong ? ` · ${s.att.kosong} belum diisi` : ""}` : "belum ada data"}>
         {filled > 0 && (
@@ -106,10 +106,10 @@ function Stats({ who, s }: { who: Who; s: PersonStats | null }) {
 
 function Tile({ label, value, sub, children }: { label: string; value: string; sub?: string; children?: React.ReactNode }) {
   return (
-    <div className="glass min-w-0 rounded-[18px] px-3 py-2.5">
+    <div className="glass min-w-0 rounded-[20px] p-[var(--sp-kpi)]">
       <div className="text-[11px] text-[var(--ink-2)]">{label}</div>
       <div className="truncate text-[15px] font-bold tabular-nums">{value}</div>
-      {sub && <div className="truncate text-[11px] text-[var(--ink-2)]" title={sub}>{sub}</div>}
+      {sub && <div className="line-clamp-2 text-[11px] text-[var(--ink-2)]" title={sub}>{sub}</div>}
       {children}
     </div>
   );
@@ -138,17 +138,17 @@ function Upcoming({ who, id, tick }: { who: Who; id: string; tick: number }) {
   const list = rows.filter((s) => new Date(s.ends_at).getTime() > now - 30 * 6e4);
   const days = [...new Set(list.map((s) => jktYmd(s.starts_at)))];
   return (
-    <div className="glass rounded-[22px] p-3 sm:p-4">
+    <div className="glass rounded-[24px] p-[var(--sp-card)]">
       {!days.length && <p className="py-8 text-center text-sm text-[var(--ink-2)]">Tidak ada sesi dalam {weeks} minggu ke depan.</p>}
-      <div className="space-y-4">
+      <div className="space-y-[var(--sp-bar)]">
         {days.map((d) => (
           <section key={d}>
-            <h3 className={clsx("mb-1.5 px-1 text-[12px] font-bold", d === today ? "text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]" : "text-[var(--ink-2)]")}>{d === today ? "Hari ini · " : d === addDays(today, 1) ? "Besok · " : ""}{fmtLong(d)}</h3>
-            <div className="space-y-1.5">{list.filter((s) => jktYmd(s.starts_at) === d).map((s) => <SessRow key={s.id} s={s} who={who} now={now} />)}</div>
+            <h3 className={clsx("mb-3 px-1 text-[13px] font-bold", d === today ? "text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]" : "text-[var(--ink-2)]")}>{d === today ? "Hari ini · " : d === addDays(today, 1) ? "Besok · " : ""}{fmtLong(d)}</h3>
+            <div className="space-y-[var(--sp-item)]">{list.filter((s) => jktYmd(s.starts_at) === d).map((s) => <SessRow key={s.id} s={s} who={who} now={now} />)}</div>
           </section>
         ))}
       </div>
-      <button type="button" className="btn btn-sm mt-4 w-full" onClick={() => setWeeks((w) => w + 2)}>Tampilkan 2 minggu berikutnya</button>
+      <button type="button" className="btn btn-sm mt-[var(--sp-head)] w-full" onClick={() => setWeeks((w) => w + 2)}>Tampilkan 2 minggu berikutnya</button>
     </div>
   );
 }
@@ -167,7 +167,7 @@ function SessRow({ s, who, now, history }: { s: DaySess; who: Who; now: number; 
         <Link href={`/jadwal/${s.id}`} className="min-w-0 flex-1">
           <div className={clsx("truncate text-[14px] font-semibold", s.status === "batal" && "line-through")}>{s.subject ?? "Sesi"}{history ? <span className="font-normal text-[var(--ink-2)]"> · {fmtDay(jktYmd(s.starts_at))}</span> : null}</div>
           <div className="flex items-center gap-1 truncate text-[12px] text-[var(--ink-2)]">
-            {s.mode === "online" ? <Video size={11} /> : <MapPin size={11} />}
+            {s.mode === "online" ? <Video size={11} className="shrink-0" /> : <MapPin size={11} className="shrink-0" />}
             <span className="truncate">{partner ?? ""}{partner ? " · " : ""}{s.mode === "online" ? "Online" : s.location?.name ?? s.venue_note ?? "Tatap muka"}</span>
           </div>
         </Link>
@@ -253,8 +253,8 @@ function HistoryView({ who, id, name }: { who: Who; id: string; name: string }) 
     return [...m.entries()];
   }, [rows]);
   return (
-    <div className="glass rounded-[22px] p-3 sm:p-4">
-      <div className="mb-3 flex flex-wrap items-center gap-1.5">
+    <div className="glass rounded-[24px] p-[var(--sp-card)]">
+      <div className="mb-[var(--sp-bar)] flex flex-wrap items-center gap-2">
         {ATT_FILTERS.map((k) => (
           <button key={k || "all"} type="button" onClick={() => setAtt(k)} className={clsx("chip cursor-pointer", att === k ? "!bg-[var(--color-navy)] !text-white" : "border-[var(--line)]")}>{k ? ATT[k].label : "Semua"}</button>
         ))}
@@ -265,16 +265,16 @@ function HistoryView({ who, id, name }: { who: Who; id: string; name: string }) 
       {err && <p className="py-6 text-center text-sm text-red-600">{err}</p>}
       {!rows && !err && <Skeleton bare />}
       {rows && !rows.length && <p className="py-8 text-center text-sm text-[var(--ink-2)]">Belum ada riwayat {who === "siswa" ? `belajar ${name}` : "mengajar"} yang cocok.</p>}
-      <div className="space-y-4">
+      <div className="space-y-[var(--sp-bar)]">
         {groups.map(([m, list]) => (
           <section key={m}>
-            <h3 className="mb-1.5 px-1 text-[12px] font-bold text-[var(--ink-2)]">{fmtMonth(`${m}-01`)} · {list.length} sesi</h3>
-            <div className="space-y-1.5">{list.map((s) => <SessRow key={s.id} s={s} who={who} now={now} history />)}</div>
+            <h3 className="mb-3 px-1 text-[13px] font-bold text-[var(--ink-2)]">{fmtMonth(`${m}-01`)} · {list.length} sesi</h3>
+            <div className="space-y-[var(--sp-item)]">{list.map((s) => <SessRow key={s.id} s={s} who={who} now={now} history />)}</div>
           </section>
         ))}
       </div>
       {more && rows && (
-        <button type="button" className="btn btn-sm mt-4 w-full" disabled={busy} onClick={() => load(rows[rows.length - 1].starts_at)}>
+        <button type="button" className="btn btn-sm mt-[var(--sp-head)] w-full" disabled={busy} onClick={() => load(rows[rows.length - 1].starts_at)}>
           {busy ? <Loader2 size={14} className="animate-spin" /> : null} Muat lebih lama
         </button>
       )}
@@ -283,5 +283,5 @@ function HistoryView({ who, id, name }: { who: Who; id: string; name: string }) 
 }
 
 function Skeleton({ bare }: { bare?: boolean }) {
-  return <div className={clsx("space-y-2", !bare && "glass rounded-[22px] p-4")}>{[0, 1, 2].map((i) => <div key={i} className="h-14 animate-pulse rounded-2xl bg-[var(--ink)]/5" />)}</div>;
+  return <div className={clsx("space-y-2", !bare && "glass rounded-[24px] p-[var(--sp-card)]")}>{[0, 1, 2].map((i) => <div key={i} className="h-14 animate-pulse rounded-2xl bg-[var(--ink)]/5" />)}</div>;
 }

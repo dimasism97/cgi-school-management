@@ -9,11 +9,8 @@ import { docxToHtml, xlsxToSheets } from "@/lib/office/xlsx";
 
 export function NewDocBar({ folders }: { folders: string[] }) {
   const sp = useSearchParams();
-  const router = useRouter();
-  const path = usePathname();
   const [title, setTitle] = useState("");
   const [folder, setFolder] = useState(sp.get("folder") ?? "Umum");
-  const [q, setQ] = useState(sp.get("q") ?? "");
   const [busy, start] = useTransition();
   const file = useRef<HTMLInputElement>(null);
   const toast = useToast();
@@ -35,18 +32,28 @@ export function NewDocBar({ folders }: { folders: string[] }) {
   };
 
   return (
-    <div className="glass flex flex-wrap items-center gap-2 rounded-[22px] p-3">
-      <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Judul dokumen baru" className="field min-w-48 flex-1" aria-label="Judul" />
-      <input value={folder} onChange={(e) => setFolder(e.target.value)} list="folders" placeholder="Folder" className="field !w-40" aria-label="Folder" />
+    <div className="glass grid grid-cols-2 gap-3 rounded-[24px] sm:flex sm:flex-wrap sm:items-center p-[var(--sp-kpi)]">
+      <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Judul dokumen baru" className="field col-span-2 min-w-48 flex-1" aria-label="Judul" />
+      <input value={folder} onChange={(e) => setFolder(e.target.value)} list="folders" placeholder="Folder" className="field col-span-2 sm:!w-40" aria-label="Folder" />
       <datalist id="folders">{[...new Set(["Umum", "Surat", "Akademik", "Keuangan", "Mutu", "Notulen", ...folders])].map((f) => <option key={f} value={f} />)}</datalist>
       <GlassButton variant="primary" disabled={busy} onClick={() => make("doc")}>{busy ? <Loader2 size={16} className="animate-spin" /> : <FilePlus2 size={16} />} Dokumen</GlassButton>
       <GlassButton variant="gold" disabled={busy} onClick={() => make("sheet")}><Sheet size={16} /> Spreadsheet</GlassButton>
-      <GlassButton disabled={busy} onClick={() => file.current?.click()}><Upload size={16} /> Impor .docx/.xlsx</GlassButton>
+      <GlassButton className="col-span-2" disabled={busy} onClick={() => file.current?.click()}><Upload size={16} /> Impor .docx/.xlsx</GlassButton>
       <input ref={file} type="file" accept=".docx,.xlsx" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = ""; }} />
-      <form className="relative ml-auto" onSubmit={(e) => { e.preventDefault(); const p = new URLSearchParams(sp.toString()); if (q) p.set("q", q); else p.delete("q"); router.replace(`${path}?${p}`); }}>
-        <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 opacity-50" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari judul…" className="field !w-52 !pl-9" aria-label="Cari" />
-      </form>
     </div>
+  );
+}
+
+/** search by title; stands beside the heading of the document list */
+export function DocSearch() {
+  const sp = useSearchParams();
+  const router = useRouter();
+  const path = usePathname();
+  const [q, setQ] = useState(sp.get("q") ?? "");
+  return (
+    <form role="search" className="relative w-full sm:w-60" onSubmit={(e) => { e.preventDefault(); const p = new URLSearchParams(sp.toString()); if (q) p.set("q", q); else p.delete("q"); router.replace(`${path}?${p}`); }}>
+      <Search size={16} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[var(--ink-2)]" />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari judul…" enterKeyHint="search" className="field h-10 rounded-full pl-10" aria-label="Cari judul dokumen" />
+    </form>
   );
 }

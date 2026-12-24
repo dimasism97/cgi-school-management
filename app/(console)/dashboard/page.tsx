@@ -66,11 +66,11 @@ export default async function Dashboard() {
         {!!s.conflicts_week && <Link href="/kalender" className="lift glass shrink-0 snap-start rounded-full px-4 py-2.5 text-sm text-red-600"><b>{s.conflicts_week}</b> jadwal bentrok minggu ini</Link>}
         <Link href="/ringkasan" className="lift glass flex shrink-0 snap-start items-center gap-1.5 rounded-full px-4 py-2.5 text-sm"><Icon name="ClipboardList" size={15} /> Laporan ringkasan minggu ini →</Link>
       </div>
-      <div className="sp-cards sp-kpis grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
+      <div className="sp-cards grid-cols-2 md:grid-cols-3">
         {kpis.sort((a, b) => order(a.key) - order(b.key)).map((k, i) => <Kpi key={k.key} i={i} {...k.props} />)}
       </div>
       <div className="sp-cols mt-[var(--sp-sec)] grid-cols-1 lg:grid-cols-3">
-        <section className="sec glass lg:col-span-2">
+        <section className="sec lg:col-span-2">
           <div className="sec-head"><h2 className="sec-title">Jadwal hari ini</h2><Link href="/kalender" className="shrink-0 text-sm text-[var(--color-navy-2)] dark:text-[var(--color-academic)]">Kalender →</Link></div>
           <div className="sec-body glass"><ul className="-my-[var(--sp-row)] divide-y divide-[var(--line)]">
             {(today ?? []).length === 0 && <li className="py-8 text-center text-sm text-[var(--ink-2)]">Tidak ada sesi hari ini.</li>}
@@ -90,20 +90,20 @@ export default async function Dashboard() {
             ))}
           </ul></div>
         </section>
-        <section className="sec glass">
+        <section className="sec">
           <div className="sec-head"><h2 className="sec-title">Siswa per mode belajar</h2></div>
           <div className="sec-body glass"><Split data={s.students_by_mode ?? {}} labels={modeLabel} />
           <h3 className="mt-[calc(var(--sp-card)+4px)] mb-3 text-[15px] font-bold" style={{ fontFamily: "var(--font-display)" }}>Per fase</h3>
           <Split data={s.students_by_phase ?? {}} /></div>
         </section>
         {s.cashflow_6m && (
-          <section className="sec glass lg:col-span-2">
+          <section className="sec lg:col-span-2">
             <div className="sec-head"><h2 className="sec-title">Arus kas 6 bulan</h2>
               <span className="flex gap-3 text-xs text-[var(--ink-2)]"><span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[var(--color-navy)] dark:bg-[var(--color-academic)]" />Masuk</span><span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[var(--color-gold)]" />Keluar</span></span></div>
             <div className="sec-body glass"><Bars data={s.cashflow_6m} /></div>
           </section>
         )}
-        <section className="sec glass">
+        <section className="sec">
           <div className="sec-head"><h2 className="sec-title">Perlu tindakan</h2></div>
           <div className="sec-body glass"><ul className="-mx-2 -my-[var(--sp-row)] text-sm">
             {(follow ?? []).map((l: { id: string; child_name: string | null; parent_name: string; next_followup: string; stage: string }) => (

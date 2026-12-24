@@ -40,7 +40,7 @@ export function SummaryView({ period, prevPeriod, s, prev, trend, trendUnit, not
     <div>
       <PageHeader title="Laporan Ringkasan" context={period.label} subtitle={`${period.label} · dibanding ${prevPeriod.short}`} icon="ClipboardList" />
       <PeriodBar period={period} text={summaryText(period, s, notes)} sections={sections} />
-      {error && <p className="mb-3 rounded-2xl bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">Ringkasan gagal dimuat: {error}</p>}
+      {error && <p className="mb-[var(--sp-bar)] rounded-2xl bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">Ringkasan gagal dimuat: {error}</p>}
       {nothing && !error && <Card title="Tidak ada data"><Empty text="Peran Anda belum punya akses ke modul yang dirangkum di sini." /></Card>}
 
       {/* headline numbers with change vs the previous period */}

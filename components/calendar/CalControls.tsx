@@ -50,7 +50,7 @@ export function CalControls({ view, src, canSessions, last12 }: { view: CalView;
   }, [view, src, last12]);
 
   return (
-    <div className={clsx("mb-3 flex flex-wrap items-center gap-1.5 transition-opacity sm:gap-2", pending && "opacity-60")}>
+    <div className={clsx("flex flex-wrap items-center gap-2 transition-opacity", pending && "opacity-60")}>
       <Seg label="Tampilan" id="cal-v" value={view} onChange={(v) => go({ v: v === "minggu" ? null : v, r: v === "tahun" && last12 ? "12" : null })}
         options={VIEWS.map((o) => ({ key: o.key, label: o.label, icon: CalendarDays }))} />
       {canSessions && (

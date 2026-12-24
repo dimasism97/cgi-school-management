@@ -70,7 +70,7 @@ export default async function DetailPage({ params, searchParams }: { params: Pro
         <span className="ml-auto hidden md:inline-flex"><PrevNext resKey={key} id={id} /></span>
       </div>
       {key === "tagihan" && Number(row.total) > 0 && (
-        <div className="pane mb-4 rounded-2xl p-4">
+        <div className="pane mb-[var(--sp-bar)] rounded-[22px] p-[var(--sp-kpi)]">
           <div className="mb-2 flex items-baseline justify-between gap-3 text-sm">
             <span><b className="tabular-nums">{rupiah(Number(row.paid ?? 0))}</b> <span className="text-[var(--ink-2)]">dari {rupiah(Number(row.total))}</span></span>
             <span className="font-semibold tabular-nums">{Math.min(100, Math.round((Number(row.paid ?? 0) / Number(row.total)) * 100))}%</span>
@@ -79,14 +79,14 @@ export default async function DetailPage({ params, searchParams }: { params: Pro
         </div>
       )}
       {!summary && <Extras resKey={key} row={row} />}
-      {key === "jadwal" && <div className="mb-4"><AttendanceBar id={id} value={(row.attendance as string) ?? null} canWrite={!!perms.jadwal?.write} /></div>}
+      {key === "jadwal" && <div className="mb-[var(--sp-bar)]"><AttendanceBar id={id} value={(row.attendance as string) ?? null} canWrite={!!perms.jadwal?.write} /></div>}
       <DetailTabs tabs={tabs} initial={tab} panels={{
         ...(summary ? { "sec-ringkasan": <Extras resKey={key} row={row} /> } : {}),
         ...(key === "pembayaran" ? { "sec-bukti": <ProofCard id={id} path={(row.proof_path as string) ?? null} canWrite={canWrite} /> } : {}),
         ...Object.fromEntries(sections.map((sec) => {
           const fs = res.fields.filter((f) => (f.section ?? "Data") === sec);
           return [slug(sec), (
-            <section key={sec} className="sec glass">
+            <section key={sec} className="sec">
               <div className="sec-head"><h2 className="sec-title">{sec}</h2></div>
               <div className="sec-body glass"><dl className="sp-fields sm:grid-cols-2 lg:grid-cols-3">
                 {fs.map((f) => {
@@ -146,8 +146,8 @@ async function Extras({ resKey, row }: { resKey: string; row: R }) {
     const name = String(row.nickname || row.full_name);
     const tip = pairingTip(t?.stifin_type, str(row.stifin_type));
     return (
-      <div className="sp-cols mb-[var(--sp-sec)] lg:grid-cols-2">
-        <section className="sec glass">
+      <div className="sp-cols lg:grid-cols-2">
+        <section className="sec">
           <div className="sec-head"><h2 className="sec-title">Profil STIFIn keluarga</h2></div>
           <div className="sec-body glass">
           <ul className="space-y-2.5 text-sm">
@@ -173,14 +173,14 @@ async function Extras({ resKey, row }: { resKey: string; row: R }) {
     );
   }
   if (resKey === "pendidik") {
-    return <div className="mb-4"><ContactCard title="Hubungi pendidik" people={[{ role: str(row.code) ?? "Pendidik", name: str(row.full_name), phone: str(row.phone), email: str(row.email), stifin: str(row.stifin_type), drive: str(row.stifin_drive) }]} /></div>;
+    return <div><ContactCard title="Hubungi pendidik" people={[{ role: str(row.code) ?? "Pendidik", name: str(row.full_name), phone: str(row.phone), email: str(row.email), stifin: str(row.stifin_type), drive: str(row.stifin_drive) }]} /></div>;
   }
   if (resKey === "ppdb") {
-    return <div className="mb-4"><ContactCard title="Hubungi orang tua calon siswa" siswa={str(row.child_name) ?? undefined} people={[{ role: "Orang tua", name: str(row.parent_name), phone: str(row.phone), email: str(row.email), stifin: null }]} /></div>;
+    return <div><ContactCard title="Hubungi orang tua calon siswa" siswa={str(row.child_name) ?? undefined} people={[{ role: "Orang tua", name: str(row.parent_name), phone: str(row.phone), email: str(row.email), stifin: null }]} /></div>;
   }
   if (resKey === "jadwal" && row.meeting_link && row.status !== "batal") {
     return (
-      <div className="glass mb-4 flex flex-wrap items-center gap-2 rounded-2xl p-3">
+      <div className="glass mb-[var(--sp-bar)] flex flex-wrap items-center gap-2 rounded-[22px] p-[var(--sp-kpi)]">
         <span className="mr-auto text-sm text-[var(--ink-2)]">Sesi online — bergabung dengan satu klik</span>
         <JoinButton link={String(row.meeting_link)} starts={String(row.starts_at)} ends={str(row.ends_at)} />
         <CopyLink link={String(row.meeting_link)} />
@@ -193,7 +193,7 @@ async function Extras({ resKey, row }: { resKey: string; row: R }) {
     if (!s?.guardian_phone) return null;
     const sisa = Number(row.total ?? 0) - Number(row.paid ?? 0);
     const text = `Halo ${s.guardian_name ?? "Bapak/Ibu"}, kami dari CGI Homeschool menginformasikan tagihan ${row.description ?? "SPP"} ${s.nickname || s.full_name} nomor ${row.number ?? ""} sebesar Rp${sisa.toLocaleString("id-ID")} dengan jatuh tempo ${String(row.due_date ?? "").split("-").reverse().join("/")}. Terima kasih 🙏`;
-    return sisa > 0 ? <div className="mb-4 flex flex-wrap items-center gap-2"><span className="text-sm text-[var(--ink-2)]">Kirim pengingat ke {s.guardian_name ?? "wali"}:</span><WaButton phone={s.guardian_phone} text={text} label="Pengingat via WhatsApp" /></div> : null;
+    return sisa > 0 ? <div className="mb-[var(--sp-bar)] flex flex-wrap items-center gap-2"><span className="text-sm text-[var(--ink-2)]">Kirim pengingat ke {s.guardian_name ?? "wali"}:</span><WaButton phone={s.guardian_phone} text={text} label="Pengingat via WhatsApp" /></div> : null;
   }
   return null;
 }
@@ -211,7 +211,7 @@ async function History({ resKey, id }: { resKey: string; id: string }) {
   const items = (data ?? []) as { id: number; at: string; actor_name: string | null; action: string; changes: Record<string, unknown> | null }[];
   const fieldOf = (n: string) => res.fields.find((f) => f.name === n);
   return (
-    <section className="sec glass">
+    <section className="sec">
       <div className="sec-head"><h2 className="sec-title">Riwayat perubahan</h2></div>
       <div className="sec-body glass">
       {!items.length ? <p className="text-sm text-[var(--ink-2)]">Belum ada riwayat tercatat.</p> : (

@@ -29,10 +29,10 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
   const canImport = ["siswa", "pendidik", "ppdb", "keuangan"].some((m) => perms[m]?.write);
 
   return (
-    <div className="space-y-4">
+    <div>
       <PageHeader title="Pengaturan" subtitle={`${profile.full_name} · ${ROLE_LABEL[profile.role] ?? profile.role}`} icon="Settings" />
       {(sp.wajib || profile.must_change_password) && (
-        <div className="flex items-start gap-3 rounded-[22px] border border-amber-400/50 bg-amber-400/15 p-4 text-sm">
+        <div className="mb-[var(--sp-bar)] flex items-start gap-3 rounded-[22px] border border-amber-400/50 bg-amber-400/15 p-[var(--sp-kpi)] text-sm">
           <ShieldAlert size={20} className="mt-0.5 shrink-0 text-amber-700" />
           <p><b>Ganti password sementara Anda dulu.</b> Setelah password baru disimpan, semua menu aplikasi terbuka.</p>
         </div>

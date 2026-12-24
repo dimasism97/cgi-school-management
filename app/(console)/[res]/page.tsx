@@ -48,19 +48,19 @@ export default async function ListPage({ params, searchParams }: { params: Promi
         {perms[res.module]?.write && <GlassLink href={`/${key}/impor`}><Upload size={16} /> Impor</GlassLink>}
         {perms[res.module]?.write && <AddButton resKey={key} singular={res.singular} />}
       </PageHeader>
-      {error && <p className="mb-3 rounded-2xl bg-red-500/10 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {error && <p className="mb-[var(--sp-bar)] rounded-2xl bg-red-500/10 px-4 py-3 text-sm text-red-700">{error}</p>}
       <ViewTabs resKey={key} views={views} canShare={canWrite} />
       {peek ? (
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="grid items-start gap-[var(--sp-gap)] xl:grid-cols-[minmax(0,1fr)_400px]">
           {list}
           <PeekShell resKey={key} id={String(peek.id)} title={labelOf(res, peek)} subtitle={res.subtitle?.(peek)} canWrite={canWrite}>
             {[...new Set(res.fields.map((f) => f.section ?? "Data"))].map((sec) => {
               const fs = res.fields.filter((f) => (f.section ?? "Data") === sec && peek[f.name] !== null && peek[f.name] !== undefined && peek[f.name] !== "");
               if (!fs.length) return null;
               return (
-                <section key={sec} className="mb-4">
+                <section key={sec} className="mb-7 last:mb-0">
                   <h3 className="mb-2 text-[11px] font-bold tracking-wider text-[var(--color-academic)] uppercase" style={{ fontFamily: "var(--font-display)" }}>{sec}</h3>
-                  <dl className="grid grid-cols-[minmax(0,40%)_1fr] gap-x-3 gap-y-1.5 text-sm">
+                  <dl className="grid grid-cols-[minmax(0,40%)_1fr] gap-x-3 gap-y-2.5 text-sm">
                     {fs.map((f) => (
                       <div key={f.name} className="contents">
                         <dt className="text-[var(--ink-2)]">{f.label}</dt>

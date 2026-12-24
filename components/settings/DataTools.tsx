@@ -107,7 +107,7 @@ export function DataTools({ isBoss, demoCount, perms }: { isBoss: boolean; demoC
   };
 
   return (
-    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="sec glass">
+    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="sec">
       <div className="sec-head"><h2 className="sec-title"><Database size={18} /> Data</h2></div>
       <div className="sec-body glass">
       <div className="mt-3 grid gap-4 lg:grid-cols-2">

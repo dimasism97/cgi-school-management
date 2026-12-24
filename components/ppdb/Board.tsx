@@ -60,7 +60,7 @@ export function Board({ leads, canWrite }: { leads: Lead[]; canWrite: boolean })
   return (
     <LayoutGroup>
       {phone && (
-        <div className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Tahap PPDB">
+        <div className="no-scrollbar sp-bleed mb-[calc(var(--sp-bar)-4px)] flex gap-2 overflow-x-auto pt-1 pb-1" role="tablist" aria-label="Tahap PPDB">
           {STAGES.map((st) => {
             const n = items.filter((x) => x.stage === st.value).length;
             const d = items.filter((x) => x.stage === st.value && isDue(x)).length;
@@ -76,7 +76,7 @@ export function Board({ leads, canWrite }: { leads: Lead[]; canWrite: boolean })
           })}
         </div>
       )}
-      <motion.div className={clsx(phone ? "pb-4 touch-pan-y" : "-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-4")}
+      <motion.div className={clsx(phone ? "pb-4 touch-pan-y" : "-mx-1 flex snap-x gap-4 overflow-x-auto px-1 pb-4")}
         drag={phone ? "x" : false} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.2} dragDirectionLock
         onDragEnd={(_, i) => { if (!phone) return; if (i.offset.x < -70) goTab(stIdx + 1); else if (i.offset.x > 70) goTab(stIdx - 1); }}>
         {STAGES.filter((st) => !phone || st.value === tab).map((st, ci) => {
@@ -87,15 +87,15 @@ export function Board({ leads, canWrite }: { leads: Lead[]; canWrite: boolean })
               onDragOver={(e) => { if (!canWrite) return; e.preventDefault(); setOver(st.value); }}
               onDragLeave={() => setOver((o) => (o === st.value ? null : o))}
               onDrop={(e) => { e.preventDefault(); const id = e.dataTransfer.getData("text/plain"); setOver(null); setDrag(null); if (id) move(id, st.value); }}
-              className={clsx("glass-thin relative flex shrink-0 snap-start flex-col", phone ? "w-full" : "w-[272px]", " rounded-[22px] bg-gradient-to-b to-transparent p-2.5 transition-shadow", TINT[st.value],
+              className={clsx("glass-thin relative flex shrink-0 snap-start flex-col", phone ? "w-full p-4" : "w-[288px] p-[var(--sp-tile)]", "rounded-[24px] bg-gradient-to-b to-transparent transition-shadow", TINT[st.value],
                 over === st.value && "ring-2 ring-[var(--color-gold)]/70")}>
-              <header className="flex items-center justify-between px-2 pb-2 pt-1">
+              <header className="flex items-center justify-between px-1 pt-1 pb-[var(--sp-tile)]">
                 <h2 className="flex items-center gap-1.5 text-sm font-bold">{st.label}
                   {col.some(isDue) && <span className="chip chip-red !px-1.5 text-[11px]" title="Follow-up jatuh tempo"><BellRing size={10} /> {col.filter(isDue).length}</span>}
                 </h2>
                 <motion.span key={col.length} initial={{ scale: 1.4 }} animate={{ scale: 1 }} className="chip chip-gray tabular-nums">{col.length}</motion.span>
               </header>
-              <div className="flex min-h-24 flex-col gap-2">
+              <div className="flex min-h-24 flex-col gap-[var(--sp-item)]">
                 <AnimatePresence initial={false}>
                   {col.map((l) => {
                     const due = isDue(l);
@@ -111,7 +111,7 @@ export function Board({ leads, canWrite }: { leads: Lead[]; canWrite: boolean })
                           ...(l.phone ? [{ label: "Chat WhatsApp orang tua", icon: MessageCircle, href: waLink(l.phone, `Halo ${l.parent_name ?? "Bapak/Ibu"}, kami dari CGI Homeschool. `), newTab: true }] : []),
                           ...(canWrite && l.stage === "aktif" && !l.student_id ? [{ label: "Jadikan siswa", icon: UserCheckIcon, confirm: "Klik lagi untuk membuat data siswa", onSelect: async () => { const r = await convertLead(l.id); if (r?.error) toast(r.error, "err"); } }] : []),
                         ], l.child_name ?? "Calon siswa")}
-                        className={clsx("lift pane group relative rounded-2xl p-3 text-sm", canWrite && !phone && "cursor-grab active:cursor-grabbing", due && "outline outline-red-400/60")}>
+                        className={clsx("lift pane group relative rounded-2xl p-[var(--sp-tile)] text-sm", canWrite && !phone && "cursor-grab active:cursor-grabbing", due && "outline outline-red-400/60")}>
                         {due && <span className="absolute top-2 right-2 h-2 w-2 animate-pulse rounded-full bg-red-500" aria-label="Follow-up jatuh tempo" />}
                         <div className="flex items-start justify-between gap-2">
                           <Link href={`/ppdb/${l.id}`} data-morph-title onClickCapture={(e) => { const card = e.currentTarget.closest("article"); if (card) morphFromCard(card as HTMLElement, l.id, l.child_name ?? undefined); }} className="min-w-0 font-semibold leading-tight hover:underline">
@@ -120,13 +120,13 @@ export function Board({ leads, canWrite }: { leads: Lead[]; canWrite: boolean })
                           <ChevronRight size={15} className="mt-0.5 shrink-0 opacity-0 transition group-hover:opacity-60" />
                         </div>
                         <p data-morph-sub className="mt-0.5 truncate text-xs text-[var(--ink-2)]">{l.parent_name ?? "-"}{l.source ? ` · ${l.source}` : ""}</p>
-                        <div className="mt-2 flex flex-wrap gap-1.5 text-[11px]">
+                        <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] empty:hidden">
                           {l.mode_interest && <span className="chip chip-blue">{MODE.find((m) => m.value === l.mode_interest)?.label}</span>}
                           {l.phase_interest && <span className="chip chip-gray">{l.phase_interest}</span>}
                           {l.city && <span className="chip chip-gray"><MapPin size={10} /> {l.city}</span>}
                           {l.stifin_type && <StifinBadge type={l.stifin_type} drive={l.stifin_drive} who={l.child_name ?? ""} compact />}
                         </div>
-                        <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[var(--ink-2)]">
+                        <div className="mt-3 flex items-center justify-between gap-2 text-[11px] text-[var(--ink-2)]">
                           {l.next_followup ? (
                             <span className={clsx("inline-flex items-center gap-1", due && "font-semibold text-red-600 dark:text-red-400")}>
                               <CalendarClock size={12} /> {due ? "Follow-up " : ""}{tgl(l.next_followup)}
@@ -134,7 +134,7 @@ export function Board({ leads, canWrite }: { leads: Lead[]; canWrite: boolean })
                           ) : <span />}
                           <span>{l.pic ?? ""}</span>
                         </div>
-                        <div className="mt-2 flex items-center gap-1.5">
+                        <div className="mt-3 flex items-center gap-1.5">
                           {l.phone && (
                             <a href={`https://wa.me/${l.phone.replace(/\D/g, "").replace(/^0/, "62")}`} target="_blank" rel="noreferrer" className="btn btn-sm btn-icon" title="WhatsApp">
                               <Phone size={13} />

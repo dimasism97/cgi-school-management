@@ -28,7 +28,7 @@ export default async function PortalReport({ params }: { params: Promise<{ id: s
   const date = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric" }).format(new Date(r.approved_at ?? r.created_at));
   return (
     <article className="print:text-black">
-      <div className="mb-3 flex items-center justify-between print:hidden">
+      <div className="mb-[var(--sp-gap)] flex items-center justify-between print:hidden">
         <Link href="/portal?tab=laporan" className="btn btn-sm"><ArrowLeft size={14} /> Kembali</Link>
         <PrintButton />
       </div>
@@ -39,15 +39,15 @@ export default async function PortalReport({ params }: { params: Promise<{ id: s
         <h1 className="mt-0.5 text-[28px] leading-tight" style={{ fontFamily: "var(--font-serif)" }}>{r.student_name}</h1>
         <p className="mt-1 text-[13.5px] text-[var(--color-silver)]">{[r.term, `Diterbitkan ${date}`].filter(Boolean).join(" · ")}</p>
       </header>
-      <div className="mt-4 space-y-3">
+      <div className="mt-[var(--sp-bar)] space-y-[var(--sp-gap)]">
         {SECTIONS.filter(([k]) => r[k]).map(([k, label]) => (
-          <section key={k} className="rounded-2xl border border-[var(--line)] bg-[var(--field)] p-5 break-inside-avoid">
+          <section key={k} className="glass rounded-[24px] p-[var(--sp-card)] break-inside-avoid">
             <h2 className="text-[12px] font-bold tracking-[0.1em] text-[var(--color-gold-dk)] uppercase dark:text-[var(--color-gold)]" style={{ fontFamily: "var(--font-display)" }}>{label}</h2>
             <p className="mt-2 text-[14.5px] leading-relaxed whitespace-pre-line">{String(r[k])}</p>
           </section>
         ))}
       </div>
-      <p className="mt-6 text-center text-[11.5px] text-[var(--ink-2)]"><b className="text-[var(--color-navy)] dark:text-white">CGI Homeschool</b> · Yayasan Cendekia Global Intrapersona · Jakarta</p>
+      <p className="mt-[var(--sp-sec)] text-center text-[11.5px] text-[var(--ink-2)]"><b className="text-[var(--color-navy)] dark:text-white">CGI Homeschool</b> · Yayasan Cendekia Global Intrapersona · Jakarta</p>
     </article>
   );
 }

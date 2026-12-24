@@ -40,12 +40,12 @@ export function ScheduleDays({ feed, from, to, publicView = false, today, showEm
   if (!blocks.length) return <p className="rounded-2xl border border-dashed border-[var(--line)] p-6 text-center text-sm text-[var(--ink-2)]">Belum ada sesi pada rentang ini.</p>;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-[var(--sp-gap)]">
       {blocks.map((b) => {
         if ("gap" in b) {
           const [a, z] = b.gap;
           return (
-            <div key={a} className="flex items-center gap-2 rounded-xl bg-black/[.03] px-3.5 py-2 text-[12.5px] text-[var(--ink-2)] dark:bg-white/[.04]">
+            <div key={a} className="flex items-center gap-2 rounded-2xl bg-black/[.03] px-[var(--sp-card)] py-3 text-[12.5px] text-[var(--ink-2)] dark:bg-white/[.04]">
               <b className="font-semibold text-[var(--color-navy)] dark:text-white">{a === z ? dayName(a) : `${dayName(a)} – ${dayName(z)}`}</b>
               <span>{a === z ? dayDate(a) : `${short(a)} – ${short(z)}`} · tidak ada sesi</span>
             </div>
@@ -54,8 +54,8 @@ export function ScheduleDays({ feed, from, to, publicView = false, today, showEm
         const rows = byDay.get(b.d)!;
         const isToday = b.d === today;
         return (
-          <section key={b.d} className={clsx("overflow-hidden rounded-2xl border bg-[var(--field)]", isToday ? "border-[var(--color-gold)]/60 shadow-[0_0_0_3px_rgba(207,157,70,.12)]" : "border-[var(--line)]")}>
-            <header className="flex items-baseline justify-between gap-2 border-b border-[var(--line)] px-4 py-2.5">
+          <section key={b.d} className={clsx("glass overflow-hidden rounded-[24px]", isToday && "outline outline-2 outline-[var(--color-gold)]/60")}>
+            <header className="flex items-baseline justify-between gap-2 border-b border-[var(--line)] px-[var(--sp-card)] py-[var(--sp-tile)]">
               <h3 className="text-[14.5px] font-bold text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>
                 {dayName(b.d)} <span className="ml-1 text-[13px] font-medium text-[var(--ink-2)]">{dayDate(b.d)}</span>
                 {isToday && <span className="ml-2 rounded-full bg-[var(--color-gold)] px-2 py-0.5 align-middle text-[10px] font-bold tracking-wide text-white uppercase">Hari ini</span>}
@@ -68,7 +68,7 @@ export function ScheduleDays({ feed, from, to, publicView = false, today, showEm
                 const person = who === "teacher" ? r.teacher_name : who === "student" ? r.student_name : r.student_name;
                 const second = who === "both" ? [subj, r.teacher_name].filter(Boolean).join(" · ") : null;
                 return (
-                  <li key={r.id} className={clsx("flex gap-3 px-4 py-3", r.status === "batal" && "opacity-60")}>
+                  <li key={r.id} className={clsx("flex gap-3 px-[var(--sp-card)] py-[var(--sp-row)]", r.status === "batal" && "opacity-60")}>
                     <div className="w-[52px] shrink-0 pt-0.5 text-[13px] leading-tight font-bold text-[var(--color-navy)] tabular-nums dark:text-white" style={{ fontFamily: "var(--font-display)" }}>
                       {hmDot(r.starts_at)}<div className="text-[11.5px] font-semibold text-[var(--ink-2)]">{hmDot(r.ends_at)}</div>
                     </div>
@@ -80,8 +80,8 @@ export function ScheduleDays({ feed, from, to, publicView = false, today, showEm
                       {second && <p className="truncate text-[12.5px] text-[var(--ink-2)]">{second}</p>}
                       {!publicView && r.topic && who !== "both" && <p className="truncate text-[12.5px] text-[var(--ink-2)]">{r.topic}</p>}
                       <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-[var(--ink-2)]">
-                        {who !== "both" && person && <span className="inline-flex items-center gap-1">{who === "teacher" ? <User size={12} /> : <GraduationCap size={12} />}{person}</span>}
-                        <span className="inline-flex items-center gap-1">{r.mode === "online" ? <Video size={12} /> : <MapPin size={12} />}{placeOf(r)}{!publicView && r.mode !== "online" && r.venue_note && r.location_name ? ` · ${r.venue_note}` : ""}</span>
+                        {who !== "both" && person && <span className="inline-flex items-center gap-1">{who === "teacher" ? <User size={12} className="shrink-0" /> : <GraduationCap size={12} className="shrink-0" />}{person}</span>}
+                        <span className="inline-flex items-center gap-1">{r.mode === "online" ? <Video size={12} className="shrink-0" /> : <MapPin size={12} className="shrink-0" />}{placeOf(r)}{!publicView && r.mode !== "online" && r.venue_note && r.location_name ? ` · ${r.venue_note}` : ""}</span>
                       </p>
                     </div>
                     {join && !publicView && r.mode === "online" && r.meeting_link && r.status === "terjadwal" && (

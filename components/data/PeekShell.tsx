@@ -27,7 +27,7 @@ export function PeekShell({ resKey, id, title, subtitle, canWrite, children }:
     <motion.aside key={id} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.35, ease: [0.32, 0.72, 0, 1] }}
       aria-label={`Pratinjau ${title}`}
       className="glass sticky top-[calc(var(--hdr)+12px)] hidden max-h-[calc(100dvh-var(--hdr)-24px)] flex-col overflow-hidden rounded-[26px] transition-[top] duration-300 xl:flex">
-      <header className="flex items-start gap-2 border-b border-[var(--line)] p-4">
+      <header className="flex items-start gap-2 border-b border-[var(--line)] p-5">
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-lg font-bold" style={{ fontFamily: "var(--font-display)" }}>{title}</h2>
           {subtitle && <p className="truncate text-xs text-[var(--ink-2)]">{subtitle}</p>}
@@ -36,7 +36,7 @@ export function PeekShell({ resKey, id, title, subtitle, canWrite, children }:
         {canWrite && <Link href={`/${resKey}/${id}/edit`} className="btn btn-sm btn-icon" title="Edit (E)" aria-label="Edit"><Pencil size={15} /></Link>}
         <Link href={closeHref} scroll={false} replace className="btn btn-sm btn-icon" title="Tutup (Esc)" aria-label="Tutup pratinjau"><X size={15} /></Link>
       </header>
-      <div className="scroll-thin overflow-y-auto p-4">{children}</div>
+      <div className="scroll-thin overflow-y-auto p-5">{children}</div>
     </motion.aside>
   );
 }

@@ -63,7 +63,7 @@ export default async function Keuangan() {
 
       {perms.keuangan?.read && (
         <div className="sp-cols mt-[var(--sp-sec)] xl:grid-cols-3">
-          <section className="sec glass">
+          <section className="sec">
             <div className="sec-head"><h2 className="sec-title">Umur piutang</h2></div>
             <div className="sec-body glass"><ul className="space-y-3">
               {buckets.map((b, i) => (
@@ -85,7 +85,7 @@ export default async function Keuangan() {
               {!invoices.length && <li className="py-4 text-center text-[var(--ink-2)]">Tidak ada piutang.</li>}
             </ul></div>
           </section>
-          <section className="sec glass xl:col-span-2">
+          <section className="sec xl:col-span-2">
             <div className="sec-head">
               <h2 className="sec-title">Laba-rugi bulanan (basis kas)</h2>
               <a className="btn btn-sm" href={`/api/export/pl`} download>Ekspor Excel</a>
@@ -106,7 +106,7 @@ export default async function Keuangan() {
       )}
 
       {perms.honor?.read && (
-        <section id="honor" className="sec glass mt-[var(--sp-sec)] scroll-mt-24">
+        <section id="honor" className="sec mt-[var(--sp-sec)] scroll-mt-24">
           <div className="sec-head"><h2 className="sec-title">Honor pendidik terbaru</h2><Link href="/honor" className="text-sm">Semua →</Link></div>
           <div className="sec-body glass"><ul className="-my-[var(--sp-row)] divide-y divide-[var(--line)] text-sm">
             {((pay ?? []) as unknown as { id: string; period_month: string; status: string; net: number; teacher: { full_name: string } | null }[]).map((p) => (

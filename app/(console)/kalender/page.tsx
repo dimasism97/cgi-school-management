@@ -35,7 +35,7 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
   const prevHref = href(shift(view, anchor, -1)), nextHref = href(shift(view, anchor, 1));
   const nowLabel = view === "minggu" ? "Minggu ini" : view === "bulan" ? "Bulan ini" : "Tahun ini";
 
-  const header = (subtitle: string) => (
+  const header = (subtitle: string, filterBar: React.ReactNode) => (
     <>
       <PageHeader title="Kalender" subtitle={subtitle} context={subtitle} icon="CalendarDays">
         <GlassLink href={prevHref} icon title="Sebelumnya"><ChevronLeft size={17} /></GlassLink>
@@ -46,7 +46,10 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
           scope={sp.s ? { kind: "siswa", id: sp.s } : sp.t ? { kind: "pendidik", id: sp.t } : undefined} />}
         {showSessions && perms.jadwal?.write && <GlassLink href="/jadwal/new?_return=/kalender" variant="primary"><Plus size={16} /> Sesi</GlassLink>}
       </PageHeader>
-      <CalControls view={view} src={src} canSessions last12={last12} />
+      <div className="mb-[var(--sp-bar)]">
+        <CalControls view={view} src={src} canSessions last12={last12} />
+        {filterBar}
+      </div>
     </>
   );
   const filters = async () => {
@@ -69,8 +72,7 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
     const n = rows.reduce((a, c) => a + (showSessions ? c.sessions : showAgenda ? c.agenda : c.todos), 0);
     return (
       <div>
-        {header(`${titleOf(view, anchor, last12)} · ${n} ${showSessions ? "sesi" : showAgenda ? "agenda" : "tugas"}${error ? " · gagal memuat ringkasan" : ""}`)}
-        {filterBar}
+        {header(`${titleOf(view, anchor, last12)} · ${n} ${showSessions ? "sesi" : showAgenda ? "agenda" : "tugas"}${error ? " · gagal memuat ringkasan" : ""}`, filterBar)}
         <YearGrid from={from} today={today} counts={rows} showSessions={showAgenda} showTodos={showTodos} qs={keep} prevHref={prevHref} nextHref={nextHref} />
         <DaySheet />
       </div>
@@ -115,8 +117,7 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
     const ns = (sessions ?? []).length, nt = (todos ?? []).filter((t) => !(t as CalTodo).done_at).length, nm = (meetings ?? []).length;
     return (
       <div>
-        {header([titleOf(view, anchor), showSessions && `${ns} sesi`, showAgenda && nm && `${nm} agenda`, showTodos && `${nt} tugas terbuka`].filter(Boolean).join(" · "))}
-        {filterBar}
+        {header([titleOf(view, anchor), showSessions && `${ns} sesi`, showAgenda && nm && `${nm} agenda`, showTodos && `${nt} tugas terbuka`].filter(Boolean).join(" · "), filterBar)}
         <MonthGrid anchor={anchor} from={from} today={today} sessions={(sessions ?? []) as unknown as MiniSess[]} todos={(todos ?? []) as CalTodo[]} agenda={agenda}
           meetings={(meetings ?? []) as AgendaItem[]} showAgenda={showAgenda}
           showSessions={showSessions} showTodos={showTodos} canWrite={!!perms.jadwal?.write} qs={keep} prevHref={prevHref} nextHref={nextHref} />
@@ -145,8 +146,7 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
   const nt = (todos ?? []).filter((t) => !(t as CalTodo).done_at).length;
   return (
     <div>
-      {header([titleOf(view, anchor), showSessions && `${(sessions ?? []).length} sesi`, showAgenda && (meetings ?? []).length && `${(meetings ?? []).length} agenda`, nClash && `${nClash} sesi bentrok`, showTodos && `${nt} tugas terbuka`].filter(Boolean).join(" · "))}
-      {filterBar}
+      {header([titleOf(view, anchor), showSessions && `${(sessions ?? []).length} sesi`, showAgenda && (meetings ?? []).length && `${(meetings ?? []).length} agenda`, nClash && `${nClash} sesi bentrok`, showTodos && `${nt} tugas terbuka`].filter(Boolean).join(" · "), filterBar)}
       <WeekGrid monday={from} sessions={(sessions ?? []) as unknown as Sess[]} clash={clash} canWrite={!!perms.jadwal?.write}
         todos={(todos ?? []) as CalTodo[]} agenda={agenda} meetings={(meetings ?? []) as AgendaItem[]} showAgenda={showAgenda} showSessions={showSessions} showTodos={showTodos} />
       <DaySheet />

@@ -47,7 +47,7 @@ export function TodaySummary({ todos, me, today, onGo, onOpen, compact }:
     ["saya", s.assigned, "Dari rekan", UserRound, "untuk-saya"],
   ];
   return (
-    <section className={clsx("glass rounded-[24px]", compact ? "p-3.5" : "p-4 sm:p-5")} aria-label="Ringkasan hari ini">
+    <section className={clsx("glass rounded-[24px]", compact ? "p-[var(--sp-kpi)]" : "p-[var(--sp-card)]")} aria-label="Ringkasan hari ini">
       <Top onOpen={onOpen}>
         <Ring pct={pct} size={compact ? 52 : 64} label={s.dayTotal ? `${s.dayDone}/${s.dayTotal}` : "0"} />
         <div className="min-w-0 flex-1">
@@ -57,10 +57,10 @@ export function TodaySummary({ todos, me, today, onGo, onOpen, compact }:
         </div>
         {compact && <ChevronRight size={18} className="text-[var(--ink-2)]" />}
       </Top>
-      <div className={clsx("mt-3 grid gap-2", compact ? "grid-cols-4" : "grid-cols-2 sm:grid-cols-4")}>
+      <div className={clsx("mt-[var(--sp-head)] grid gap-2", compact ? "grid-cols-4" : "grid-cols-2 @2xl:grid-cols-4")}>
         {stats.map(([k, n, label, I, target]) => (
           <button key={k} type="button" onClick={(e) => { e.stopPropagation(); haptic(6); onGo(target); }}
-            className={clsx(TILE, "flex min-w-0 items-center gap-2 rounded-2xl text-left transition hover:brightness-[1.03]", compact ? "flex-col !items-start gap-0.5 px-2.5 py-2" : "px-3 py-2.5",
+            className={clsx(TILE, "flex min-w-0 items-center gap-2 rounded-2xl text-left transition hover:brightness-[1.03]", compact ? "flex-col !items-start gap-0.5 px-2.5 py-2.5" : "p-[var(--sp-tile)]",
               k === "telat" && n > 0 && "!border-red-400/50 !bg-red-500/10")}>
             <I size={compact ? 14 : 16} className={clsx("shrink-0", k === "telat" && n > 0 ? "text-red-600" : k === "penting" ? "text-rose-500" : "text-[var(--color-academic)]")} />
             <span className={clsx("font-bold tabular-nums", compact ? "text-base leading-none" : "text-lg leading-none", k === "telat" && n > 0 && "text-red-600")}>{n}</span>
@@ -106,36 +106,37 @@ export function CarryOver({ todos, me, today, onBring, onBringAll, onOpen, onMov
   if (!items.length) return null;
   const shown = all ? items : items.slice(0, 4);
   return (
-    <section id="carry" className="glass scroll-mt-28 rounded-[24px] p-4" aria-label="Belum selesai dari sebelumnya">
-      <header className="mb-2.5 flex flex-wrap items-center gap-2">
-        <History size={17} className="text-[var(--color-academic)]" />
-        <h2 className="min-w-0 flex-1 text-sm font-bold" style={{ fontFamily: "var(--font-display)" }}>Belum selesai dari sebelumnya <span className="font-medium text-[var(--ink-2)]">· {items.length}</span></h2>
+    <section id="carry" className="sec scroll-mt-28" aria-label="Belum selesai dari sebelumnya">
+      <header className="sec-head flex-wrap">
+        <h2 className="sec-title flex-1 basis-56 text-[18px]"><History size={18} className="shrink-0 text-[var(--color-academic)]" /> <span>Belum selesai dari sebelumnya <span className="font-medium text-[var(--ink-2)]">{items.length}</span></span></h2>
         <button type="button" className="btn btn-sm" onClick={() => { haptic(10); onBringAll(items); }}><Sun size={14} /> Bawa semua ke Hari Ini</button>
       </header>
-      <ul className="space-y-1.5">
+      <div className="sec-body glass">
+      <ul className="-my-[var(--sp-row)] divide-y divide-[var(--line)]">
         <AnimatePresence initial={false}>
           {shown.map((t) => {
             const late = !!t.due_date && t.due_date < today;
             const days = late ? Math.round((Date.parse(today) - Date.parse(t.due_date!)) / 864e5) : 0;
             return (
               <motion.li key={t.id} layout initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.22 }}
-                className={clsx(TILE, "flex items-center gap-2.5 rounded-2xl px-3 py-2")}>
+                className="flex items-center gap-3 py-[var(--sp-row)]">
                 <button type="button" className="min-w-0 flex-1 text-left" onClick={() => onOpen(t)}>
                   <span className="block truncate text-sm font-medium">{t.title}</span>
                   <span className={clsx("text-[11.5px]", late ? "font-semibold text-red-600" : "text-[var(--ink-2)]")}>
                     {late ? `Terlambat ${days} hari · tenggat ${dueLabel(t.due_date!, today).toLowerCase()}` : `Dari Hari Ini ${dueLabel(t.my_day!, today).toLowerCase()}`} · {t.list_name}
                   </span>
                 </button>
-                {late && <button type="button" className="btn btn-sm hidden sm:inline-flex" title="Pindahkan tenggat ke hari ini" onClick={() => onMoveDue(t)}><CalendarDays size={13} /> Tenggat hari ini</button>}
-                <button type="button" className="btn btn-sm" onClick={() => { haptic(8); onBring(t); }} aria-label={`Bawa ${t.title} ke Hari Ini`}><Sun size={13} /><span className="hidden sm:inline">Hari Ini</span></button>
+                {late && <button type="button" className="btn btn-sm hidden @lg:inline-flex" title="Pindahkan tenggat ke hari ini" onClick={() => onMoveDue(t)}><CalendarDays size={13} /> Tenggat hari ini</button>}
+                <button type="button" className="btn btn-sm" onClick={() => { haptic(8); onBring(t); }} aria-label={`Bawa ${t.title} ke Hari Ini`}><Sun size={13} /><span className="hidden @lg:inline">Hari Ini</span></button>
               </motion.li>
             );
           })}
         </AnimatePresence>
       </ul>
       {items.length > 4 && (
-        <button type="button" className="mt-2 px-1 text-xs font-semibold text-[var(--color-academic)]" onClick={() => setAll(!all)}>{all ? "Tampilkan lebih sedikit" : `Lihat semua ${items.length}`}</button>
+        <button type="button" className="mt-[var(--sp-head)] border-t border-[var(--line)] pt-3 text-left text-[13px] font-semibold text-[var(--color-academic)] w-full" onClick={() => setAll(!all)}>{all ? "Tampilkan lebih sedikit" : `Lihat semua ${items.length}`}</button>
       )}
+      </div>
     </section>
   );
 }

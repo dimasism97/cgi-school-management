@@ -26,7 +26,7 @@ export function NotesCard({ period, notes, by, canEdit }: { period: Period; note
     setSaved({ at: r.at, by: "Anda" }); setEdit(false); toast("Catatan disimpan");
   });
   return (
-    <section id="catatan" className="sec glass scroll-mt-[calc(var(--hdr)+16px)]">
+    <section id="catatan" className="sec scroll-mt-[calc(var(--hdr)+16px)]">
       <div className="sec-head">
         <h2 className="sec-title">
           <span className="rounded-lg bg-white/60 p-1.5 text-[var(--color-gold-dk)] dark:bg-white/10 dark:text-[var(--color-gold)]"><NotebookPen size={15} /></span>
