@@ -2,8 +2,10 @@
 import { logActivity } from "@/lib/activity-log";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { isBlank, PART_NAME, PARTS, reportTexts, type ReportSource } from "@/lib/report";
 import { getMe } from "@/lib/data";
 import { RES, type Field } from "@/lib/resources";
+import { tgl } from "@/lib/format";
 
 type R = { error?: string; ok?: string } | null;
 
@@ -26,6 +28,7 @@ function coerce(f: Field, raw: FormDataEntryValue | null): unknown {
 
 function friendly(msg: string) {
   if (/row-level security|permission denied/i.test(msg)) return "Anda tidak punya hak untuk mengubah data ini.";
+  if (/reports_one_per_period/.test(msg)) return "Siswa ini sudah punya laporan untuk semester dan periode itu.";
   if (/duplicate key/i.test(msg)) return "Data dengan nilai yang sama sudah ada.";
   if (/check constraint/i.test(msg)) return "Ada nilai yang tidak sesuai aturan. Periksa kembali isian.";
   return msg;
@@ -46,10 +49,30 @@ export async function saveRecord(resKey: string, id: string | null, _prev: R, fd
     }
   } catch (e) { return { error: (e as Error).message }; }
 
+  // the room of a session (components/rooms/RoomPicker → RoomField); undefined = the form has no room field
+  const room = resKey === "jadwal" && fd.has("_room") ? String(fd.get("_room") || "") : undefined;
+  const usesRoom = !!room && row.mode === "onsite" && row.status !== "batal";
+  const roomTaken = async (starts: string[]) => {
+    const mins = Math.round((+new Date(String(row.ends_at)) - +new Date(String(row.starts_at))) / 6e4);
+    const { data } = await supabase.rpc("room_busy_at", { p_room: room, p_starts: starts, p_minutes: mins, p_session: id });
+    const busy = (data ?? []) as string[];
+    return busy.length ? `Ruang itu sudah dipakai pada ${busy.slice(0, 4).map((t) => tgl(t, true)).join("; ")}${busy.length > 4 ? ` dan ${busy.length - 4} tanggal lain` : ""}. Pilih ruang lain atau kosongkan ruangnya.` : null;
+  };
+  let roomFailed = false;
+  const giveRoom = async (ids: string[]) => { const { error } = await supabase.rpc("assign_rooms", { p_sessions: ids, p_room: room }); if (error) roomFailed = true; };
+
   let newId = id;
   if (id) {
+    const was = String(fd.get("_room_was") || "");
+    const swap = room !== undefined && room !== was;
+    if (swap && usesRoom) { const e = await roomTaken([String(row.starts_at)]); if (e) return { error: e }; }
+    if (swap && was) await supabase.rpc("assign_room", { p_session: id, p_room: null });
     const { error } = await supabase.from(res.table).update(row).eq("id", id);
-    if (error) return { error: friendly(error.message) };
+    if (error) {
+      if (swap && was) await supabase.rpc("assign_room", { p_session: id, p_room: was });
+      return { error: friendly(error.message) };
+    }
+    if (swap && usesRoom) await giveRoom([id]);
   } else {
     const repeat = Math.min(52, Math.max(1, Number(fd.get("_repeat") || 1)));
     if (resKey === "jadwal" && repeat > 1) {
@@ -60,16 +83,21 @@ export async function saveRecord(resKey: string, id: string | null, _prev: R, fd
         starts_at: new Date(s.getTime() + i * 7 * 864e5).toISOString(),
         ends_at: new Date(e.getTime() + i * 7 * 864e5).toISOString(),
       }));
+      if (usesRoom) { const e = await roomTaken(rows.map((r) => r.starts_at)); if (e) return { error: e }; }
       const { data, error } = await supabase.from(res.table).insert(rows).select("id");
       if (error) return { error: friendly(error.message) };
       newId = data?.[0]?.id ?? null;
+      if (usesRoom) await giveRoom((data ?? []).map((d) => d.id as string));
     } else {
+      if (usesRoom) { const e = await roomTaken([String(row.starts_at)]); if (e) return { error: e }; }
       const { data, error } = await supabase.from(res.table).insert(row).select("id").single();
       if (error) return { error: friendly(error.message) };
       newId = data.id;
+      if (usesRoom) await giveRoom([data.id]);
     }
   }
   revalidatePath("/", "layout");
+  if (roomFailed) redirect(`/${resKey}/${newId}?ruang=gagal`); // saved, but someone took the room in the same moment
   const back = String(fd.get("_return") || "");
   const next = String(fd.get("_next") || "");
   if (next === "new") redirect(`/${resKey}/new?_t=${Date.now()}${back && back.startsWith("/") ? `&_return=${encodeURIComponent(back)}` : ""}`);
@@ -181,50 +209,23 @@ export async function computePayroll(period: string) {
   return { ok: `Honor ${rows.length} pendidik dihitung (draft).` };
 }
 
-const lvl = (s: number) => (s >= 90 ? "Melampaui" : s >= 80 ? "Konsisten" : s >= 70 ? "Berkembang" : "Perlu Dukungan");
-const lvl4 = (a: number) => (a >= 3.5 ? "Melampaui" : a >= 2.75 ? "Konsisten" : a >= 2 ? "Berkembang" : "Perlu Dukungan");
-
 export async function autofillReport(id: string) {
-  const { supabase } = await getMe();
-  const { data: rep } = await supabase.from("reports").select("*").eq("id", id).single();
+  const { supabase, perms } = await getMe();
+  if (!perms.akademik?.write) return { error: "Anda hanya punya akses baca di modul ini." };
+  const { data: rep } = await supabase.from("reports").select("student_id, term_id, period, status, academic_summary, growth_summary, portfolio_summary, attendance_summary").eq("id", id).maybeSingle();
   if (!rep) return { error: "Laporan tidak ditemukan" };
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const termF = (q: any) => (rep.term_id ? q.eq("term_id", rep.term_id) : q);
-  type G = { subject: string; score: number }; type P = { title: string; program: string | null; rubric_score: number | null };
-  const [{ data: grades }, { data: growth }, { data: port }] = (await Promise.all([
-    termF(supabase.from("grades").select("subject, score").eq("student_id", rep.student_id).is("deleted_at", null)),
-    termF(supabase.from("growth_ratings").select("*").eq("student_id", rep.student_id).is("deleted_at", null)),
-    termF(supabase.from("portfolio_items").select("title, program, rubric_score").eq("student_id", rep.student_id).is("deleted_at", null)),
-  ])) as [{ data: G[] | null }, { data: Record<string, unknown>[] | null }, { data: P[] | null }];
-  const bySub = new Map<string, number[]>();
-  (grades ?? []).forEach((g) => bySub.set(g.subject, [...(bySub.get(g.subject) ?? []), Number(g.score)]));
-  const academic = [...bySub.entries()].map(([s, v]) => {
-    const avg = v.reduce((a, b) => a + b, 0) / v.length;
-    return `• ${s}: rata-rata ${avg.toFixed(1)} (${lvl(avg)}) dari ${v.length} asesmen`;
-  }).join("\n") || "Belum ada nilai tercatat.";
-  const vals = ["integrity", "curiosity", "empathy", "independence", "growth", "global_mindedness"] as const;
-  const names: Record<string, string> = { integrity: "Integrity", curiosity: "Curiosity", empathy: "Empathy", independence: "Independence", growth: "Growth", global_mindedness: "Global-mindedness" };
-  const gr = (growth ?? []).filter((g) => g.period === rep.period);
-  const src = gr.length ? gr : growth ?? [];
-  const growthTxt = src.length ? vals.map((k) => {
-    const xs = src.map((g) => Number(g[k])).filter((x) => x > 0);
-    if (!xs.length) return null;
-    const a = xs.reduce((p, c) => p + c, 0) / xs.length;
-    return `• ${names[k]}: ${lvl4(a)} (${a.toFixed(1)}/4)`;
-  }).filter(Boolean).join("\n") + (src.at(-1)?.evidence ? `\nBukti: ${src.at(-1)?.evidence}` : "") : "Belum ada penilaian Personal Growth.";
-  const portTxt = (port ?? []).map((p) => `• ${p.title}${p.program ? ` (${p.program})` : ""}${p.rubric_score ? ` — ${lvl(Math.round((p.rubric_score / 24) * 100))}` : ""}`).join("\n") || "Belum ada karya di portofolio.";
-  let attTxt = "";
-  const { data: term } = rep.term_id ? await supabase.from("academic_terms").select("*").eq("id", rep.term_id).single() : { data: null };
-  let sq = supabase.from("sessions").select("attendance").eq("student_id", rep.student_id).is("deleted_at", null).not("attendance", "is", null);
-  if (term) sq = sq.gte("starts_at", term.start_date).lte("starts_at", rep.period === "tengah_semester" && term.mid_date ? term.mid_date : term.end_date);
-  const { data: att } = await sq;
-  if (att?.length) {
-    const h = att.filter((a) => a.attendance === "hadir").length;
-    attTxt = `Hadir ${h} dari ${att.length} sesi (${Math.round((h / att.length) * 100)}%).`;
-  }
-  await supabase.from("reports").update({ academic_summary: academic, growth_summary: growthTxt, portfolio_summary: portTxt, attendance_summary: attTxt || rep.attendance_summary }).eq("id", id);
+  if (rep.status !== "draft") return { error: "Laporan ini sudah final. Ubah statusnya ke draft bila perlu diisi ulang." };
+  const { data, error } = await supabase.rpc("report_sources", { p_term: rep.term_id, p_period: rep.period, p_students: [rep.student_id] });
+  if (error) return { error: friendly(error.message) };
+  const next = reportTexts((data as Record<string, ReportSource> | null)?.[rep.student_id]);
+  const none = PARTS.filter((k) => !next[k]).map((k) => PART_NAME[k]);
+  if (none.length === PARTS.length) return { error: "Belum ada nilai, penilaian karakter, portofolio, atau absensi untuk periode ini." };
+  // parts with data are rewritten; the rest keeps its text, apart from the old "belum ada" sentences
+  const patch = Object.fromEntries(PARTS.map((k) => [k, next[k] ?? (isBlank(rep[k]) ? null : rep[k])]));
+  const { error: e2 } = await supabase.from("reports").update(patch).eq("id", id).eq("status", "draft");
+  if (e2) return { error: friendly(e2.message) };
   revalidatePath("/", "layout");
-  return { ok: "Laporan diisi otomatis dari nilai, penilaian karakter, portofolio, dan absensi." };
+  return { ok: none.length ? `Laporan diisi. Belum ada data: ${none.join(", ")}.` : "Laporan diisi dari nilai, karakter, portofolio, dan absensi." };
 }
 
 export async function finalizeReport(id: string) {

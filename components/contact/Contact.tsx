@@ -5,15 +5,7 @@ import { MessageCircle, Phone, Mail, ChevronDown } from "lucide-react";
 import { StifinBadge } from "@/components/stifin/StifinBadge";
 import { HoldMenu, type HoldItem } from "@/components/glass/HoldMenu";
 import { WaIcon } from "@/components/contact/WaIcon";
-
-/** 0812… / +62 812… / 62812… → 62812… for wa.me */
-export function waNumber(phone: string) {
-  let d = phone.replace(/\D/g, "");
-  if (d.startsWith("0")) d = "62" + d.slice(1);
-  else if (d.startsWith("8")) d = "62" + d;
-  return d;
-}
-export const waLink = (phone: string, text?: string) => `https://wa.me/${waNumber(phone)}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+import { waLink } from "@/lib/wa";
 
 /** WhatsApp chip: tap = chat, hold = pick a message template. */
 export function WaButton({ phone, text, label, wali, siswa }: { phone: string; text?: string; label?: string; wali?: string; siswa?: string }) {

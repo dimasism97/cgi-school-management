@@ -9,7 +9,7 @@ import { TIPS_DESK, TIPS_PHONE } from "@/lib/tips";
 import { haptic, useMediaNow } from "@/lib/prefs";
 
 const Arcade = dynamic(() => import("@/components/games/Arcade"), { ssr: false });
-const PAGES: Record<string, string> = { dashboard: "Dashboard", kalender: "Kalender", todo: "To Do", ringkasan: "Laporan Ringkasan", "papan-ppdb": "Papan PPDB", keuangan: "Keuangan", pengaturan: "Pengaturan", dokumen: "Dokumen" };
+const PAGES: Record<string, string> = { dashboard: "Dashboard", "siapkan-laporan": "Siapkan Laporan", kalender: "Kalender", todo: "To Do", ringkasan: "Laporan Ringkasan", "papan-ppdb": "Papan PPDB", "papan-ruang": "Papan Ruang", "cari-pendidik": "Cari Pendidik", keuangan: "Keuangan", pengaturan: "Pengaturan", dokumen: "Dokumen" };
 const MS = "cgi-load-ms";
 const BAR = 120, CARD = 900, SLOW = 8000, GIVE_UP = 30000;
 

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { getRes, RES } from "@/lib/resources";
 import { getMe, getRow, labelOf, listRows, resolveRefs } from "@/lib/data";
-import { display, rupiah } from "@/lib/format";
+import { display, rupiah, tgl } from "@/lib/format";
 import { PageHeader } from "@/components/data/PageHeader";
 import { ListView, PayBar } from "@/components/data/ListView";
 import { RecordActions, AttendanceBar } from "@/components/data/RecordActions";
@@ -19,6 +19,10 @@ import { PrevNext, RefHover } from "@/components/data/RecordExtras";
 import { PhotoEdit } from "@/components/files/PhotoEdit";
 import { ProofCard } from "@/components/files/ProofCard";
 import { JoinButton, CopyLink } from "@/components/calendar/Join";
+import { RoomCard } from "@/components/rooms/RoomPicker";
+import { AvailabilityGrid } from "@/components/teachers/AvailabilityGrid";
+import { cleanGrid, gridText, hoursOf, jktSlot } from "@/lib/availability";
+import { SendReport } from "@/components/reports/SendReport";
 import { PersonSchedule } from "@/components/calendar/PersonSchedule";
 
 export async function generateMetadata({ params }: { params: Promise<{ res: string; id: string }> }) {
@@ -29,9 +33,9 @@ export async function generateMetadata({ params }: { params: Promise<{ res: stri
   return { title: row ? labelOf(res, row) : res.singular };
 }
 
-export default async function DetailPage({ params, searchParams }: { params: Promise<{ res: string; id: string }>; searchParams: Promise<{ tab?: string }> }) {
+export default async function DetailPage({ params, searchParams }: { params: Promise<{ res: string; id: string }>; searchParams: Promise<{ tab?: string; ruang?: string }> }) {
   const { res: key, id } = await params;
-  const { tab } = await searchParams;
+  const { tab, ruang } = await searchParams;
   const res = getRes(key);
   if (!res) notFound();
   const { perms, profile } = await getMe();
@@ -51,7 +55,7 @@ export default async function DetailPage({ params, searchParams }: { params: Pro
   const canWrite = !!perms[res.module]?.write;
   const slug = (t: string) => "sec-" + t.toLowerCase().replace(/[^a-z0-9]+/g, "-");
   const summary = key === "siswa" || key === "pendidik" || key === "ppdb";
-  const tabs = [...(summary ? [{ id: "sec-ringkasan", label: "Ringkasan" }] : []), ...(key === "pembayaran" ? [{ id: "sec-bukti", label: "Bukti" }] : []), ...sections.map((s) => ({ id: slug(s), label: s })), ...children.map(({ c, count }) => ({ id: slug("c-" + c.res), label: c.title, count })), { id: "sec-riwayat", label: "Riwayat" }];
+  const tabs = [...(summary ? [{ id: "sec-ringkasan", label: "Ringkasan" }] : []), ...(key === "pendidik" ? [{ id: "sec-ketersediaan", label: "Ketersediaan" }] : []), ...(key === "pembayaran" ? [{ id: "sec-bukti", label: "Bukti" }] : []), ...sections.map((s) => ({ id: slug(s), label: s })), ...children.map(({ c, count }) => ({ id: slug("c-" + c.res), label: c.title, count })), { id: "sec-riwayat", label: "Riwayat" }];
   const phone = (row.guardian_phone ?? row.phone ?? null) as string | null;
   const printHref = key === "tagihan" ? `/cetak/invoice/${id}` : key === "pembayaran" ? `/cetak/kuitansi/${id}` : key === "laporan" ? `/cetak/laporan/${id}` : undefined;
   return (
@@ -78,10 +82,12 @@ export default async function DetailPage({ params, searchParams }: { params: Pro
           <PayBar paid={Number(row.paid ?? 0)} total={Number(row.total)} className="!h-2.5" />
         </div>
       )}
+      {ruang === "gagal" && <p role="status" className="mb-[var(--sp-bar)] rounded-2xl bg-amber-400/20 px-4 py-3 text-sm">Sesi tersimpan, tetapi ruangnya keburu dipakai kegiatan lain. Pilih ruang lain di bawah.</p>}
       {!summary && <Extras resKey={key} row={row} />}
       {key === "jadwal" && <div className="mb-[var(--sp-bar)]"><AttendanceBar id={id} value={(row.attendance as string) ?? null} canWrite={!!perms.jadwal?.write} /></div>}
       <DetailTabs tabs={tabs} initial={tab} panels={{
         ...(summary ? { "sec-ringkasan": <Extras resKey={key} row={row} /> } : {}),
+        ...(key === "pendidik" ? { "sec-ketersediaan": <Availability id={id} row={row} canWrite={canWrite} /> } : {}),
         ...(key === "pembayaran" ? { "sec-bukti": <ProofCard id={id} path={(row.proof_path as string) ?? null} canWrite={canWrite} /> } : {}),
         ...Object.fromEntries(sections.map((sec) => {
           const fs = res.fields.filter((f) => (f.section ?? "Data") === sec);
@@ -178,12 +184,41 @@ async function Extras({ resKey, row }: { resKey: string; row: R }) {
   if (resKey === "ppdb") {
     return <div><ContactCard title="Hubungi orang tua calon siswa" siswa={str(row.child_name) ?? undefined} people={[{ role: "Orang tua", name: str(row.parent_name), phone: str(row.phone), email: str(row.email), stifin: null }]} /></div>;
   }
-  if (resKey === "jadwal" && row.meeting_link && row.status !== "batal") {
+  if (resKey === "jadwal" && row.status !== "batal") {
+    const { supabase, perms } = await getMe();
+    const onsite = row.mode === "onsite" && !!perms.lokasi?.read;
+    const { data: b } = onsite ? await supabase.from("room_bookings").select("room:rooms(id, name, location:locations(name))").eq("session_id", String(row.id)).is("deleted_at", null).neq("status", "batal").maybeSingle() : { data: null };
+    const room = (b as unknown as { room: { id: string; name: string; location: { name: string } | null } | null } | null)?.room;
     return (
+      <>
+      {onsite && <RoomCard session={{ id: String(row.id), starts_at: String(row.starts_at), ends_at: String(row.ends_at), location_id: str(row.location_id), title: str(row.subject) ?? "Sesi" }}
+        room={room ? { id: room.id, name: room.name, location: room.location?.name ?? "" } : null} canWrite={!!perms.jadwal?.write} />}
+      {row.meeting_link ? (
       <div className="glass mb-[var(--sp-bar)] flex flex-wrap items-center gap-2 rounded-[22px] p-[var(--sp-kpi)]">
         <span className="mr-auto text-sm text-[var(--ink-2)]">Sesi online — bergabung dengan satu klik</span>
         <JoinButton link={String(row.meeting_link)} starts={String(row.starts_at)} ends={str(row.ends_at)} />
         <CopyLink link={String(row.meeting_link)} />
+      </div>
+      ) : null}
+      </>
+    );
+  }
+  if (resKey === "laporan" && row.student_id && row.status !== "draft") {
+    const { supabase, perms } = await getMe();
+    const [{ data: s }, { data: t }, { count }] = await Promise.all([
+      supabase.from("students").select("full_name, nickname, guardian_name, guardian_phone").eq("id", String(row.student_id)).maybeSingle(),
+      row.term_id ? supabase.from("academic_terms").select("name").eq("id", String(row.term_id)).maybeSingle() : Promise.resolve({ data: null }),
+      supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "orang_tua").eq("is_active", true).contains("student_ids", [String(row.student_id)]),
+    ]);
+    if (!s) return null;
+    const sent = row.status === "terkirim", portal = !!count;
+    return (
+      <div className="glass mb-[var(--sp-bar)] flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[22px] p-[var(--sp-kpi)]">
+        <span className="mr-auto min-w-0 text-sm">
+          <b className="block">{sent ? `Sudah dikirim${row.sent_at ? ` ${tgl(String(row.sent_at))}` : ""}` : "Siap dikirim ke orang tua"}</b>
+          <span className="text-[13px] text-[var(--ink-2)]">{!s.guardian_phone ? "Nomor WhatsApp wali belum diisi di data siswa." : portal ? "Pesan berisi tautan ke laporan ini di portal orang tua." : "Orang tua belum punya akun portal. Cetak sebagai PDF, lalu lampirkan di WhatsApp."}</span>
+        </span>
+        <SendReport sent={sent} canWrite={!!perms.akademik?.write} info={{ id: String(row.id), siswa: s.nickname || s.full_name, wali: s.guardian_name, phone: s.guardian_phone, period: String(row.period), term: t?.name ?? null, portal }} />
       </div>
     );
   }
@@ -196,6 +231,20 @@ async function Extras({ resKey, row }: { resKey: string; row: R }) {
     return sisa > 0 ? <div className="mb-[var(--sp-bar)] flex flex-wrap items-center gap-2"><span className="text-sm text-[var(--ink-2)]">Kirim pengingat ke {s.guardian_name ?? "wali"}:</span><WaButton phone={s.guardian_phone} text={text} label="Pengingat via WhatsApp" /></div> : null;
   }
   return null;
+}
+
+/** Weekly hours grid of a teacher, with the hours that already have lessons in the next four weeks */
+async function Availability({ id, row, canWrite }: { id: string; row: R; canWrite: boolean }) {
+  const { supabase, perms } = await getMe();
+  const now = new Date();
+  const { data } = perms.jadwal?.read ? await supabase.from("sessions").select("starts_at, ends_at").eq("teacher_id", id).is("deleted_at", null).neq("status", "batal")
+    .gte("starts_at", now.toISOString()).lt("starts_at", new Date(now.getTime() + 28 * 864e5).toISOString()).limit(500) : { data: [] };
+  const busy: Record<string, number> = {};
+  for (const s of (data ?? []) as { starts_at: string; ends_at: string }[]) {
+    const a = jktSlot(s.starts_at), len = (Date.parse(s.ends_at) - Date.parse(s.starts_at)) / 6e4;
+    for (const h of hoursOf(a.min, a.min + len)) busy[`${a.day}-${h}`] = (busy[`${a.day}-${h}`] ?? 0) + 1;
+  }
+  return <AvailabilityGrid id={id} value={row.availability_grid} note={str(row.availability)} busy={busy} canWrite={canWrite} />;
 }
 
 const SKIP = new Set(["updated_at", "created_at", "updated_by", "created_by", "search", "fts", "deleted_at"]);
@@ -229,6 +278,7 @@ async function History({ resKey, id }: { resKey: string; id: string }) {
                     {ch.slice(0, 8).map(([k, v]) => {
                       const f = fieldOf(k);
                       const pair = (v ?? {}) as { dari?: unknown; ke?: unknown };
+                      if (k === "availability_grid") return <li key={k}><span className="font-semibold text-[var(--ink)]">Ketersediaan mengajar</span>: {gridText(cleanGrid(pair.ke)) || "dikosongkan"}</li>;
                       if (FILE_COLS[k]) return <li key={k}><span className="font-semibold text-[var(--ink)]">{FILE_COLS[k]}</span>: {pair.ke ? (pair.dari ? "diganti" : "ditambahkan") : "dihapus"}</li>;
                       const show = (x: unknown) => (x === null || x === undefined || x === "" ? "—" : f && f.type !== "ref" ? display(f, x) : String(x).length > 60 ? String(x).slice(0, 60) + "…" : String(x));
                       return <li key={k}><span className="font-semibold text-[var(--ink)]">{f?.label ?? k}</span>: <span className="line-through opacity-70">{show(pair.dari)}</span> → {show(pair.ke)}</li>;

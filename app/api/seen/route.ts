@@ -5,7 +5,7 @@ import { RES } from "@/lib/resources";
 /** what the browser may report itself; the rest is written on the server or by the database */
 const CLIENT = new Set<ActivityAction>(["export", "print", "open_document"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const PLACES = new Set(["dokumen", "ringkasan", "kalender", "keuangan", "dashboard", "todo", "papan-ppdb", "aktivitas"]);
+const PLACES = new Set(["dokumen", "ringkasan", "kalender", "keuangan", "dashboard", "todo", "papan-ppdb", "papan-ruang", "cari-pendidik", "siapkan-laporan", "aktivitas"]);
 
 /** Empty body: "still here" (last active). `{ a, res, id?, name?, format?, n? }`: an export, print or opened document. */
 export async function POST(req: Request) {

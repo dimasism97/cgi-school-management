@@ -46,7 +46,7 @@ export function Combobox({ name, id, options, defaultValue = "", required, place
   }, [open, phone]);
   useEffect(() => { listRef.current?.querySelector<HTMLElement>(`[data-i="${hi}"]`)?.scrollIntoView({ block: "nearest" }); }, [hi]);
 
-  const pick = (v: string) => { setValue(v); setOpen(false); };
+  const pick = (v: string) => { setValue(v); setOpen(false); setTimeout(() => wrap.current?.closest("form")?.dispatchEvent(new Event("input", { bubbles: true })), 0); };
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") { e.preventDefault(); setHi((h) => Math.min(shown.length - 1, h + 1)); }
     else if (e.key === "ArrowUp") { e.preventDefault(); setHi((h) => Math.max(0, h - 1)); }

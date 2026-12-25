@@ -29,8 +29,6 @@ export const TABLES: Record<string, T> = {
   documents: { noun: "dokumen", module: "dokumen", icon: "FileText" },
   todos: { noun: "to-do", module: "todo", icon: "ListTodo" },
   agenda_items: { noun: "agenda", module: "todo", icon: "CalendarDays" },
-  rooms: { noun: "ruangan", module: "lokasi", icon: "MapPin" },
-  room_bookings: { noun: "pemesanan ruangan", module: "lokasi", icon: "CalendarClock" },
   summary_notes: { noun: "catatan laporan", module: "dashboard", icon: "ClipboardList" },
   profiles: { noun: "akun", module: "akun", icon: "Users" },
   permissions: { noun: "hak akses", module: "akun", icon: "ShieldCheck" },
@@ -95,7 +93,7 @@ const LABEL: Record<string, string> = {
   title: "Judul", notes: "Catatan", due_date: "Tenggat", due_time: "Jam", important: "Penting", my_day: "Hari Ini", remind_at: "Pengingat", repeat: "Ulangi", assigned_to: "Ditugaskan ke", list_id: "Daftar",
   shared: "Dibagikan", steps: "Langkah", starts_at: "Mulai", ends_at: "Selesai", all_day: "Seharian", location: "Tempat", meeting_link: "Link rapat", visibility: "Terlihat oleh", attendees: "Peserta",
   remind_min: "Pengingat (menit)", kind: "Jenis", folder: "Folder", highlights: "Sorotan", issues: "Kendala", actions: "Tindak lanjut", capacity: "Kapasitas", facilities: "Fasilitas", is_active: "Aktif",
-  purpose: "Keperluan", booked_for: "Untuk", participants: "Peserta", status: "Status", name: "Nama", paid: "Terbayar", total: "Total", gross: "Bruto", net: "Diterima",
+  availability_grid: "Ketersediaan mengajar", purpose: "Keperluan", booked_for: "Untuk", participants: "Peserta", status: "Status", name: "Nama", paid: "Terbayar", total: "Total", gross: "Bruto", net: "Diterima",
 };
 const JSON_COLS = new Set(["steps", "attendees", "availability_grid", "scope"]);
 

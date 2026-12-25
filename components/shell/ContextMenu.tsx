@@ -11,7 +11,7 @@ import {
 import { RES } from "@/lib/resources";
 import { useUndoDelete, duplicateHref } from "@/components/data/RecordActions";
 import { useToast } from "@/components/glass/Toast";
-import { waLink } from "@/components/contact/Contact";
+import { waLink } from "@/lib/wa";
 
 export type CtxItem =
   | { sep: true }

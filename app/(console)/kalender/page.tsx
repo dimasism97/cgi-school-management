@@ -5,10 +5,12 @@ import { WeekGrid, type Sess, type CalTodo } from "@/components/calendar/WeekGri
 import { MonthGrid } from "@/components/calendar/MonthGrid";
 import { YearGrid, type DayCount } from "@/components/calendar/YearGrid";
 import { CalFilters } from "@/components/calendar/CalFilters";
+import { CopyWeek } from "@/components/calendar/CopyWeek";
 import { CalControls } from "@/components/calendar/CalControls";
 import type { MiniSess } from "@/components/calendar/parts";
 import { DaySheet } from "@/components/calendar/DaySheet";
 import { ShareSchedule } from "@/components/schedule/ShareSchedule";
+import { ROOM_EMBED } from "@/lib/rooms";
 import { AGENDA_COLS, type AgendaItem } from "@/lib/agenda";
 import { ChevronLeft, ChevronRight, Plus, CalendarPlus } from "lucide-react";
 import { addDays, isYmd, jktToday, rangeOf, shift, titleOf, type CalAgenda, type CalSrc, type CalView } from "@/lib/calendar";
@@ -35,7 +37,7 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
   const prevHref = href(shift(view, anchor, -1)), nextHref = href(shift(view, anchor, 1));
   const nowLabel = view === "minggu" ? "Minggu ini" : view === "bulan" ? "Bulan ini" : "Tahun ini";
 
-  const header = (subtitle: string, filterBar: React.ReactNode) => (
+  const header = (subtitle: string, filterBar: React.ReactNode, copy?: React.ReactNode) => (
     <>
       <PageHeader title="Kalender" subtitle={subtitle} context={subtitle} icon="CalendarDays">
         <GlassLink href={prevHref} icon title="Sebelumnya"><ChevronLeft size={17} /></GlassLink>
@@ -44,7 +46,8 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
         {showAgenda && <GlassLink href={`${href(anchor)}&hari=${from <= today && today <= to ? today : anchor}&agenda=new`} variant={showSessions && perms.jadwal?.write ? undefined : "primary"} className={view === "tahun" ? undefined : "max-sm:hidden"}><CalendarPlus size={16} /> Agenda</GlassLink>}
         {canSessions && <ShareSchedule pickScope anchor={anchor} range={view === "bulan" ? "bulan" : "minggu"}
           scope={sp.s ? { kind: "siswa", id: sp.s } : sp.t ? { kind: "pendidik", id: sp.t } : undefined} />}
-        {showSessions && perms.jadwal?.write && <GlassLink href="/jadwal/new?_return=/kalender" variant="primary"><Plus size={16} /> Sesi</GlassLink>}
+        {copy}
+        {showSessions && perms.jadwal?.write && <GlassLink href="/jadwal/new?_return=/kalender" variant="primary" className={view === "minggu" ? "max-sm:hidden" : undefined /* the day card has its own */}><Plus size={16} /> Sesi</GlassLink>}
       </PageHeader>
       <div className="mb-[var(--sp-sub)] md:mb-[var(--sp-top)]">
         <CalControls view={view} src={src} canSessions last12={last12} />
@@ -127,7 +130,7 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
   }
 
   let wq = supabase.from("sessions")
-    .select("id, subject, kind, mode, status, attendance, starts_at, ends_at, venue_note, meeting_link, student_id, teacher_id, location_id, student:students(full_name, nickname), teacher:teachers(full_name), location:locations(name)")
+    .select(`id, subject, kind, mode, status, attendance, starts_at, ends_at, venue_note, meeting_link, student_id, teacher_id, location_id, student:students(full_name, nickname), teacher:teachers(full_name), location:locations(name)${perms.lokasi?.read ? `, ${ROOM_EMBED}` : ""}`)
     .gte("starts_at", fromTs).lt("starts_at", toTs).is("deleted_at", null).order("starts_at");
   if (sp.t) wq = wq.eq("teacher_id", sp.t);
   if (sp.s) wq = wq.eq("student_id", sp.s);
@@ -142,11 +145,14 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
   ((conflicts ?? []) as { a: string; b: string; reason: string }[]).forEach((c) => {
     (clash[c.a] ??= []).push(c.reason); (clash[c.b] ??= []).push(c.reason);
   });
+  const one = ((sessions ?? []) as unknown as Sess[])[0];
+  const filterText = [sp.s && (one?.student?.full_name ?? "satu siswa"), sp.t && (one?.teacher?.full_name ?? "satu pendidik"), sp.l && (one?.location?.name ?? "satu lokasi")].filter(Boolean).join(", ") || null;
   const nClash = Object.keys(clash).length;
   const nt = (todos ?? []).filter((t) => !(t as CalTodo).done_at).length;
   return (
     <div>
-      {header([titleOf(view, anchor), showSessions && `${(sessions ?? []).length} sesi`, showAgenda && (meetings ?? []).length && `${(meetings ?? []).length} agenda`, nClash && `${nClash} sesi bentrok`, showTodos && `${nt} tugas terbuka`].filter(Boolean).join(" · "), filterBar)}
+      {header([titleOf(view, anchor), showSessions && `${(sessions ?? []).length} sesi`, showAgenda && (meetings ?? []).length && `${(meetings ?? []).length} agenda`, nClash && `${nClash} sesi bentrok`, showTodos && `${nt} tugas terbuka`].filter(Boolean).join(" · "), filterBar,
+        showSessions && perms.jadwal?.write ? <CopyWeek monday={from} filters={{ t: sp.t, s: sp.s, l: sp.l }} filterText={filterText} /> : null)}
       <WeekGrid monday={from} sessions={(sessions ?? []) as unknown as Sess[]} clash={clash} canWrite={!!perms.jadwal?.write}
         todos={(todos ?? []) as CalTodo[]} agenda={agenda} meetings={(meetings ?? []) as AgendaItem[]} showAgenda={showAgenda} showSessions={showSessions} showTodos={showTodos} />
       <DaySheet />

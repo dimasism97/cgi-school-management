@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import clsx from "clsx";
-import { ChevronLeft, ChevronRight, CalendarDays, List, CalendarRange, History, Plus, Video, MapPin, StickyNote, Loader2, ExternalLink } from "lucide-react";
+import { ChevronLeft, ChevronRight, CalendarDays, List, CalendarRange, History, Plus, Video, MapPin, StickyNote, Loader2, ExternalLink, UserSearch } from "lucide-react";
 import { personSessions, personHistory, personStats, type DaySess, type PersonStats } from "@/app/(console)/kalender/actions";
 import { addDays, addMonths, fmtLong, jktToday, mondayOf, monthStart, fmtMonth, fmtDay } from "@/lib/calendar";
 import { hmDot, jktYmd, meetingState } from "@/lib/agenda";
@@ -55,6 +55,7 @@ export function PersonSchedule({ who, id, name, fullName, total, canWrite, canSh
         </h2>
         <Link href={`/kalender?v=minggu&src=umum&${who === "siswa" ? "s" : "t"}=${id}`} className="btn btn-sm"><ExternalLink size={14} /> <span><span className="max-sm:hidden">Di </span><span className="max-sm:capitalize">kalender</span></span></Link>
         {canShare && <ShareSchedule variant="small" scope={{ kind: who === "siswa" ? "siswa" : "pendidik", id }} label={fullName ?? name} />}
+        {canWrite && who === "siswa" && <Link href={`/cari-pendidik?siswa=${id}`} className="btn btn-sm"><UserSearch size={14} /> <span className="max-sm:hidden">Cari pendidik</span></Link>}
         {canWrite && <Link href={`/jadwal/new?${newSess}&_return=/${who}/${id}`} className="btn btn-sm btn-primary"><Plus size={14} /> Sesi</Link>}
       </div>
       <Stats who={who} s={stats} />

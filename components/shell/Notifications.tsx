@@ -9,7 +9,7 @@ import clsx from "clsx";
 import { Bell, BellRing, X, MessageCircle, Check, Loader2, Sparkles, ChevronRight, Video } from "lucide-react";
 import { getNotifications, runNoticeUpdate, type Notice, type NAction } from "@/app/(console)/notify-actions";
 import { autofillReport } from "@/app/(console)/actions";
-import { waLink } from "@/components/contact/Contact";
+import { waLink } from "@/lib/wa";
 import { useToast } from "@/components/glass/Toast";
 
 const TONE = { red: "bg-red-500", amber: "bg-amber-400", blue: "bg-sky-500", green: "bg-emerald-500" };

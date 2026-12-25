@@ -16,7 +16,11 @@ import { AddButton } from "@/components/data/AddButton";
 const EXTRA: Record<string, { href: string; label: string }[]> = {
   ppdb: [{ href: "/papan-ppdb", label: "Papan PPDB" }],
   jadwal: [{ href: "/kalender", label: "Kalender" }],
+  pendidik: [{ href: "/cari-pendidik", label: "Cari pendidik" }],
+  ruang: [{ href: "/papan-ruang", label: "Papan ruang" }],
+  "pakai-ruang": [{ href: "/papan-ruang", label: "Papan ruang" }],
   tagihan: [{ href: "/keuangan", label: "Ringkasan & tagihan massal" }],
+  laporan: [{ href: "/siapkan-laporan", label: "Siapkan banyak sekaligus" }],
   honor: [{ href: "/keuangan#honor", label: "Hitung dari absensi" }],
 };
 

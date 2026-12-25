@@ -12,7 +12,7 @@ import { useToast } from "@/components/glass/Toast";
 import { ConfirmMorph } from "@/components/glass/ConfirmMorph";
 import { StifinBadge } from "@/components/stifin/StifinBadge";
 import { useContextMenu } from "@/components/shell/ContextMenu";
-import { waLink } from "@/components/contact/Contact";
+import { waLink } from "@/lib/wa";
 import { ArrowRightLeft, MessageCircle, UserCheck as UserCheckIcon, Check, BellRing } from "lucide-react";
 import { BottomSheet } from "@/components/shell/BottomSheet";
 import { haptic, useMediaNow } from "@/lib/prefs";

@@ -17,6 +17,7 @@ import { useToast } from "@/components/glass/Toast";
 import { useFocusTrap } from "@/lib/focus";
 import { haptic, useMediaNow } from "@/lib/prefs";
 import { addDays, fmtLong, jktToday } from "@/lib/calendar";
+import { roomName } from "@/lib/rooms";
 import { KIND_LABEL, VIS_LABEL, REMIND_OPTS, hmDot, jktHm, meetingState, platformOf, type AgendaItem, type AgendaKind, type Visibility } from "@/lib/agenda";
 import { dayAgenda, saveAgenda, deleteAgenda, staffPeople, type DayData, type DaySess, type StaffPerson } from "@/app/(console)/kalender/actions";
 import { AgendaChip, TodoChip, DayTodoAdd, useCalTodos, sessTone } from "./parts";
@@ -244,7 +245,7 @@ function SessRow({ s, person }: { s: DaySess; person: boolean }) {
       <Link href={`/jadwal/${s.id}`} className="min-w-0 flex-1">
         <div className="text-[11px] font-semibold text-[var(--ink-2)]">{timeRange(s.starts_at, s.ends_at)} · Sesi {s.mode === "online" ? "online" : "tatap muka"}{s.attendance ? ` · ${s.attendance}` : ""}</div>
         <div className="truncate text-[14px] font-semibold">{s.subject ?? "Sesi"}{s.topic ? <span className="font-normal text-[var(--ink-2)]"> — {s.topic}</span> : null}</div>
-        <div className="truncate text-[11.5px] text-[var(--ink-2)]">{who}{s.mode !== "online" && (s.location?.name || s.venue_note) ? ` · ${s.location?.name ?? s.venue_note}` : ""}</div>
+        <div className="truncate text-[11.5px] text-[var(--ink-2)]">{[who, ...(s.mode !== "online" ? [roomName(s.room_bookings), s.location?.name ?? s.venue_note] : [])].filter(Boolean).join(" · ")}</div>
       </Link>
       {s.meeting_link && s.status !== "batal" && st !== "selesai" && <JoinButton link={s.meeting_link} starts={s.starts_at} ends={s.ends_at} size="sm" label="Gabung" />}
     </div>

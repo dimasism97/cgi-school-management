@@ -42,7 +42,7 @@ export async function resolveRefs(res: Resource, rows: Row[]) {
     const ids = [...new Set(rows.map((r) => r[f.name]).filter(Boolean) as string[])];
     out[f.name] = {};
     if (!ids.length) return;
-    const { data } = await supabase.from(target.table).select(`id, ${target.titleField}${target.key === "siswa" ? ", nis" : ""}`).in("id", ids);
+    const { data } = await supabase.from(target.table).select(target.key === "ruang" ? "id, name, location:locations(name)" : `id, ${target.titleField}${target.key === "siswa" ? ", nis" : ""}${target.key === "jadwal" ? ", starts_at" : ""}`).in("id", ids);
     (data as Row[] | null)?.forEach((d) => (out[f.name][d.id as string] = labelOf(target, d)));
   }));
   return out;
@@ -51,6 +51,7 @@ export async function resolveRefs(res: Resource, rows: Row[]) {
 export function labelOf(res: Resource, row: Row): string {
   const v = row[res.titleField];
   if (res.key === "jadwal") return `${row.subject ?? "Sesi"} · ${tgl(row.starts_at, true)}`;
+  if (res.key === "ruang" && row.location) return `${row.name} · ${(row.location as { name: string }).name}`;
   if (res.key === "laporan") return row.period === "semester" ? "Laporan semester" : "Laporan tengah semester";
   return v === null || v === undefined || v === "" ? "(tanpa nama)" : String(v);
 }
@@ -61,7 +62,7 @@ export async function refOptions(res: Resource) {
   const refFields = res.fields.filter((f) => f.type === "ref" && f.ref);
   await Promise.all(refFields.map(async (f) => {
     const target = RES[f.ref!];
-    const cols = target.key === "jadwal" ? "id, subject, starts_at" : `id, ${target.titleField}`;
+    const cols = target.key === "jadwal" ? "id, subject, starts_at" : target.key === "ruang" ? "id, name, location:locations(name)" : `id, ${target.titleField}`;
     let q = supabase.from(target.table).select(cols).is("deleted_at", null).order(target.key === "jadwal" ? "starts_at" : target.titleField, { ascending: target.key !== "jadwal" }).limit(1000);
     if (f.refFilter) for (const [k, v] of Object.entries(f.refFilter)) q = q.eq(k, v);
     const { data } = await q;

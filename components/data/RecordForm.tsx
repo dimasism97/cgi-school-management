@@ -14,6 +14,7 @@ import { Combobox } from "@/components/data/Combobox";
 import { useHold, holdRingStyle } from "@/lib/hold";
 import { DetailTabs, revealTab } from "@/components/data/DetailBar";
 import { tgl } from "@/lib/format";
+import { RoomField } from "@/components/rooms/RoomPicker";
 
 /** Message shown by the shell after the save redirect lands (see Shell → flash). */
 export const setFlash = (msg: string) => { try { sessionStorage.setItem("cgi-flash", msg); } catch { /* private mode */ } };
@@ -214,10 +215,11 @@ export function RecordForm({ resKey, id, row, options, prefill, returnTo, varian
                 {f.help && !errors[f.name] && <p className="mt-1 text-xs text-[var(--ink-2)]">{f.help}</p>}
               </div>
             ))}
+            {resKey === "jadwal" && si === 1 && <RoomField session={id} initial={prefill?._room} />}
             {resKey === "jadwal" && !id && si === 1 && (
               <div>
                 <label className="label" htmlFor="_repeat">Ulangi tiap minggu</label>
-                <input id="_repeat" name="_repeat" type="number" min={1} max={52} defaultValue={1} className="field" />
+                <input id="_repeat" name="_repeat" type="number" min={1} max={52} defaultValue={Math.min(52, Math.max(1, Number(prefill?._repeat) || 1))} className="field" />
                 <p className="mt-1 text-xs text-[var(--ink-2)]">Jumlah pertemuan (1 = sekali saja)</p>
               </div>
             )}

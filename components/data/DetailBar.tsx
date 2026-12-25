@@ -10,7 +10,7 @@ import clsx from "clsx";
 import { BottomActions } from "@/components/shell/BottomNav";
 import { BottomSheet } from "@/components/shell/BottomSheet";
 import { useToast } from "@/components/glass/Toast";
-import { waLink } from "@/components/contact/Contact";
+import { waLink } from "@/lib/wa";
 import { WaIcon } from "@/components/contact/WaIcon";
 import { duplicateHref, nameOf, useUndoDelete } from "@/components/data/RecordActions";
 

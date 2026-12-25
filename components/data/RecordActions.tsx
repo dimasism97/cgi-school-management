@@ -84,7 +84,7 @@ export function RecordActions({ resKey, id, flags }: { resKey: string; id: strin
       {resKey === "pembayaran" && <GlassLink href={`/cetak/kuitansi/${id}`} target="_blank"><Printer size={16} /> Kuitansi</GlassLink>}
       {resKey === "laporan" && (
         <>
-          {canWrite && <ConfirmMorph variant="primary" confirmText="Isi ulang otomatis" onConfirm={() => run(autofillReport(id))}><Wand2 size={16} /> Isi otomatis</ConfirmMorph>}
+          {canWrite && row.status === "draft" && <ConfirmMorph variant="primary" confirmText="Isi ulang otomatis" onConfirm={() => run(autofillReport(id))}><Wand2 size={16} /> Isi otomatis</ConfirmMorph>}
           {canWrite && row.status === "draft" && <ConfirmMorph variant="gold" confirmText="Finalkan" onConfirm={() => run(finalizeReport(id))}><BadgeCheck size={16} /> Finalkan</ConfirmMorph>}
           <GlassLink href={`/cetak/laporan/${id}`} target="_blank"><Printer size={16} /> Cetak / PDF</GlassLink>
         </>
@@ -127,7 +127,7 @@ export function AttendanceBar({ id, value, canWrite }: { id: string; value: stri
     if (r?.error) toast(r.error, "err"); else { toast("Absensi tersimpan"); router.refresh(); }
   };
   return (
-    <div className="glass flex flex-wrap items-center gap-1.5 rounded-full p-1.5">
+    <div className="glass flex flex-wrap items-center gap-1.5 rounded-[26px] p-1.5">
       <span className="px-3 text-xs font-semibold text-[var(--ink-2)]">Absensi cepat</span>
       {ATT.map(([v, l]) => (
         <motion.button key={v} disabled={!canWrite} whileTap={{ scale: 0.9 }} onClick={() => set(v)}

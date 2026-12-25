@@ -11,6 +11,7 @@ import { useContextMenu } from "@/components/shell/ContextMenu";
 import { quickUpdate } from "@/app/(console)/actions";
 import { useToast } from "@/components/glass/Toast";
 import { haptic } from "@/lib/prefs";
+import { roomName, type RoomEmbed } from "@/lib/rooms";
 import { KIND_LABEL, hmDot, jktYmd, meetingState, type AgendaItem } from "@/lib/agenda";
 import { useDaySheet } from "./DaySheet";
 import { JoinButton, useNow } from "./Join";
@@ -28,7 +29,7 @@ export type { CalTodo } from "./parts";
 export type Sess = {
   id: string; subject: string | null; kind: string; mode: string; status: string; attendance: string | null;
   starts_at: string; ends_at: string; venue_note: string | null; meeting_link: string | null;
-  student: { full_name: string; nickname: string | null } | null; teacher: { full_name: string } | null; location: { name: string } | null;
+  student: { full_name: string; nickname: string | null } | null; teacher: { full_name: string } | null; location: { name: string } | null; room_bookings?: RoomEmbed | RoomEmbed[] | null;
 };
 
 const DAYS = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
@@ -154,7 +155,7 @@ export function WeekGrid({ monday, sessions, clash, canWrite, todos = [], agenda
           <div className="truncate text-[var(--ink-2)]">{s.teacher?.full_name ?? ""}</div>
           <div className="mt-0.5 flex items-center gap-1 truncate text-[var(--ink-2)]">
             {s.mode === "online" ? <Video size={10} /> : <MapPin size={10} />}
-            <span className="truncate">{s.mode === "online" ? "Online" : s.location?.name ?? s.venue_note ?? "Tatap muka"}</span>
+            <span className="truncate">{s.mode === "online" ? "Online" : [roomName(s.room_bookings), s.location?.name].filter(Boolean).join(" · ") || s.venue_note || "Tatap muka"}</span>
           </div>
         </Link>
       </motion.div>

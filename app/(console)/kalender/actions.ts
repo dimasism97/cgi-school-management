@@ -1,5 +1,6 @@
 "use server";
 import { getMe } from "@/lib/data";
+import { ROOM_EMBED, type RoomEmbed } from "@/lib/rooms";
 import { AGENDA_COLS, cleanLink, type AgendaItem, type AgendaKind, type Visibility } from "@/lib/agenda";
 import type { CalAgenda } from "@/lib/calendar";
 
@@ -13,7 +14,7 @@ const friendly = (m: string) => (/row-level|permission/i.test(m) ? "Anda tidak p
 export type DaySess = {
   id: string; subject: string | null; mode: string; status: string; attendance: string | null; starts_at: string; ends_at: string;
   meeting_link: string | null; topic: string | null; venue_note: string | null; notes?: string | null;
-  student: { id: string; full_name: string; nickname: string | null } | null; teacher: { id: string; full_name: string } | null; location: { name: string } | null;
+  student: { id: string; full_name: string; nickname: string | null } | null; teacher: { id: string; full_name: string } | null; location: { name: string } | null; room_bookings?: RoomEmbed[] | null;
 };
 export type DayTodo = { id: string; title: string; due_date: string; due_time: string | null; done_at: string | null; important: boolean; shared: boolean; list_name: string };
 export type DayData = { agenda: AgendaItem[]; sessions: DaySess[]; events: CalAgenda[]; todos: DayTodo[]; me: string; isPimpinan: boolean; canSessions: boolean; canWriteSessions: boolean };
@@ -26,7 +27,7 @@ export async function dayAgenda(date: string, f?: { t?: string; s?: string }): P
   const { supabase, user, perms, profile } = await getMe();
   const from = `${date}T00:00:00+07:00`, to = `${nextDay(date)}T00:00:00+07:00`;
   const person = !!(f?.t || f?.s);
-  let sq = supabase.from("sessions").select(SESS_COLS).gte("starts_at", from).lt("starts_at", to).is("deleted_at", null).order("starts_at");
+  let sq = supabase.from("sessions").select(perms.lokasi?.read ? `${SESS_COLS}, ${ROOM_EMBED}` : SESS_COLS).gte("starts_at", from).lt("starts_at", to).is("deleted_at", null).order("starts_at");
   if (f?.t && isUuid(f.t)) sq = sq.eq("teacher_id", f.t);
   if (f?.s && isUuid(f.s)) sq = sq.eq("student_id", f.s);
   const [ag, ss, lc, ex, td] = await Promise.all([

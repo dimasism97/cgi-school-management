@@ -27,7 +27,7 @@ const EASE = [0.32, 0.72, 0, 1] as const;
 const RECENT_KEY = "cgi-recent";
 const ID_PATH = /^\/([a-z-]+)\/([0-9a-f]{8}-[0-9a-f-]{27})$/i;
 /** Static pages whose "N"/"I" means a data module */
-const PAGE_RES: Record<string, string> = { kalender: "jadwal", "papan-ppdb": "ppdb", keuangan: "tagihan" };
+const PAGE_RES: Record<string, string> = { kalender: "jadwal", "papan-ppdb": "ppdb", "papan-ruang": "pakai-ruang", "cari-pendidik": "jadwal", "siapkan-laporan": "laporan", keuangan: "tagihan" };
 /** "g" + key → page. t = Tagihan until the To Do page (backlog step 4) exists. */
 export const GO: Record<string, { href: string; label: string }> = {
   d: { href: "/dashboard", label: "Dashboard" }, k: { href: "/kalender", label: "Kalender" }, t: { href: "/todo", label: "To Do" },
