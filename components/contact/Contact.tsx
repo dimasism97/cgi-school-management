@@ -73,9 +73,9 @@ export function ContactCard({ people, siswa, title = "Hubungi" }: { people: Pers
   const shown = people.filter((p) => p.name || p.phone || p.email);
   if (!shown.length) return null;
   return (
-    <section className="sec">
-      <div className="sec-head"><h2 className="sec-title">{title}</h2></div>
-      <ul className="sec-body glass space-y-[var(--sp-field)]">
+    <section className="card glass">
+      <div className="card-head"><h2 className="card-title">{title}</h2></div>
+      <ul className="space-y-[var(--sp-row)]">
         {shown.map((p, i) => (
           <li key={i} className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <div className="min-w-40 flex-1">

@@ -1,7 +1,7 @@
 "use client";
 import { Switch } from "@/components/glass/Switch";
 import { motion } from "motion/react";
-import { MonitorSmartphone, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import clsx from "clsx";
 import { DEFAULT_PREFS, usePrefs, type Prefs } from "@/lib/prefs";
 import { useInstall } from "@/lib/pwa";
@@ -22,7 +22,7 @@ function Seg<T extends string | number>({ value, options, onChange, label }: { v
 
 function Row({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] py-[var(--sp-line)] first:border-t-0">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] py-[var(--sp-row)] first:border-t-0">
       <div className="min-w-[12rem] flex-1">
         <p className="text-sm font-semibold">{title}</p>
         {hint && <p className="text-xs text-[var(--ink-2)]">{hint}</p>}
@@ -39,13 +39,11 @@ export function DisplayPrefs() {
     .filter((k) => !["hubGroup", "quickFavs", "favorites"].includes(k))
     .forEach((k) => set(k, DEFAULT_PREFS[k]));
   return (
-    <motion.section id="tampilan" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="sec scroll-mt-24">
-      <div className="sec-head">
-        <h2 className="sec-title"><MonitorSmartphone size={18} /> Tampilan</h2>
+    <motion.section id="tampilan" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="card glass scroll-mt-24">
+      <div className="mb-[var(--sp-item)] flex items-center justify-between gap-3">
+        <p className="text-sm text-[var(--ink-2)]">Berlaku di perangkat ini saja.</p>
         <button type="button" className="btn btn-sm" onClick={reset}><RotateCcw size={14} /> Bawaan</button>
       </div>
-      <div className="sec-body glass">
-      <p className="mb-2 text-xs text-[var(--ink-2)]">Berlaku di perangkat ini saja.</p>
       <Row title="Kecilkan header & sembunyikan navigasi bawah saat menggulir" hint="Nama menu tetap terlihat di header. Matikan agar ukuran keduanya tidak berubah.">
         <Switch checked={prefs.collapseBars} onChange={(v) => set("collapseBars", v)} label="Kecilkan saat menggulir" />
       </Row>
@@ -74,7 +72,6 @@ export function DisplayPrefs() {
       <Row title="Tur pengenalan" hint="Tampilkan lagi panduan singkat di ponsel.">
         <button type="button" className="btn btn-sm" onClick={() => set("tourDone", false)} disabled={!prefs.tourDone}>Ulangi tur</button>
       </Row>
-      </div>
     </motion.section>
   );
 }

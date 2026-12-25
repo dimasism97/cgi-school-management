@@ -12,6 +12,7 @@ import { GlassLink } from "@/components/glass/GlassButton";
 import { ShareRegistration } from "@/components/ppdb/ShareRegistration";
 import { NoAccess } from "@/components/data/NoAccess";
 import { AddButton } from "@/components/data/AddButton";
+import { emptyInfo } from "@/lib/empty-server";
 
 const EXTRA: Record<string, { href: string; label: string }[]> = {
   ppdb: [{ href: "/papan-ppdb", label: "Papan PPDB" }],
@@ -21,7 +22,7 @@ const EXTRA: Record<string, { href: string; label: string }[]> = {
   "pakai-ruang": [{ href: "/papan-ruang", label: "Papan ruang" }],
   tagihan: [{ href: "/keuangan", label: "Ringkasan & tagihan massal" }],
   laporan: [{ href: "/siapkan-laporan", label: "Siapkan banyak sekaligus" }],
-  honor: [{ href: "/keuangan#honor", label: "Hitung dari absensi" }],
+  honor: [{ href: "/keuangan#bulanan", label: "Hitung dari absensi" }],
 };
 
 export async function generateMetadata({ params }: { params: Promise<{ res: string }> }) {
@@ -43,17 +44,20 @@ export default async function ListPage({ params, searchParams }: { params: Promi
   const [views, peekRow] = await Promise.all([listViews(key), sp.peek ? getRow(res, sp.peek) : Promise.resolve(null)]);
   const peek = peekRow && !peekRow.deleted_at ? peekRow : null;
   const peekRefs = peek ? await resolveRefs(res, [peek]) : {};
-  const list = <ListView resKey={key} rows={rows} refs={refs} count={count} page={page} pageSize={PAGE_SIZE} canWrite={canWrite} />;
+  // nothing here yet (as opposed to: nothing matches): the page itself says how to start, so the header doesn't repeat it
+  const first = !count && !error && !sp.q && !Object.keys(filters).length;
+  const empty = first ? await emptyInfo(key) : null;
+  const list = <ListView resKey={key} rows={rows} refs={refs} count={count} page={page} pageSize={PAGE_SIZE} canWrite={canWrite} empty={empty} />;
   return (
     <div>
-      <PageHeader title={res.title} subtitle={`${count} ${res.singular.toLowerCase()}`} icon={res.icon}>
+      <PageHeader title={res.title} subtitle={first ? undefined : `${count} ${res.singular.toLowerCase()}`} icon={res.icon}>
         {key === "ppdb" && <ShareRegistration />}
-        {EXTRA[key]?.map((x) => <GlassLink key={x.href} href={x.href}>{x.label}</GlassLink>)}
-        {perms[res.module]?.write && <GlassLink href={`/${key}/impor`}><Upload size={16} /> Impor</GlassLink>}
-        {perms[res.module]?.write && <AddButton resKey={key} singular={res.singular} />}
+        {!first && EXTRA[key]?.map((x) => <GlassLink key={x.href} href={x.href}>{x.label}</GlassLink>)}
+        {canWrite && !first && <GlassLink href={`/${key}/impor`}><Upload size={16} /> Impor</GlassLink>}
+        {canWrite && !first && <AddButton resKey={key} singular={res.singular} />}
       </PageHeader>
-      {error && <p className="mb-[var(--sp-bar)] rounded-2xl bg-red-500/10 px-4 py-3 text-sm text-red-700">{error}</p>}
-      <ViewTabs resKey={key} views={views} canShare={canWrite} />
+      {error && <p className="mb-[var(--sp-head)] rounded-2xl bg-red-500/10 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {!first && <ViewTabs resKey={key} views={views} canShare={canWrite} />}
       {peek ? (
         <div className="grid items-start gap-[var(--sp-gap)] xl:grid-cols-[minmax(0,1fr)_400px]">
           {list}
@@ -62,8 +66,8 @@ export default async function ListPage({ params, searchParams }: { params: Promi
               const fs = res.fields.filter((f) => (f.section ?? "Data") === sec && peek[f.name] !== null && peek[f.name] !== undefined && peek[f.name] !== "");
               if (!fs.length) return null;
               return (
-                <section key={sec} className="mb-7 last:mb-0">
-                  <h3 className="mb-2 text-[11px] font-bold tracking-wider text-[var(--color-academic)] uppercase" style={{ fontFamily: "var(--font-display)" }}>{sec}</h3>
+                <section key={sec} className="mb-[var(--sp-part)] last:mb-0">
+                  <h3 className="mb-[var(--sp-item)] text-[11px] font-bold tracking-wider text-[var(--color-academic)] uppercase" style={{ fontFamily: "var(--font-display)" }}>{sec}</h3>
                   <dl className="grid grid-cols-[minmax(0,40%)_1fr] gap-x-3 gap-y-2.5 text-sm">
                     {fs.map((f) => (
                       <div key={f.name} className="contents">

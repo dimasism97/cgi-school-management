@@ -74,11 +74,11 @@ export default async function SharedSchedule({ params }: { params: Promise<{ tok
         </div>
       </header>
 
-      <div className="rise-in mt-[var(--sp-top)]">
+      <div className="rise-in mt-[var(--sp-part)]">
         <ScheduleDays feed={feed} from={from} to={to} publicView today={jktToday()} />
       </div>
 
-      <p className="mt-[var(--sp-bar)] flex items-start gap-2 px-1 text-[12.5px] text-[var(--ink-2)]">
+      <p className="mt-[var(--sp-head)] flex items-start gap-2 px-1 text-[12.5px] text-[var(--ink-2)]">
         <Info size={14} className="mt-0.5 shrink-0" />
         <span>{RANGE[feed.range_kind ?? ""] ?? ""}. Jadwal dapat berubah — untuk link kelas online, konfirmasi, atau perubahan, hubungi admin CGI Homeschool.
           {feed.expires_at ? ` Link berlaku sampai ${fmt(feed.expires_at, { day: "numeric", month: "long", year: "numeric" })}.` : ""}</span>

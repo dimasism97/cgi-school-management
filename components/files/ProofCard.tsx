@@ -28,10 +28,8 @@ export function ProofCard({ id, path, canWrite }: { id: string; path: string | n
 
   return (
     <section id="sec-bukti" className={clsx("sec scroll-mt-36 transition", over && "ring-4 ring-[var(--color-gold)]")} {...drop}>
-      <div className="sec-head">
-        <h2 className="sec-title">Bukti bayar</h2>
-        {busy && <Loader2 size={16} className="animate-spin text-[var(--ink-2)]" />}
-      </div>
+      <h2 className="sr-only">Bukti bayar</h2>
+      {busy && <Loader2 size={16} className="mb-[var(--sp-item)] animate-spin text-[var(--ink-2)]" aria-label="Mengunggah" />}
       <div className="sec-body glass">
       {path || preview ? (
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">

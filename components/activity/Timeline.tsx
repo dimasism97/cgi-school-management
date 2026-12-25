@@ -57,7 +57,7 @@ function Line({ it, people, solo }: { it: Item; people: Map<string, Person>; sol
   const names = many ? [...new Set(all.map((x) => x.name).filter(Boolean) as string[])] : [];
   const start = jam(it.from), end = jam(e.at);
   return (
-    <li data-cv className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 px-[var(--sp-card)] py-[var(--sp-line)] sm:grid-cols-[2.25rem_minmax(0,1fr)_auto] ">
+    <li data-cv className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 px-[var(--sp-card)] py-[var(--sp-row)] sm:grid-cols-[2.25rem_minmax(0,1fr)_auto] ">
       <span className="relative row-span-2 mt-0.5 h-9 w-9">
         {solo || !e.actor
           ? <span className="grid h-9 w-9 place-items-center rounded-full bg-black/[.05] text-[var(--color-navy-2)] dark:bg-white/[.08] dark:text-[var(--color-academic)]"><Icon name={e.icon} size={17} /></span>
@@ -115,9 +115,9 @@ export function Timeline({ filter, feed, people, solo, empty }: { filter: Filter
   return (
     <div>
       {days.map((g) => (
-        <section key={g.d} className="mb-[var(--sp-sub)]">
-          <h2 className="sec-title mb-[var(--sp-head)] px-1">{dayTitle(g.d, g.at)}</h2>
-          <ol className="glass divide-y divide-[var(--line)] rounded-[22px]">{g.items.map((it) => <Line key={it.key} it={it} people={byId} solo={solo} />)}</ol>
+        <section key={g.d} className="mb-[var(--sp-sec)]">
+          <h2 className="sec-title mb-[var(--sp-head)]">{dayTitle(g.d, g.at)}</h2>
+          <ol className="glass divide-y divide-[var(--line)] rounded-[24px]">{g.items.map((it) => <Line key={it.key} it={it} people={byId} solo={solo} />)}</ol>
         </section>
       ))}
       {next

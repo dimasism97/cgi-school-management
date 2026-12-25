@@ -32,13 +32,13 @@ export function FindForm({ students, from }: { students: FindStudent[]; from: st
   );
   return (
     <section className={clsx("glass rounded-[24px] p-[var(--sp-card)] transition-opacity", pending && "opacity-70")} aria-label="Kebutuhan sesi" aria-busy={pending}>
-      <div className="grid grid-cols-2 gap-x-3 gap-y-[var(--sp-bar)] lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-[var(--sp-head)] lg:grid-cols-4">
         {sel("siswa", "Siswa", students.map((s) => ({ value: s.id, label: s.full_name })), "Belum dipilih", student)}
         {sel("mapel", "Mapel", SUBJECTS)}
         {sel("fase", "Jenjang", PHASE)}
         {sel("mode", "Mode", [{ value: "online", label: "Online" }, { value: "onsite", label: "Tatap muka" }])}
       </div>
-      <div className="mt-[var(--sp-bar)]">
+      <div className="mt-[var(--sp-head)]">
         <span className="label">Hari</span>
         <div className="grid grid-cols-7 gap-1.5 sm:flex" role="radiogroup" aria-label="Hari">
           {DAY_NAMES.map((d, i) => { const on = v("hari") === String(i + 1); return (
@@ -48,14 +48,14 @@ export function FindForm({ students, from }: { students: FindStudent[]; from: st
         </div>
       </div>
       {v("hari") && (
-        <div className="mt-[var(--sp-bar)] grid grid-cols-2 gap-x-3 gap-y-[var(--sp-bar)] lg:grid-cols-4">
+        <div className="mt-[var(--sp-head)] grid grid-cols-2 gap-x-3 gap-y-[var(--sp-head)] lg:grid-cols-4">
           <label className="block"><span className="label">Jam mulai</span><select className="field w-full" value={v("jam") || "09:00"} onChange={(e) => go({ jam: e.target.value })}>{TIMES.map((t) => <option key={t} value={t}>{t.replace(":", ".")}</option>)}</select></label>
           <label className="block"><span className="label">Lama</span><select className="field w-full" value={v("lama") || "60"} onChange={(e) => go({ lama: e.target.value })}>{[["60", "1 jam"], ["90", "1,5 jam"], ["120", "2 jam"], ["180", "3 jam"]].map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select></label>
           <label className="block"><span className="label">Mulai tanggal</span><input type="date" className="field w-full" value={v("mulai") || from} onChange={(e) => go({ mulai: e.target.value })} /></label>
           <label className="block"><span className="label">Berapa minggu</span><select className="field w-full" value={v("minggu") || "4"} onChange={(e) => go({ minggu: e.target.value })}>{["1", "4", "8", "12", "16", "20"].map((n) => <option key={n} value={n}>{n === "1" ? "Sekali saja" : `${n} minggu`}</option>)}</select></label>
         </div>
       )}
-      {sp.size > 0 && <button type="button" className="btn btn-sm mt-[var(--sp-bar)]" onClick={() => start(() => router.replace(path, { scroll: false }))}><X size={14} /> Kosongkan</button>}
+      {sp.size > 0 && <button type="button" className="btn btn-sm mt-[var(--sp-head)]" onClick={() => start(() => router.replace(path, { scroll: false }))}><X size={14} /> Kosongkan</button>}
     </section>
   );
 }

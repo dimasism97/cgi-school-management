@@ -280,8 +280,14 @@ function Palette({ voice, nav, perms, currentRes, onClose, onToggleTheme, onTogg
       recent: { href: h.href, title: h.title, sub: h.subtitle, kind: h.kind },
       editHref: h.kind === "dokumen" ? (perms.dokumen?.write ? `${h.href}/editor` : undefined) : RES[h.kind] && perms[RES[h.kind].module]?.write ? `${h.href}/edit` : undefined,
     }));
-    return [...rank(pages, 6), ...data, ...rank(touch ? actions.filter((a) => a.id !== "a:help") : actions, 6)];
-  }, [q, hits, pages, actions, recents, touch, perms]);
+    const found = [...rank(pages, 6), ...data, ...rank(touch ? actions.filter((a) => a.id !== "a:help") : actions, 6)];
+    if (found.length || loading || term.length < 3) return found;
+    // nothing by this name: offer to make it
+    const make = (res: string, field: string, label: string): Item[] => RES[res] && perms[RES[res].module]?.write
+      ? [{ id: `n:${res}`, group: `Buat “${term}”`, label, sub: RES[res].title, icon: <Icon name={RES[res].icon} size={16} />, href: `/${res}/new?${field}=${encodeURIComponent(term)}` }] : [];
+    return [...make("ppdb", "child_name", "Catat sebagai calon siswa"), ...make("siswa", "full_name", "Tambah sebagai siswa"), ...make("pendidik", "full_name", "Tambah sebagai pendidik"),
+      ...(pages.some((p) => p.href === "/todo") ? [{ id: "n:todo", group: `Buat “${term}”`, label: "Tulis sebagai tugas", sub: "To Do, hari ini", icon: <Icon name="ListTodo" size={16} />, href: `/todo?l=hari-ini&tambah=${encodeURIComponent(term)}` }] : [])];
+  }, [q, hits, pages, actions, recents, touch, perms, loading]);
 
   useEffect(() => setActive(0), [q, hits]);
   useEffect(() => {
@@ -353,6 +359,7 @@ function Palette({ voice, nav, perms, currentRes, onClose, onToggleTheme, onTogg
           <span className="hidden sm:inline-flex"><Kbd>Esc</Kbd></span>
         </div>
         <div ref={listRef} id="cmd-list" role="listbox" className="scroll-thin flex-1 overflow-y-auto p-2">
+          {items[0]?.id.startsWith("n:") && <p className="px-3 pt-3 text-sm text-[var(--ink-2)]">Tidak ada hasil untuk “{term}”.</p>}
           {items.map((it, i) => {
             const head = it.group !== lastGroup ? it.group : null;
             lastGroup = it.group;
@@ -384,7 +391,7 @@ function Palette({ voice, nav, perms, currentRes, onClose, onToggleTheme, onTogg
             );
           })}
           {term.length >= 2 && !loading && items.length === 0 && (
-            <div className="px-4 py-10 text-center text-sm text-[var(--ink-2)]">Tidak ada hasil untuk “{term}”.</div>
+            <div className="px-4 py-8 text-center text-sm text-[var(--ink-2)]">Tidak ada hasil untuk “{term}”.</div>
           )}
           {term.length === 1 && <p className="px-3 pt-2 pb-1 text-[11.5px] text-[var(--ink-2)]">Ketik minimal 2 huruf untuk mencari data.</p>}
         </div>

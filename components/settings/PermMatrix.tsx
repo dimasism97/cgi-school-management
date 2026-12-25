@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { motion } from "motion/react";
-import { ShieldCheck, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
 import clsx from "clsx";
 import { setPermission } from "@/app/(console)/admin-actions";
 import { useToast } from "@/components/glass/Toast";
@@ -29,13 +29,11 @@ export function PermMatrix({ roles, modules, matrix, editable, myRole }: { roles
   };
 
   return (
-    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="sec">
-      <div className="sec-head"><h2 className="sec-title"><ShieldCheck size={18} /> {editable ? "Matriks hak akses" : "Hak akses saya"}</h2></div>
-      <div className="sec-body glass">
-      <p className="mt-1 text-sm text-[var(--ink-2)]">
+    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="card glass" aria-label={editable ? "Matriks hak akses" : "Hak akses saya"}>
+      <p className="text-sm text-[var(--ink-2)]">
         {editable ? "Klik sel untuk berganti: — (tidak ada) → Baca → Ubah. Berlaku langsung, dijaga di database. Baris Pimpinan dikunci." : "Diatur oleh Pimpinan."}
       </p>
-      <div className="mt-3 overflow-x-auto">
+      <div className="mt-[var(--sp-head)] overflow-x-auto">
         <table className="tbl min-w-[640px] text-sm">
           <thead><tr><th>Modul</th>{shownRoles.map((r) => <th key={r.value} className="text-center">{r.label}</th>)}</tr></thead>
           <tbody>
@@ -62,7 +60,6 @@ export function PermMatrix({ roles, modules, matrix, editable, myRole }: { roles
             ))}
           </tbody>
         </table>
-      </div>
       </div>
     </motion.section>
   );

@@ -107,19 +107,16 @@ export function DataTools({ isBoss, demoCount, perms }: { isBoss: boolean; demoC
   };
 
   return (
-    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="sec">
-      <div className="sec-head"><h2 className="sec-title"><Database size={18} /> Data</h2></div>
-      <div className="sec-body glass">
-      <div className="mt-3 grid gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl border border-[var(--line)] p-4">
-          <h3 className="flex items-center gap-2 text-sm font-semibold"><FileSpreadsheet size={16} /> Impor dari Excel lama</h3>
-          <p className="mt-1 text-xs text-[var(--ink-2)]">Pilih <b>Database_Siswa_Tutor.xlsx</b>. Sheet Data Siswa, Data Tutor dan Leads PPDB dibaca; baris “CONTOH” dilewati. NIS/kode lama disimpan di catatan, nomor baru dibuat otomatis.</p>
-          <div className="mt-3 flex flex-wrap gap-2">
+    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="sp-cols lg:grid-cols-2">
+        <div className="card glass">
+          <div className="card-head"><h2 className="card-title"><FileSpreadsheet size={18} /> Impor dari Excel lama</h2></div>
+          <p className="text-sm text-[var(--ink-2)]">Pilih <b>Database_Siswa_Tutor.xlsx</b>. Sheet Data Siswa, Data Tutor dan Leads PPDB dibaca; baris “CONTOH” dilewati. NIS/kode lama disimpan di catatan, nomor baru dibuat otomatis.</p>
+          <div className="mt-[var(--sp-head)] flex flex-wrap gap-2">
             <button className="btn" disabled={busy} onClick={() => file.current?.click()}>{busy ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />} Pilih file .xlsx</button>
             <input ref={file} type="file" accept=".xlsx" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) read(f); e.target.value = ""; }} />
           </div>
           {preview && (
-            <ul className="mt-3 space-y-2 text-sm">
+            <ul className="mt-[var(--sp-head)] space-y-2 text-sm">
               {preview.map((p) => (
                 <li key={p.kind} className="flex items-center justify-between gap-2 rounded-xl bg-white/40 px-3 py-2 dark:bg-white/5">
                   <span><b>{p.rows.length}</b> {p.label}<span className="block text-xs text-[var(--ink-2)]">{p.rows.slice(0, 3).map((r) => String(r.full_name ?? r.child_name ?? r.parent_name)).join(", ")}{p.rows.length > 3 ? "…" : ""}</span></span>
@@ -133,18 +130,16 @@ export function DataTools({ isBoss, demoCount, perms }: { isBoss: boolean; demoC
           )}
         </div>
         {isBoss && (
-          <div className="rounded-2xl border border-[var(--line)] p-4">
-            <h3 className="flex items-center gap-2 text-sm font-semibold"><Sparkles size={16} /> Data contoh (DEMO)</h3>
-            <p className="mt-1 text-xs text-[var(--ink-2)]">Data contoh berlokasi Jakarta untuk mencoba semua fitur: 8 siswa, 4 pendidik, jadwal 4 minggu (termasuk 1 bentrok), nilai, tagihan, kas, ujian. Semua diberi tanda “(contoh)” dan bisa dihapus sekali klik tanpa menyentuh data asli.</p>
-            <p className="mt-2 text-xs">Saat ini: <b>{demoCount ? `${demoCount} siswa contoh termuat` : "tidak ada data contoh"}</b></p>
-            <div className="mt-3 flex flex-wrap gap-2">
+          <div className="card glass">
+            <div className="card-head"><h2 className="card-title"><Database size={18} /> Data contoh</h2></div>
+            <p className="text-sm text-[var(--ink-2)]">Data contoh berlokasi Jakarta untuk mencoba semua fitur: 8 siswa, 4 pendidik, jadwal 4 minggu (termasuk 1 bentrok), nilai, tagihan, kas, ujian. Semua diberi tanda “(contoh)” dan bisa dihapus sekali klik tanpa menyentuh data asli.</p>
+            <p className="mt-2 text-sm">Saat ini: <b>{demoCount ? `${demoCount} siswa contoh termuat` : "tidak ada data contoh"}</b></p>
+            <div className="mt-[var(--sp-head)] flex flex-wrap gap-2">
               <ConfirmMorph variant="gold" confirmText={demoCount ? "Muat ulang?" : "Muat contoh?"} onConfirm={async () => done(await demoData("seed"))}><Sparkles size={15} /> {demoCount ? "Muat ulang contoh" : "Muat data contoh"}</ConfirmMorph>
               {demoCount > 0 && <button type="button" className="btn text-red-700 dark:text-red-300" onClick={async () => { if (await askConfirm({ title: "Hapus semua data contoh?", message: `${demoCount} siswa contoh beserta jadwal, nilai, tagihan, dan kas contohnya dihapus permanen. Data asli tidak tersentuh.` })) done(await demoData("purge")); }}><Trash2 size={15} /> Hapus data contoh</button>}
             </div>
           </div>
         )}
-      </div>
-      </div>
     </motion.section>
   );
 }

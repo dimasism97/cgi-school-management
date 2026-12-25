@@ -264,7 +264,7 @@ function MobileDay({ dates, todayJkt, items, card, canWrite, sessUrl, todos, onT
   const list = items.filter((x) => x.day === day).sort((a, b) => a.start - b.start);
   return (
     <div className="md:hidden">
-      <div className="glass mb-[var(--sp-top)] grid grid-cols-7 gap-1 rounded-[24px] p-2" role="tablist" aria-label="Hari">
+      <div className="glass mb-[var(--sp-gap)] grid grid-cols-7 gap-1 rounded-[24px] p-2" role="tablist" aria-label="Hari">
         {DAYS.map((d, i) => {
           const n = items.filter((x) => x.day === i).length + todos.filter((t) => t.due_date === dates[i] && !t.done_at).length + agenda.filter((a) => a.date === dates[i]).length + allDay.filter((m) => jktYmd(m.starts_at) === dates[i]).length;
           return (
@@ -279,15 +279,15 @@ function MobileDay({ dates, todayJkt, items, card, canWrite, sessUrl, todos, onT
         })}
       </div>
       <AnimatePresence mode="popLayout" initial={false} custom={dir}>
-        <motion.section key={day} custom={dir} className="sec touch-pan-y"
+        <motion.section key={day} custom={dir} className="card glass touch-pan-y"
           initial={{ x: dir * 60, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: dir * -60, opacity: 0 }} transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
           drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.25} dragDirectionLock
           onDragEnd={(_, i) => { if (i.offset.x < -60) go(day + 1); else if (i.offset.x > 60) go(day - 1); }}>
-          <div className="sec-head">
-            <h3 className="sec-title text-[17px]">{DAYS[day]}, {new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${dates[day]}T00:00:00Z`))}</h3>
+          <div className="card-head">
+            <h3 className="card-title">{DAYS[day]}, {new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${dates[day]}T00:00:00Z`))}</h3>
             {grid && <button type="button" onClick={() => onOpen(dates[day])} className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-navy-2)] dark:text-[var(--color-academic)]"><CalendarDays size={13} /> Detail hari</button>}
           </div>
-          <div className="sec-body glass space-y-[var(--sp-head)]">
+          <div className="space-y-[var(--sp-head)]">
           {(agenda.some((a) => a.date === dates[day]) || allDay.some((m) => jktYmd(m.starts_at) === dates[day])) && (
             <div className="space-y-1.5">
               {allDay.filter((m) => jktYmd(m.starts_at) === dates[day]).map((m) => <MeetChip key={m.id} a={m} onOpen={() => onOpen(dates[day], { agenda: m.id })} />)}
@@ -300,7 +300,7 @@ function MobileDay({ dates, todayJkt, items, card, canWrite, sessUrl, todos, onT
               <DayTodoAdd date={dates[day]} />
             </div>
           )}
-          {grid && (list.length ? <div className="flex flex-col gap-[var(--sp-item)]">{list.map((it, i) => card(it, i, false))}</div> : <p className="px-1 py-6 text-center text-sm text-[var(--ink-2)]">Tidak ada jadwal.</p>)}
+          {grid && (list.length ? <div className="flex flex-col gap-[var(--sp-item)]">{list.map((it, i) => card(it, i, false))}</div> : <p className="text-sm text-[var(--ink-2)]">Belum ada jadwal di tanggal ini.</p>)}
           {(canWrite || showAgenda) && (
             <div className="flex gap-2">
               {showAgenda && <button type="button" onClick={() => onOpen(dates[day], { agenda: "new" })} className="btn btn-sm flex-1"><CalendarPlus size={14} /> Agenda</button>}
@@ -316,7 +316,7 @@ function MobileDay({ dates, todayJkt, items, card, canWrite, sessUrl, todos, onT
 
 export function CalLegend({ sessions, todos, agenda, meet, clash }: { sessions?: boolean; todos?: boolean; agenda?: boolean; meet?: boolean; clash?: boolean }) {
   return (
-    <div className="mt-[var(--sp-gap)] flex flex-wrap gap-x-4 gap-y-2 px-1 text-xs text-[var(--ink-2)]">
+    <div className="mt-[var(--sp-head)] flex flex-wrap gap-x-4 gap-y-2 text-xs text-[var(--ink-2)]">
       {sessions && <span className="inline-flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-sky-500/40" /> Online</span>}
       {sessions && <span className="inline-flex items-center gap-1.5"><i className="h-3 w-3 rounded bg-amber-400/50" /> Tatap muka</span>}
       {clash && <span className="inline-flex items-center gap-1.5"><i className="h-3 w-3 rounded ring-2 ring-red-500" /> Bentrok jadwal</span>}

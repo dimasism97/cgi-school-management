@@ -50,17 +50,17 @@ export function AvailabilityGrid({ id, value, note, busy, canWrite }: { id: stri
   };
   return (
     <section className="sec">
-      <div className="sec-head"><h2 className="sec-title">Ketersediaan mengajar</h2></div>
+      <h2 className="sr-only">Ketersediaan mengajar</h2>
       <div className="sec-body glass">
         <p className="text-sm">{isFilled(g) ? <><b>{totalHours(g)} jam per minggu</b> <span className="text-[var(--ink-2)]">{gridText(g)}</span></> : <span className="text-[var(--ink-2)]">Belum diisi. {canWrite ? "Pilih jam di bawah supaya pendidik ini muncul tepat di Cari Pendidik." : ""}</span>}</p>
         {note && <p className="mt-1 text-sm text-[var(--ink-2)]">Catatan: {note}</p>}
         {canWrite && (
-          <div className="mt-[var(--sp-bar)] flex flex-wrap gap-2">
+          <div className="mt-[var(--sp-head)] flex flex-wrap gap-2">
             {PRESETS.map(([label, p]) => <button key={label} type="button" onClick={() => { haptic(6); setG((x) => merge(x, p)); }} className="min-h-9 rounded-full border border-[var(--line)] px-3 text-[13px] font-medium text-[var(--ink-2)] transition hover:border-[var(--color-gold)] hover:text-[var(--ink)]">+ {label}</button>)}
             {isFilled(g) && <button type="button" onClick={() => setG({})} className="min-h-9 rounded-full px-3 text-[13px] font-medium text-[var(--ink-2)] underline underline-offset-4">Kosongkan</button>}
           </div>
         )}
-        <div ref={box} role="grid" aria-label="Jam tersedia per hari" className="mt-[var(--sp-bar)] grid max-w-3xl grid-cols-[34px_repeat(7,minmax(0,1fr))] gap-[3px] select-none">
+        <div ref={box} role="grid" aria-label="Jam tersedia per hari" className="mt-[var(--sp-head)] grid max-w-3xl grid-cols-[34px_repeat(7,minmax(0,1fr))] gap-[3px] select-none">
           <span />
           {DAYS.map((d) => <button key={d} type="button" disabled={!canWrite} onClick={() => day(d)} title={canWrite ? `${DAY_NAMES[d - 1]}: isi 08–17 atau kosongkan` : undefined} className="h-9 rounded-lg text-[12px] font-bold enabled:hover:bg-[var(--ink)]/5">{DAY_NAMES[d - 1].slice(0, 3)}</button>)}
           {HOURS.map((h) => (
@@ -89,7 +89,7 @@ export function AvailabilityGrid({ id, value, note, busy, canWrite }: { id: stri
           {lost > 0 && <span className="font-medium text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]">{lost} jam berisi sesi di luar ketersediaan</span>}
         </p>
         {dirty && (
-          <div className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-10 mt-[var(--sp-bar)] flex items-center justify-end gap-2 lg:bottom-3">
+          <div className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-10 mt-[var(--sp-head)] flex items-center justify-end gap-2 lg:bottom-3">
             <button type="button" className="btn" disabled={saving} onClick={() => setG(saved)}>Batal</button>
             <button type="button" className="btn btn-primary" disabled={saving} onClick={() => store(g, "Ketersediaan tersimpan", saved)}>{saving && <Loader2 size={15} className="animate-spin" />} Simpan ketersediaan</button>
           </div>

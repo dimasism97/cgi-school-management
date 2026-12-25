@@ -12,10 +12,10 @@ import {
 } from "lucide-react";
 import { docxToHtml, download } from "@/lib/office/xlsx";
 import { useToast } from "@/components/glass/Toast";
+import { KOP } from "@/lib/office/starters";
 import { docExtensions, htmlForDocx, FONTS, SIZES, TEXT_COLORS, MARK_COLORS, CELL_COLORS } from "@/lib/office/extensions";
 import { Btn, Sep, Pop, MenuItem, Swatches, useEdTick, DocSurface, FindBar, useFindKeys, StatusBar, useZoom } from "./parts";
 
-export const KOP = `<p style="text-align:center"><strong>CGI HOMESCHOOL</strong></p><p style="text-align:center">Yayasan Cendekia Global Intrapersona · Jakarta · Melayani seluruh Indonesia</p><hr>`;
 const sel = "h-8 shrink-0 rounded-lg bg-transparent px-1 text-xs outline-none hover:bg-white/60 dark:hover:bg-white/10";
 
 export async function exportDocx(id: string, title: string, html: string, toast: ReturnType<typeof useToast>) {

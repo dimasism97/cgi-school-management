@@ -1,6 +1,7 @@
 "use client";
 import { animate, motion, useInView, useMotionValue, useTransform } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { EmptyLine } from "@/components/data/EmptyState";
 import Link from "next/link";
 import { Icon } from "@/components/glass/Icon";
 import { rupiahShort } from "@/lib/format";
@@ -20,7 +21,7 @@ export function Kpi({ label, value, money, unit, icon, href, hint, tone, i = 0 }
   const color = tone === "red" ? "text-red-600" : tone === "green" ? "text-emerald-600" : tone === "gold" ? "text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]" : "text-[var(--color-navy-2)] dark:text-[var(--color-academic)]";
   const inner = (
     <motion.div initial={{ opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: 0.04 * i, duration: 0.55, ease: [0.32, 0.72, 0, 1] }}
-      className={`${href ? "lift " : ""}glass @container h-full rounded-[20px] p-[var(--sp-kpi)] sm:rounded-[24px]`}>
+      className={`${href ? "lift " : ""}glass @container h-full rounded-[20px] p-[var(--sp-card)] sm:rounded-[24px]`}>
       {/* phones: label gets the full width (one line), number and icon share the next row, so numbers line up across cards */}
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 sm:items-start sm:gap-x-3">
       <p className="col-span-2 text-[12.5px] leading-snug font-semibold tracking-[-0.01em] text-[var(--ink-2)] sm:col-span-1 sm:pt-0.5 sm:text-[13px]" style={{ fontFamily: "var(--font-display)" }}>{label}</p>
@@ -41,10 +42,10 @@ export function Kpi({ label, value, money, unit, icon, href, hint, tone, i = 0 }
   return href ? <Link href={href} className="block h-full">{inner}</Link> : inner;
 }
 
-export function Bars({ data }: { data: { m: string; masuk: number | null; keluar: number | null }[] }) {
+export function Bars({ data, canAdd }: { canAdd?: boolean; data: { m: string; masuk: number | null; keluar: number | null }[] }) {
   const max = Math.max(1, ...data.flatMap((d) => [d.masuk ?? 0, d.keluar ?? 0]));
   const M = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-  if (!data.length) return <p className="py-10 text-center text-sm text-[var(--ink-2)]">Belum ada transaksi.</p>;
+  if (!data.some((d) => d.masuk || d.keluar)) return <EmptyLine text="Belum ada uang masuk atau keluar dalam 6 bulan ini." action={canAdd ? { label: "Tambah transaksi", icon: "Plus", href: "/kas/new?_return=/dashboard" } : null} />;
   return (
     <div className="flex h-48 items-end gap-3 pt-4">
       {data.map((d, i) => (
@@ -62,11 +63,11 @@ export function Bars({ data }: { data: { m: string; masuk: number | null; keluar
   );
 }
 
-export function Split({ data, labels }: { data: Record<string, number>; labels?: Record<string, string> }) {
+export function Split({ data, labels, empty = "Belum ada data." }: { empty?: string; data: Record<string, number>; labels?: Record<string, string> }) {
   const total = Object.values(data).reduce((a, b) => a + b, 0) || 1;
   const colors = [1, 2, 3, 4, 5, 6].map((n) => `var(--ch-${n})`);
   const entries = Object.entries(data);
-  if (!entries.length) return <p className="py-6 text-center text-sm text-[var(--ink-2)]">Belum ada data.</p>;
+  if (!entries.length) return <p className="text-sm text-[var(--ink-2)]">{empty}</p>;
   return (
     <div>
       <div className="flex h-3 w-full overflow-hidden rounded-full bg-[var(--line)]">
@@ -74,7 +75,7 @@ export function Split({ data, labels }: { data: Record<string, number>; labels?:
           <motion.div key={k} initial={{ width: 0 }} animate={{ width: `${(v / total) * 100}%` }} transition={{ delay: 0.2 + i * 0.08, duration: 0.8, ease: [0.32, 0.72, 0, 1] }} style={{ background: colors[i % colors.length] }} />
         ))}
       </div>
-      <ul className="mt-3 space-y-1.5 text-sm">
+      <ul className="mt-[var(--sp-head)] space-y-[var(--sp-item)] text-sm">
         {entries.map(([k, v], i) => (
           <li key={k} className="flex items-center justify-between gap-2">
             <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: colors[i % colors.length] }} />{labels?.[k] ?? k}</span>
@@ -110,5 +111,5 @@ export function NextUp({ sessions }: { sessions: Sess[] }) {
       <span className="truncate"><b>Berikutnya {hhmm(next.starts_at)}</b> · {next.subject ?? "Sesi"} · {next.student?.full_name ?? ""} <span className="text-[var(--ink-2)]">{human(mins(+new Date(next.starts_at) - now))} lagi</span></span>
     </Link>
   );
-  return <span className="text-sm text-[var(--ink-2)]">{sessions.length ? "Semua sesi hari ini sudah selesai ✓" : "Tidak ada sesi hari ini"}</span>;
+  return <span className="text-sm text-[var(--ink-2)]">{sessions.length ? "Semua sesi hari ini sudah selesai" : "Tidak ada sesi hari ini"}</span>;
 }

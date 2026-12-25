@@ -40,7 +40,7 @@ export function SummaryView({ period, prevPeriod, s, prev, trend, trendUnit, not
     <div>
       <PageHeader title="Laporan Ringkasan" context={period.label} subtitle={`${period.label} · dibanding ${prevPeriod.short}`} icon="ClipboardList" />
       <PeriodBar period={period} text={summaryText(period, s, notes)} sections={sections} />
-      {error && <p className="mb-[var(--sp-bar)] rounded-2xl bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">Ringkasan gagal dimuat: {error}</p>}
+      {error && <p className="mb-[var(--sp-head)] rounded-2xl bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">Ringkasan gagal dimuat: {error}</p>}
       {nothing && !error && <Card title="Tidak ada data"><Empty text="Peran Anda belum punya akses ke modul yang dirangkum di sini." /></Card>}
 
       {/* headline numbers with change vs the previous period */}
@@ -57,6 +57,8 @@ export function SummaryView({ period, prevPeriod, s, prev, trend, trendUnit, not
 
       <div className="sp-stack mt-[var(--sp-sec)]">
         {/* the period at a glance */}
+        <section className="sec">
+        <div className="sec-head"><h2 className="sec-title">Sekilas periode ini</h2></div>
         <div className="sp-cols">
           {hasTrend && (
             <Card id="tren" title={`Tren ${trendUnit === "bulan" ? "6 bulan" : "8 minggu"}`} icon="TrendingUp">
@@ -72,7 +74,10 @@ export function SummaryView({ period, prevPeriod, s, prev, trend, trendUnit, not
           )}
           <NotesCard key={`${period.from}-${period.to}`} period={period} notes={notes} by={notesBy} canEdit={canEdit} />
         </div>
+        </section>
         {/* pupils and lessons */}
+        {(siswa || ppdb || jadwal || ak || ujian) && <section className="sec">
+        <div className="sec-head"><h2 className="sec-title">Siswa & belajar</h2></div>
         <div className="sp-cols lg:grid-cols-2 lg:[&>:last-child:nth-child(odd)]:col-span-2 [&>*]:min-w-0">
           {(siswa || ppdb) && (
             <Card id="siswa" title="Siswa & pendaftaran" icon="GraduationCap" href={siswa ? "/siswa" : "/papan-ppdb"} hrefLabel={siswa ? "Data siswa" : "Papan PPDB"}>
@@ -94,7 +99,7 @@ export function SummaryView({ period, prevPeriod, s, prev, trend, trendUnit, not
                 <>
                   <Sub>Pendaftar baru per sumber</Sub>
                   <BarList items={Object.entries(ppdb.by_source).sort((a, b) => b[1] - a[1]).map(([l, v]) => ({ label: l, value: v }))} color="var(--color-academic)" />
-                  <div className="mt-3 grid grid-cols-3 gap-2">
+                  <div className="mt-[var(--sp-head)] grid grid-cols-3 gap-2">
                     <Stat label="Baru" value={ppdb.new} now={ppdb.new} before={p.ppdb?.new} />
                     <Stat label="Jadi siswa" value={ppdb.converted} hint={ppdb.new ? `${Math.round((ppdb.converted / ppdb.new) * 100)}%` : undefined} />
                     <Stat label="Batal" value={ppdb.lost} good="down" />
@@ -148,7 +153,7 @@ export function SummaryView({ period, prevPeriod, s, prev, trend, trendUnit, not
                     <BarList max={4} color="var(--color-gold)" format={(n) => num(n, 2)}
                       items={GROWTH_LABEL.filter(([key]) => ak.growth[key] != null).map(([key, l]) => ({ label: l, value: Number(ak.growth[key]) }))} />
                   ) : <Empty text="Belum ada penilaian karakter di periode ini." />}
-                  <p className="mt-3 text-[12.5px] text-[var(--ink-2)]">PLP berjalan: <b className="text-[var(--ink)]">{ak.plp_active}</b>{ak.plp_avg != null && <> · capaian rata-rata <b className="text-[var(--ink)]">{num(ak.plp_avg, 1)}%</b></>}</p>
+                  <p className="mt-[var(--sp-head)] text-[12.5px] text-[var(--ink-2)]">PLP berjalan: <b className="text-[var(--ink)]">{ak.plp_active}</b>{ak.plp_avg != null && <> · capaian rata-rata <b className="text-[var(--ink)]">{num(ak.plp_avg, 1)}%</b></>}</p>
                 </>
               )}
               {ujian && (
@@ -161,7 +166,10 @@ export function SummaryView({ period, prevPeriod, s, prev, trend, trendUnit, not
             </Card>
           )}
         </div>
-        {/* money */}
+        </section>}
+        {/* money, safety and service */}
+        {(k || honor || insiden || keluhan) && <section className="sec">
+        <div className="sec-head"><h2 className="sec-title">Operasional</h2></div>
         <div className="sp-cols lg:grid-cols-2 lg:[&>:last-child:nth-child(odd)]:col-span-2 [&>*]:min-w-0">
           {(k || honor) && (
             <Card id="keuangan" title="Keuangan" icon="Wallet" href="/keuangan" hrefLabel="Ringkasan keuangan">
@@ -203,9 +211,6 @@ export function SummaryView({ period, prevPeriod, s, prev, trend, trendUnit, not
               )}
             </Card>
           )}
-        </div>
-        {/* safety and service */}
-        <div className="sp-cols lg:grid-cols-2 lg:[&>:last-child:nth-child(odd)]:col-span-2 [&>*]:min-w-0">
           {insiden && (
             <Card id="insiden" title="Insiden & keselamatan" icon="ShieldAlert" href="/insiden" hrefLabel="Semua insiden">
               <div className="grid grid-cols-3 gap-2">
@@ -215,10 +220,10 @@ export function SummaryView({ period, prevPeriod, s, prev, trend, trendUnit, not
               </div>
               {insiden.total > 0 && <><Sub>Tingkat</Sub><Pills data={insiden.by_severity} /><Sub>Jenis</Sub><Pills data={insiden.by_kind} /></>}
               <Sub>Daftar kejadian</Sub>
-              <Table head={["Waktu", "Jenis", "Tingkat", "Status"]} empty="Tidak ada insiden di periode ini. 👍"
+              <Table head={["Waktu", "Jenis", "Tingkat", "Status"]} empty="Tidak ada insiden di periode ini."
                 rows={insiden.list.map((x) => [<Link key="l" href={`/insiden/${x.id}`} className="whitespace-nowrap hover:underline">{tgl(x.occurred_at)} {jam(x.occurred_at)}</Link>, `${x.kind ?? "-"}${x.student ? ` · ${x.student}` : ""}`, x.severity ?? "-", x.status ?? "-"])} />
               {lc_day && lc_day.events > 0 && (
-                <p className="mt-3 text-[12.5px] text-[var(--ink-2)]">Learning Center Day: <b className="text-[var(--ink)]">{lc_day.events}</b> kegiatan · hadir <b className="text-[var(--ink)]">{lc_day.attended}</b> dari {lc_day.registered} terdaftar · biaya {rp(lc_day.cost)}</p>
+                <p className="mt-[var(--sp-head)] text-[12.5px] text-[var(--ink-2)]">Learning Center Day: <b className="text-[var(--ink)]">{lc_day.events}</b> kegiatan · hadir <b className="text-[var(--ink)]">{lc_day.attended}</b> dari {lc_day.registered} terdaftar · biaya {rp(lc_day.cost)}</p>
               )}
             </Card>
           )}
@@ -246,11 +251,12 @@ export function SummaryView({ period, prevPeriod, s, prev, trend, trendUnit, not
                 </>
               )}
               {mutu && (
-                <p className="mt-3 text-[12.5px] text-[var(--ink-2)]">Mutu: NCR baru <b className="text-[var(--ink)]">{mutu.ncr_found}</b> · ditutup <b className="text-[var(--ink)]">{mutu.ncr_closed}</b> · terbuka <b className="text-[var(--ink)]">{mutu.ncr_open}</b>{mutu.risk_high ? <> · <span className="text-red-600">{mutu.risk_high} risiko tinggi</span></> : null}</p>
+                <p className="mt-[var(--sp-head)] text-[12.5px] text-[var(--ink-2)]">Mutu: NCR baru <b className="text-[var(--ink)]">{mutu.ncr_found}</b> · ditutup <b className="text-[var(--ink)]">{mutu.ncr_closed}</b> · terbuka <b className="text-[var(--ink)]">{mutu.ncr_open}</b>{mutu.risk_high ? <> · <span className="text-red-600">{mutu.risk_high} risiko tinggi</span></> : null}</p>
               )}
             </Card>
           )}
         </div>
+        </section>}
       </div>
     </div>
   );

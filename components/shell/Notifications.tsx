@@ -164,7 +164,8 @@ export function NotificationBellView({ items, setItems, load }:
                         </ul>
                       </section>
                     ))}
-                    {items !== null && n === 0 && <div className="py-10 text-center text-sm text-[var(--ink-2)]"><Check size={30} className="mx-auto mb-2 text-emerald-500" />Tidak ada yang perlu ditindaklanjuti.</div>}
+                    {items !== null && n === 0 && <div className="py-[var(--sp-sec)] text-center text-sm text-[var(--ink-2)]"><Check size={28} className="mx-auto mb-[var(--sp-item)] text-emerald-600" />Tidak ada yang perlu ditindaklanjuti.
+                      <span className="mt-[var(--sp-head)] flex justify-center gap-[var(--sp-item)]"><Link href="/todo?l=hari-ini" onClick={() => setOpen(false)} className="btn btn-sm">Buka To Do</Link><Link href="/kalender" onClick={() => setOpen(false)} className="btn btn-sm">Lihat kalender</Link></span></div>}
                   </div>
                   {phone && <div className="flex shrink-0 touch-none cursor-grab justify-center pt-1.5 pb-2.5" onPointerDown={(e) => drag.start(e)} aria-hidden><span className="h-1.5 w-10 rounded-full bg-[var(--ink-2)]/30" /></div>}
                 </div>

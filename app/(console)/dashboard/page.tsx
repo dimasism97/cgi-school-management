@@ -5,6 +5,8 @@ import { PageHeader } from "@/components/data/PageHeader";
 import { Kpi, Bars, Split, NextUp } from "@/components/dash/Widgets";
 import { Chip } from "@/components/glass/Chip";
 import { Icon } from "@/components/glass/Icon";
+import { EmptyLine } from "@/components/data/EmptyState";
+import { FirstSteps } from "@/components/dash/FirstSteps";
 
 export const metadata = { title: "Dashboard" };
 
@@ -59,23 +61,28 @@ export default async function Dashboard() {
     <div>
       <PageHeader dock="Dashboard" title={`${greet}, ${first}`} subtitle={`${new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", weekday: "long" }).format(now)}, ${tgl(todayIso)}`} icon="LayoutDashboard" />
       {/* Hari ini: what needs attention right now */}
-      <div className="no-scrollbar sp-bleed -mt-1 flex snap-x scroll-px-[var(--sp-page)] gap-2 overflow-x-auto pt-1 pb-[max(20px,var(--sp-bar))] [mask-image:linear-gradient(to_right,transparent,#000_12px,#000_calc(100%-28px),transparent)]">
+      <div className="no-scrollbar sp-bleed -mt-1 flex snap-x scroll-px-[var(--sp-page)] gap-2 overflow-x-auto pt-1 pb-[var(--sp-gap)] [mask-image:linear-gradient(to_right,transparent,#000_12px,#000_calc(100%-28px),transparent)]">
         {perms.jadwal?.read && <div className="glass flex max-w-[85%] shrink-0 snap-start items-center rounded-full px-4 py-2.5 sm:max-w-none sm:flex-1"><NextUp sessions={(today ?? []) as never} /></div>}
         {!!s.followups_due && <Link href="/papan-ppdb" className="lift glass shrink-0 snap-start rounded-full px-4 py-2.5 text-sm"><b>{s.followups_due}</b> follow-up PPDB jatuh tempo</Link>}
         {Number(s.overdue) > 0 && <Link href="/tagihan?f_status=belum" className="lift glass shrink-0 snap-start rounded-full px-4 py-2.5 text-sm text-red-600"><b>{rupiahShort(s.overdue)}</b> tagihan lewat jatuh tempo</Link>}
         {!!s.conflicts_week && <Link href="/kalender" className="lift glass shrink-0 snap-start rounded-full px-4 py-2.5 text-sm text-red-600"><b>{s.conflicts_week}</b> jadwal bentrok minggu ini</Link>}
         <Link href="/ringkasan" className="lift glass flex shrink-0 snap-start items-center gap-1.5 rounded-full px-4 py-2.5 text-sm"><Icon name="ClipboardList" size={15} /> Laporan ringkasan minggu ini →</Link>
       </div>
+      {(s.students_active ?? 99) < 3 && <FirstSteps />}
       <div className="sp-cards grid-cols-2 md:grid-cols-3">
         {kpis.sort((a, b) => order(a.key) - order(b.key)).map((k, i) => <Kpi key={k.key} i={i} {...k.props} />)}
       </div>
       <div className="sp-stack mt-[var(--sp-sec)]">
         {/* today */}
+        <section className="sec">
+          <div className="sec-head"><h2 className="sec-title">Hari ini</h2></div>
         <div className="sp-cols lg:grid-cols-3">
-          <section className="sec lg:col-span-2">
-            <div className="sec-head"><h2 className="sec-title">Jadwal hari ini</h2><Link href="/kalender" className="shrink-0 text-sm text-[var(--color-navy-2)] dark:text-[var(--color-academic)]">Kalender →</Link></div>
-            <div className="sec-body glass"><ul className="-my-[var(--sp-row)] divide-y divide-[var(--line)]">
-              {(today ?? []).length === 0 && <li className="py-8 text-center text-sm text-[var(--ink-2)]">Tidak ada sesi hari ini.</li>}
+          <section className="card glass lg:col-span-2">
+            <div className="card-head"><h3 className="card-title">Jadwal</h3><Link href="/kalender" className="shrink-0 text-sm text-[var(--color-navy-2)] dark:text-[var(--color-academic)]">Kalender →</Link></div>
+            <ul className="-my-[var(--sp-row)] divide-y divide-[var(--line)]">
+              {(today ?? []).length === 0 && <li className="py-[var(--sp-row)]"><EmptyLine text="Tidak ada sesi hari ini."
+                action={perms.jadwal?.write ? { label: "Tambah sesi", icon: "Plus", href: `/jadwal/new?starts_at=${todayIso}T09:00&ends_at=${todayIso}T10:00&_return=/dashboard` } : null}
+                second={{ label: "Lihat minggu ini", icon: "CalendarDays", href: "/kalender" }} /></li>}
               {(today as unknown as { id: string; subject: string; starts_at: string; ends_at: string; mode: string; status: string; student: { full_name: string } | null; teacher: { full_name: string } | null }[] ?? []).map((x) => (
                 <li key={x.id}><Link href={`/jadwal/${x.id}`} className="flex items-center gap-3 py-[var(--sp-row)] transition hover:translate-x-1">
                   <span className="shrink-0 text-[13px] leading-snug font-semibold tabular-nums sm:w-24 sm:text-sm">
@@ -90,11 +97,11 @@ export default async function Dashboard() {
                   <Chip value={x.mode === "online" ? "terjadwal" : "lead"} label={x.mode === "online" ? "Online" : "Tatap muka"} />
                 </Link></li>
               ))}
-            </ul></div>
+            </ul>
           </section>
-          <section className="sec">
-            <div className="sec-head"><h2 className="sec-title">Perlu tindakan</h2></div>
-            <div className="sec-body glass"><ul className="-my-[var(--sp-row)] divide-y divide-[var(--line)] text-sm">
+          <section className="card glass">
+            <div className="card-head"><h3 className="card-title">Perlu tindakan</h3></div>
+            <ul className="-my-[var(--sp-row)] divide-y divide-[var(--line)] text-sm">
               {(follow ?? []).map((l: { id: string; child_name: string | null; parent_name: string; next_followup: string; stage: string }) => (
                 <li key={l.id}><Link href={`/ppdb/${l.id}`} className="flex items-center justify-between gap-2 py-[var(--sp-row)] transition hover:translate-x-1">
                   <span className="truncate">Follow-up {l.child_name ?? l.parent_name}</span><span className="shrink-0 text-xs text-[var(--ink-2)]">{tgl(l.next_followup)}</span></Link></li>
@@ -104,26 +111,30 @@ export default async function Dashboard() {
                   <span className="truncate">Ujian: {e.name}</span><span className="shrink-0 text-xs text-[var(--ink-2)]">tenggat {tgl(e.entry_deadline)}</span></Link></li>
               ))}
               {!!s.complaints_open && <li><Link href="/keluhan" className="block py-[var(--sp-row)] text-red-600 transition hover:translate-x-1">{s.complaints_open} keluhan belum selesai</Link></li>}
-              {!(follow ?? []).length && !(s.exams_upcoming ?? []).length && !s.complaints_open && <li className="py-6 text-center text-[var(--ink-2)]">Semua beres ✓</li>}
-            </ul></div>
+              {!(follow ?? []).length && !(s.exams_upcoming ?? []).length && !s.complaints_open && <li className="py-[var(--sp-row)]"><EmptyLine text="Tidak ada yang menunggu. Mau catat tugas untuk hari ini?" action={{ label: "Tambah tugas", icon: "Plus", href: "/todo?l=hari-ini&tambah=1" }} /></li>}
+            </ul>
           </section>
         </div>
+        </section>
         {/* the figures behind it */}
+        <section className="sec">
+          <div className="sec-head"><h2 className="sec-title">{s.cashflow_6m ? "Keuangan & siswa" : "Siswa"}</h2></div>
         <div className="sp-cols lg:grid-cols-3 lg:[&>:only-child]:col-span-3">
           {s.cashflow_6m && (
-            <section className="sec lg:col-span-2">
-              <div className="sec-head"><h2 className="sec-title">Arus kas 6 bulan</h2>
+            <section className="card glass lg:col-span-2">
+              <div className="card-head"><h3 className="card-title">Arus kas 6 bulan</h3>
                 <span className="flex gap-3 text-xs text-[var(--ink-2)]"><span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[var(--color-navy)] dark:bg-[var(--color-academic)]" />Masuk</span><span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[var(--color-gold)]" />Keluar</span></span></div>
-              <div className="sec-body glass"><Bars data={s.cashflow_6m} /></div>
+              <Bars data={s.cashflow_6m} canAdd={!!perms.keuangan?.write} />
             </section>
           )}
-          <section className="sec">
-            <div className="sec-head"><h2 className="sec-title">Siswa per mode belajar</h2></div>
-            <div className="sec-body glass"><Split data={s.students_by_mode ?? {}} labels={modeLabel} />
-            <h3 className="mt-[var(--sp-sub)] mb-3 text-[15px] font-bold" style={{ fontFamily: "var(--font-display)" }}>Per fase</h3>
-            <Split data={s.students_by_phase ?? {}} /></div>
+          <section className="card glass">
+            <div className="card-head"><h3 className="card-title">Siswa per mode belajar</h3></div>
+            <Split data={s.students_by_mode ?? {}} labels={modeLabel} empty="Muncul setelah ada siswa aktif." />
+            <h3 className="card-title mt-[var(--sp-part)] mb-[var(--sp-head)]">Siswa per fase</h3>
+            <Split data={s.students_by_phase ?? {}} empty="Muncul setelah ada siswa aktif." />
           </section>
         </div>
+        </section>
       </div>
     </div>
   );

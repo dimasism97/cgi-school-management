@@ -19,8 +19,8 @@ const TILE = "border border-white/60 bg-white/55 dark:border-white/10 dark:bg-wh
 /* ============================== today summary ============================== */
 
 /** Progress ring + counters for today. Tapping a counter jumps to the matching view. */
-export function TodaySummary({ todos, me, today, onGo, onOpen, compact }:
-  { todos: Todo[]; me: string; today: string; onGo: (k: string) => void; onOpen?: () => void; compact?: boolean }) {
+export function TodaySummary({ todos, me, today, onGo, onOpen, onAdd, compact }:
+  { todos: Todo[]; me: string; today: string; onGo: (k: string) => void; onOpen?: () => void; /** phone lists screen: the button for a day without tasks */ onAdd?: () => void; compact?: boolean }) {
   const mine = (t: Todo) => t.owner === me || t.assigned_to === me;
   const s = useMemo(() => {
     const my = todos.filter(mine);
@@ -39,7 +39,7 @@ export function TodaySummary({ todos, me, today, onGo, onOpen, compact }:
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Jakarta" }).format(new Date()));
   const greet = hour < 11 ? "Selamat pagi" : hour < 15 ? "Selamat siang" : hour < 18 ? "Selamat sore" : "Selamat malam";
   const left = s.dayTotal - s.dayDone;
-  const line = !s.dayTotal ? "Belum ada tugas untuk hari ini." : left === 0 ? "Semua tugas hari ini selesai. Mantap! 🎉" : `${left} dari ${s.dayTotal} tugas hari ini belum selesai.`;
+  const line = !s.dayTotal ? "Belum ada tugas untuk hari ini." : left === 0 ? "Semua tugas hari ini selesai." : `${left} dari ${s.dayTotal} tugas hari ini belum selesai.`;
   const stats: [string, number, string, React.ComponentType<{ size?: number; className?: string }>, string][] = [
     ["tempo", s.dueToday, "Jatuh tempo hari ini", CalendarClock, "terjadwal"],
     ["telat", s.overdue, "Terlambat", AlertTriangle, "#carry"],
@@ -47,7 +47,7 @@ export function TodaySummary({ todos, me, today, onGo, onOpen, compact }:
     ["saya", s.assigned, "Dari rekan", UserRound, "untuk-saya"],
   ];
   return (
-    <section className={clsx("glass rounded-[24px]", compact ? "p-[var(--sp-kpi)]" : "p-[var(--sp-card)]")} aria-label="Ringkasan hari ini">
+    <section className={clsx("glass rounded-[24px]", compact ? "p-[var(--sp-card)]" : "p-[var(--sp-card)]")} aria-label="Ringkasan hari ini">
       <Top onOpen={onOpen}>
         <Ring pct={pct} size={compact ? 52 : 64} label={s.dayTotal ? `${s.dayDone}/${s.dayTotal}` : "0"} />
         <div className="min-w-0 flex-1">
@@ -57,10 +57,11 @@ export function TodaySummary({ todos, me, today, onGo, onOpen, compact }:
         </div>
         {compact && <ChevronRight size={18} className="text-[var(--ink-2)]" />}
       </Top>
+      {onAdd && !s.dayTotal && <button type="button" className="btn btn-primary mt-[var(--sp-head)] w-full" onClick={onAdd}><Plus size={16} /> Tambah tugas sekarang</button>}
       <div className={clsx("mt-[var(--sp-head)] grid gap-2", compact ? "grid-cols-4" : "grid-cols-2 @2xl:grid-cols-4")}>
         {stats.map(([k, n, label, I, target]) => (
           <button key={k} type="button" onClick={(e) => { e.stopPropagation(); haptic(6); onGo(target); }}
-            className={clsx(TILE, "flex min-w-0 items-center gap-2 rounded-2xl text-left transition hover:brightness-[1.03]", compact ? "flex-col !items-start gap-0.5 px-2.5 py-2.5" : "p-[var(--sp-tile)]",
+            className={clsx(TILE, "flex min-w-0 items-center gap-2 rounded-2xl text-left transition hover:brightness-[1.03]", compact ? "flex-col !items-start gap-0.5 px-2.5 py-2.5" : "p-[var(--sp-row)]",
               k === "telat" && n > 0 && "!border-red-400/50 !bg-red-500/10")}>
             <I size={compact ? 14 : 16} className={clsx("shrink-0", k === "telat" && n > 0 ? "text-red-600" : k === "penting" ? "text-rose-500" : "text-[var(--color-academic)]")} />
             <span className={clsx("font-bold tabular-nums", compact ? "text-base leading-none" : "text-lg leading-none", k === "telat" && n > 0 && "text-red-600")}>{n}</span>
@@ -108,7 +109,7 @@ export function CarryOver({ todos, me, today, onBring, onBringAll, onOpen, onMov
   return (
     <section id="carry" className="sec scroll-mt-28" aria-label="Belum selesai dari sebelumnya">
       <header className="sec-head flex-wrap">
-        <h2 className="sec-title flex-1 basis-56 text-[18px]"><History size={18} className="shrink-0 text-[var(--color-academic)]" /> <span>Belum selesai dari sebelumnya <span className="font-medium text-[var(--ink-2)]">{items.length}</span></span></h2>
+        <h2 className="sec-title flex-1 basis-56"><History size={18} className="shrink-0 text-[var(--color-academic)]" /> <span>Belum selesai dari sebelumnya <span className="font-medium text-[var(--ink-2)]">{items.length}</span></span></h2>
         <button type="button" className="btn btn-sm" onClick={() => { haptic(10); onBringAll(items); }}><Sun size={14} /> Bawa semua ke Hari Ini</button>
       </header>
       <div className="sec-body glass">

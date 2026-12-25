@@ -14,8 +14,8 @@ const EASE_CSS = "cubic-bezier(0.32, 0.72, 0, 1)";
  * StackView cross-fades the pages meanwhile instead of sliding (see StackView: morph navigation).
  * While scrolling, icon and title fly into the header (lib/dock.ts); `dock` = other words for there, `context` = its second line.
  */
-export function PageHeader({ title, subtitle, icon, children, morphId, media, dock, context, dockMedia }: {
-  title: string; subtitle?: string; icon?: string; children?: React.ReactNode; morphId?: string; media?: React.ReactNode; dock?: string; context?: string; dockMedia?: React.ReactNode;
+export function PageHeader({ title, subtitle, icon, children, morphId, media, dock, context, dockMedia, chips }: {
+  title: string; subtitle?: string; icon?: string; children?: React.ReactNode; morphId?: string; media?: React.ReactNode; dock?: string; context?: string; dockMedia?: React.ReactNode; /** status chips beside the subtitle */ chips?: React.ReactNode;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const h1 = useRef<HTMLHeadingElement>(null);
@@ -69,7 +69,7 @@ export function PageHeader({ title, subtitle, icon, children, morphId, media, do
     }
   }, [morphing, morphId]);
   return (
-    <div ref={root} className="mb-[var(--sp-top)] flex flex-wrap items-end justify-between gap-3 sm:gap-4">
+    <div ref={root} className="mb-[var(--sp-part)] flex flex-wrap items-end justify-between gap-3 sm:gap-4">
       <motion.div initial={morphing ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE, delay: 0.05 }} className={morphing ? "relative z-[1] flex min-w-0 items-center gap-3.5" : "flex min-w-0 items-center gap-3.5"}>
         {(media || icon) && (
           <span ref={mediaEl} className="inline-flex shrink-0">
@@ -82,7 +82,10 @@ export function PageHeader({ title, subtitle, icon, children, morphId, media, do
         )}
         <div className="min-w-0">
           <h1 ref={h1} className="line-clamp-2 text-[22px] leading-[1.15] font-extrabold tracking-tight text-[var(--color-navy)] sm:truncate sm:text-[28px] sm:leading-tight dark:text-white" style={{ fontFamily: "var(--font-display)", transformOrigin: "left top" }}>{title}</h1>
-          {subtitle && <p ref={sub} className="mt-1 line-clamp-2 text-sm text-[var(--ink-2)] sm:truncate">{subtitle}</p>}
+          <div className={chips ? "mt-1 flex flex-wrap items-center gap-x-2 gap-y-1.5" : "contents"}>
+            {subtitle && <p ref={sub} className={`line-clamp-2 min-w-0 text-sm text-[var(--ink-2)] sm:truncate${chips ? "" : " mt-1"}`}>{subtitle}</p>}
+            {chips}
+          </div>
         </div>
       </motion.div>
       {children && <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE, delay: morphing ? 0.18 : 0.1 }} className={morphing ? "relative z-[1] flex flex-wrap items-center gap-2" : "flex flex-wrap items-center gap-2"}>{children}</motion.div>}

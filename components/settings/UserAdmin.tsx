@@ -2,7 +2,7 @@
 import { Switch } from "@/components/glass/Switch";
 import { useActionState, useState, useTransition } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Users, UserPlus, Copy, Loader2, KeyRound, Save, Link2, X, Search } from "lucide-react";
+import { UserPlus, Copy, Loader2, KeyRound, Save, Link2, X, Search } from "lucide-react";
 import Link from "next/link";
 import clsx from "clsx";
 import { tgl } from "@/lib/format";
@@ -127,15 +127,15 @@ export function UserAdmin({ users, roles, me, teachers = [], students = [] }: { 
   const [state, act, busy] = useActionState(createUser, null);
   const [hide, setHide] = useState(false);
   return (
-    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="sec">
-      <div className="sec-head"><h2 className="sec-title"><Users size={18} /> Pengguna & peran</h2></div>
-      <div className="sec-body glass">
-      <p className="mt-1 text-sm text-[var(--ink-2)]">3 pendiri plus admin. Akun nonaktif tidak bisa login dan kehilangan semua akses, tetapi riwayatnya tetap tercatat.
+    <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="sp-cols">
+      <div className="card glass">
+      <p className="text-sm text-[var(--ink-2)]">3 pendiri plus admin. Akun nonaktif tidak bisa login dan kehilangan semua akses, tetapi riwayatnya tetap tercatat.
         Akun <b>Pendidik (portal)</b> dan <b>Orang tua (portal)</b> masuk ke <code>/portal</code> (hanya-baca) — tautkan ke data pendidik / anaknya di bawah nama akun.</p>
       <ul className="mt-1 divide-y divide-[var(--line)]">{users.map((u) => <Row key={u.id} u={u} roles={roles} me={me} people={people} />)}</ul>
+      </div>
 
-      <form action={(fd) => { setHide(false); act(fd); }} className="mt-4 rounded-2xl border border-dashed border-[var(--line)] p-3">
-        <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><UserPlus size={16} /> Tambah akun</h3>
+      <form action={(fd) => { setHide(false); act(fd); }} className="card glass">
+        <div className="card-head"><h2 className="card-title"><UserPlus size={18} /> Tambah akun</h2></div>
         <div className="grid gap-2 md:grid-cols-[1fr_1.2fr_1fr_1fr_auto]">
           <input name="username" className="field !h-10" placeholder="username (huruf kecil)" pattern="[a-z0-9._\-]{3,32}" required aria-label="Username" />
           <input name="full_name" className="field !h-10" placeholder="Nama lengkap" required aria-label="Nama lengkap" />
@@ -145,7 +145,7 @@ export function UserAdmin({ users, roles, me, teachers = [], students = [] }: { 
           <input name="title" className="field !h-10" placeholder="Jabatan" aria-label="Jabatan" />
           <button className="btn btn-primary" disabled={busy}>{busy && <Loader2 size={15} className="animate-spin" />} Buat akun</button>
         </div>
-        <div className="mt-2 space-y-2">
+        <div className="mt-2 space-y-2 empty:hidden">
           {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
           {state?.ok && <p className="text-sm text-emerald-700 dark:text-emerald-400">{state.ok}</p>}
           <AnimatePresence>{state?.password && !hide && <Secret pw={state.password} onClose={() => setHide(true)} />}</AnimatePresence>
@@ -154,7 +154,6 @@ export function UserAdmin({ users, roles, me, teachers = [], students = [] }: { 
           {roles.filter((r) => ["manager", "admin_akademik", "admin_keuangan"].includes(r.value)).map((r) => <li key={r.value}><b>{r.label}:</b> {r.description}</li>)}
         </ul>
       </form>
-      </div>
     </motion.section>
   );
 }

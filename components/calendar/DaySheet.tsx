@@ -194,7 +194,7 @@ function DayList({ day, data, loading, person, sessionParams, onOpen, onNew }: {
       {empty && (
         <div className="py-8 text-center">
           <CalendarPlus className="mx-auto mb-2 text-[var(--ink-2)]/60" size={30} />
-          <p className="text-sm text-[var(--ink-2)]">{person ? "Tidak ada sesi di hari ini." : "Belum ada agenda di hari ini."}</p>
+          <p className="text-sm text-[var(--ink-2)]">{person ? "Tidak ada sesi di tanggal ini." : "Tanggal ini masih kosong. Tambah rapat, sesi, atau tugas di bawah."}</p>
         </div>
       )}
       <div className="sticky bottom-0 -mx-4 -mb-4 mt-auto flex flex-wrap items-center gap-2 bg-[linear-gradient(to_top,var(--th-bg)_58%,transparent)] px-4 pt-7 pb-4">

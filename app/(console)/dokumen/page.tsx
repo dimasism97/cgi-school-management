@@ -4,6 +4,8 @@ import { tgl } from "@/lib/format";
 import { PageHeader } from "@/components/data/PageHeader";
 import { NoAccess } from "@/components/data/NoAccess";
 import { DocSearch, NewDocBar } from "@/components/office/NewDocBar";
+import { DocStarters } from "@/components/office/DocStarters";
+import { EmptyState } from "@/components/data/EmptyState";
 import { FileText, Sheet, Lock, FolderOpen } from "lucide-react";
 
 export const metadata = { title: "Dokumen & Spreadsheet" };
@@ -27,7 +29,14 @@ export default async function Dokumen({ searchParams }: { searchParams: Promise<
     <div>
       <PageHeader title="Dokumen & Spreadsheet" subtitle="Editor dokumen berkop CGI dan spreadsheet; impor/ekspor .docx, .xlsx, dan PDF" icon="FileText" />
       {perms.dokumen.write && <NewDocBar folders={folders} />}
-      <div className="mt-[var(--sp-sec)] grid gap-[var(--sp-bar)] lg:grid-cols-[220px_1fr] lg:gap-[var(--sp-side)]">
+      {!docs.length && !sp.q ? <div className={perms.dokumen.write ? "mt-[var(--sp-gap)]" : undefined}>{perms.dokumen.write ? <DocStarters />
+        : <EmptyState icon="FileText" title="Belum ada dokumen" text="Dokumen dan spreadsheet yang dibuat rekan akan tampil di sini. Peran Anda hanya bisa membacanya." />}</div> : (
+      <section className={perms.dokumen.write ? "mt-[var(--sp-sec)]" : undefined}>
+      <div className="sec-head flex-wrap">
+        <h2 className="sec-title">{sp.q ? "Hasil pencarian" : sp.folder ?? "Semua dokumen"} <span className="text-sm font-medium text-[var(--ink-2)]">{shown.length}</span></h2>
+        <DocSearch />
+      </div>
+      <div className="grid gap-[var(--sp-head)] lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-[var(--sp-gap)]">
         {/* phones: folders as one row of chips; wide screens: a list beside the documents */}
         <nav aria-label="Folder" className="no-scrollbar sp-bleed flex min-w-0 gap-2 overflow-x-auto py-0.5 lg:hidden">
           {[null, ...folders].map((f) => (
@@ -45,14 +54,9 @@ export default async function Dokumen({ searchParams }: { searchParams: Promise<
             </Link>
           ))}
         </nav>
-        <section className="min-w-0">
-        <div className="sec-head flex-wrap px-1">
-          <h2 className="sec-title">{sp.q ? "Hasil pencarian" : sp.folder ?? "Semua dokumen"} <span className="text-sm font-medium text-[var(--ink-2)]">{shown.length}</span></h2>
-          <DocSearch />
-        </div>
-        <div className="sp-cards sm:grid-cols-2 2xl:grid-cols-3">
+        <div className="sp-cards content-start sm:grid-cols-2 2xl:grid-cols-3">
           {shown.map((d) => (
-            <Link key={d.id} href={`/dokumen/${d.id}`} className="lift glass group flex gap-4 rounded-[24px] p-[var(--sp-kpi)]">
+            <Link key={d.id} href={`/dokumen/${d.id}`} className="lift glass group flex gap-4 rounded-[24px] p-[var(--sp-card)]">
               <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${d.kind === "doc" ? "bg-sky-500/15 text-sky-700 dark:text-sky-300" : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"}`}>
                 {d.kind === "doc" ? <FileText size={20} /> : <Sheet size={20} />}
               </span>
@@ -64,10 +68,10 @@ export default async function Dokumen({ searchParams }: { searchParams: Promise<
               </span>
             </Link>
           ))}
-          {!shown.length && <p className="glass col-span-full rounded-[24px] p-10 text-center text-sm text-[var(--ink-2)]">{sp.q ? `Tidak ada dokumen dengan judul “${sp.q}”.` : "Belum ada dokumen. Buat baru atau impor file .docx / .xlsx."}</p>}
+          {!shown.length && <EmptyState className="col-span-full" icon="Search" title="Tidak ada yang cocok" text={sp.q ? `Tidak ada dokumen dengan judul “${sp.q}”.` : `Folder ${sp.folder} kosong.`} primary={{ label: "Tampilkan semua dokumen", href: "/dokumen" }} />}
         </div>
-        </section>
       </div>
+      </section>)}
     </div>
   );
 }

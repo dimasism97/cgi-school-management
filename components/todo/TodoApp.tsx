@@ -19,8 +19,10 @@ import {
   SMART, REPEAT_LABEL, LIST_COLORS, todayJkt, addDays, nextMonday, dueLabel, wallJkt, remindLabel,
   type Todo, type TodoList, type Person, type Step, type Repeat, type SmartKey,
 } from "@/lib/todo";
-import { TodaySummary, CarryOver, QuickAddFab, QuickAddSheet, PresetSheet, usePresets, draftFrom, type Draft, type Preset } from "./TodoExtras";
-import { addTodo, updateTodo, setDone, removeTodo, restoreTodo, addList, updateList, removeList, restoreList, loadTodo } from "@/app/(console)/todo/actions";
+import { BUILTIN, TodaySummary, CarryOver, QuickAddFab, QuickAddSheet, PresetSheet, usePresets, draftFrom, type Draft, type Preset } from "./TodoExtras";
+import { addTodo, updateTodo, setDone, removeTodo, restoreTodo, addList, updateList, removeList, restoreList, loadTodo, todoIdeas, type Idea } from "@/app/(console)/todo/actions";
+import { EmptyLine, EmptyState, Suggestion } from "@/components/data/EmptyState";
+import type { EmptyAction } from "@/lib/empty";
 
 type SortKey = "baru" | "jatuh-tempo" | "penting" | "abjad";
 const SORT_LABEL: Record<SortKey, string> = { baru: "Terbaru", "jatuh-tempo": "Tanggal jatuh tempo", penting: "Penting dulu", abjad: "Abjad" };
@@ -241,29 +243,38 @@ export function TodoApp({ me, initialTodos, initialLists, people }: { me: string
   const viewDefaults = (k: string | null): Partial<Preset> =>
     !k || k === "hari-ini" ? { my_day: true } : k === "penting" ? { important: true } : k === "terjadwal" ? { due: "today" } : k === "untuk-saya" ? { assign: me } : isSmart(k) ? {} : { list_id: k };
   const openQuick = (p?: Preset) => setQuick({ draft: draftFrom(p ?? viewDefaults(current), today), name: p?.label, expand: p?.assign === "pick" });
+  // the "Tambah tugas" buttons on empty pages: the box above the list when it is there, the add sheet otherwise
+  const addNow = () => { if (addRef.current) addRef.current.focus(); else openQuick(); };
+  const asked = useRef<string | null>(null);
+  useEffect(() => { // /todo?tambah=1, from the dashboard
+    const want = sp.get("tambah");
+    if (!want || asked.current === want) { if (!want) asked.current = null; return; }
+    asked.current = want; syncUrl("hari-ini", null);
+    setTimeout(() => { if (want === "1") addNow(); else setQuick({ draft: { ...draftFrom({ my_day: true }, today), title: want.slice(0, 300) } }); }, 350); // "?tambah=<text>": from the search
+  }); // eslint-disable-line react-hooks/exhaustive-deps
   const jump = (k: string) => {
     if (k === "#carry") { if (current !== "hari-ini") go("hari-ini"); setTimeout(() => document.getElementById("carry")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120); return; }
     go(k);
   };
 
   return (
-    <div className={clsx("grid gap-[var(--sp-side)] pb-20 lg:pb-16", wide && "grid-cols-[230px_minmax(0,1fr)]", xl && selected && "max-[1439px]:gap-5 max-[1439px]:grid-cols-[200px_minmax(0,1fr)_320px] min-[1440px]:grid-cols-[230px_minmax(0,1fr)_360px]")}>
+    <div className={clsx("grid gap-[var(--sp-gap)] pb-20 lg:pb-16", wide && "grid-cols-[230px_minmax(0,1fr)]", xl && selected && "max-[1439px]:gap-5 max-[1439px]:grid-cols-[200px_minmax(0,1fr)_320px] min-[1440px]:grid-cols-[230px_minmax(0,1fr)_360px]")}>
       {/* lists column (desktop) / lists screen (phone) */}
       {(wide || !current) && (
-        <div className="min-w-0 space-y-[var(--sp-sub)]">
-          {!wide && <TodaySummary todos={todos} me={me} today={today} onGo={jump} onOpen={() => go("hari-ini")} compact />}
+        <div className="min-w-0 space-y-[var(--sp-part)]">
+          {!wide && <TodaySummary todos={todos} me={me} today={today} onGo={jump} onOpen={() => go("hari-ini")} onAdd={() => openQuick()} compact />}
           <ListsNav current={current} lists={lists} me={me} count={count} go={go} onNewList={newList} wide={wide} />
         </div>
       )}
 
       {current && (
         <section className="@container min-w-0">
-          <header className={clsx("flex flex-wrap items-center gap-x-2 gap-y-3", current === "hari-ini" ? "mb-1" : "mb-[var(--sp-top)]")}>
+          <header className={clsx("flex flex-wrap items-center gap-x-2 gap-y-3", current === "hari-ini" ? "mb-1" : "mb-[var(--sp-part)]")}>
             {!wide && (
               <button type="button" className="btn btn-icon btn-sm" onClick={() => go(null)} aria-label="Kembali ke daftar"><ChevronLeft size={18} /></button>
             )}
             <ListTitle title={title} smart={isSmart(current) ? current : null} list={curList} canEdit={!!curList && curList.owner === me} onRename={(name) => curList && editList(curList.id, { name })} />
-            <div className="ml-auto flex items-center gap-1.5">
+            <div className="ml-auto flex items-center gap-[var(--sp-item)]">
               {current === "hari-ini" && <Suggestions todos={todos.filter((t) => !t.done_at && mine(t) && t.my_day !== today && !!t.due_date && t.due_date <= addDays(today, 1))} today={today} onAdd={(t) => patch(t.id, { my_day: today })} />}
               {curList && <button type="button" className="btn btn-sm" onClick={() => setShareOpen(true)} title="Bagikan daftar"><Share2 size={15} /><span className="hidden @lg:inline">{curList.shared ? "Semua staf" : curList.members.length ? `${curList.members.length} orang` : "Bagikan"}</span></button>}
               <Link href={`/kalender?src=todo&v=${current === "hari-ini" ? "minggu" : "bulan"}`} className="btn btn-sm" title="Lihat tugas di kalender">
@@ -286,7 +297,7 @@ export function TodoApp({ me, initialTodos, initialLists, people }: { me: string
               )}
             </div>
           </header>
-          {current === "hari-ini" && <p className="mb-[var(--sp-top)] text-sm text-[var(--ink-2)]">{new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Jakarta" }).format(new Date())}</p>}
+          {current === "hari-ini" && <p className="mb-[var(--sp-part)] text-sm text-[var(--ink-2)]">{new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Jakarta" }).format(new Date())}</p>}
 
           {current === "hari-ini" && (
             <div className="mb-[var(--sp-sec)] space-y-[var(--sp-sec)]">
@@ -294,7 +305,7 @@ export function TodoApp({ me, initialTodos, initialLists, people }: { me: string
               <CarryOver todos={todos} me={me} today={today} onBring={(t) => patch(t.id, { my_day: today })} onBringAll={bringAll} onOpen={(t) => openTask(t.id)} onMoveDue={(t) => patch(t.id, { due_date: today })} />
             </div>
           )}
-          {current === "hari-ini" && (wide || open.length > 0) && <h2 className="sec-title mb-[var(--sp-head)] px-1 text-[18px]">Tugas hari ini</h2>}
+          {current === "hari-ini" && (wide || open.length > 0) && <h2 className="sec-title mb-[var(--sp-head)]">Tugas hari ini</h2>}
           {wide && <AddTask inputRef={addRef} onAdd={(t) => create(t, current)} placeholder={current === "hari-ini" ? "Tambah tugas untuk hari ini" : "Tambah tugas"} />}
 
           {current === "terjadwal" ? (
@@ -304,7 +315,10 @@ export function TodoApp({ me, initialTodos, initialLists, people }: { me: string
               <AnimatePresence initial={false}>{open.map(renderRow)}</AnimatePresence>
             </ul>
           )}
-          {!open.length && <Empty view={current} />}
+          {!open.length && (
+            <Empty key={current} view={current} name={title} icon={isSmart(current) ? undefined : "ListTodo"} todos={todos} mine={mine} today={today} finished={current === "hari-ini" ? done.length > 0 : false} roomy={wide}
+              onAdd={addNow} onIdea={(t) => create(t, current)} onPatch={patch} onAssign={() => openQuick(BUILTIN.find((p) => p.id === "rekan"))} />
+          )}
           {!!done.length && <Completed n={done.length}>{done.map(renderRow)}</Completed>}
         </section>
       )}
@@ -347,7 +361,7 @@ export function TodoApp({ me, initialTodos, initialLists, people }: { me: string
     return (
       <motion.li key={t.id} layout initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0, marginTop: 0 }} transition={{ duration: 0.25, ease: [0.32, 0.72, 0, 1] }}
         onContextMenu={(e) => taskMenu(e, t)}
-        className={clsx(TILE, "group flex items-center gap-3 rounded-2xl px-4 py-[var(--sp-tile)]", openId === t.id && "ring-2 ring-[var(--color-gold)]/60")}>
+        className={clsx(TILE, "group flex items-center gap-3 rounded-2xl px-4 py-[var(--sp-row)]", openId === t.id && "ring-2 ring-[var(--color-gold)]/60")}>
         <CheckCircle done={!!t.done_at} onClick={() => toggleDone(t)} label={t.title} />
         <button type="button" className="min-w-0 flex-1 text-left" onClick={() => openTask(openId === t.id ? null : t.id)}>
           <span className={clsx("block truncate text-[14px]", t.done_at && "text-[var(--ink-2)] line-through")}>{t.title}</span>
@@ -486,10 +500,10 @@ function Scheduled({ todos, today, render }: { todos: Todo[]; today: string; ren
     ["Nanti", todos.filter((t) => t.due_date! > addDays(today, 7))],
   ];
   return (
-    <div className="mt-[var(--sp-top)] space-y-[var(--sp-sub)]">
+    <div className="mt-[var(--sp-part)] space-y-[var(--sp-part)]">
       {groups.filter(([, l]) => l.length).map(([g, l]) => (
         <div key={g}>
-          <h2 className={clsx("mb-2.5 px-1 text-xs font-bold uppercase tracking-wider", g === "Terlambat" ? "text-red-600" : "text-[var(--ink-2)]")}>{g} · {l.length}</h2>
+          <h2 className={clsx("mb-[var(--sp-item)] text-xs font-bold uppercase tracking-wider", g === "Terlambat" ? "text-red-600" : "text-[var(--ink-2)]")}>{g} · {l.length}</h2>
           <ul className="space-y-[var(--sp-item)]"><AnimatePresence initial={false}>{l.sort((a, b) => `${a.due_date}${a.due_time ?? ""}` < `${b.due_date}${b.due_time ?? ""}` ? -1 : 1).map(render)}</AnimatePresence></ul>
         </div>
       ))}
@@ -500,7 +514,7 @@ function Scheduled({ todos, today, render }: { todos: Todo[]; today: string; ren
 function Completed({ n, children }: { n: number; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="mt-[var(--sp-sub)]">
+    <div className="mt-[var(--sp-part)]">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex items-center gap-1.5 rounded-xl px-2 py-1 text-sm font-semibold text-[var(--ink-2)] hover:bg-white/40 dark:hover:bg-white/5">
         <ChevronDown size={16} className={clsx("transition-transform", !open && "-rotate-90")} /> Selesai <span className="tabular-nums">{n}</span>
       </button>
@@ -509,19 +523,61 @@ function Completed({ n, children }: { n: number; children: React.ReactNode }) {
   );
 }
 
-function Empty({ view }: { view: string }) {
-  const msg: Record<string, [string, string]> = {
-    "hari-ini": ["Fokus untuk hari ini", "Tambahkan tugas ke Hari Ini, atau lihat Saran dari tugas yang jatuh tempo."],
-    penting: ["Belum ada tugas penting", "Ketuk bintang pada tugas untuk menandainya penting."],
-    terjadwal: ["Belum ada tugas terjadwal", "Tugas dengan tanggal jatuh tempo muncul di sini dan di Kalender."],
-    "untuk-saya": ["Belum ada tugas untuk Anda", "Tugas yang ditugaskan rekan kepada Anda muncul di sini."],
-  };
-  const [h, p] = msg[view] ?? ["Daftar masih kosong", "Ketik tugas di atas lalu tekan Enter."];
+/** first tasks to try when the school's own data has nothing waiting */
+const EXAMPLES: Idea[] = [
+  { title: "Susun rencana minggu depan", hint: "" },
+  { title: "Kabari orang tua soal perkembangan anak", hint: "" },
+  { title: "Rapikan catatan rapat terakhir", hint: "" },
+];
+const EMPTY: Record<string, { icon: string; title: string; text: string; add: string }> = {
+  "hari-ini": { icon: "Sun", title: "Mulai dari satu tugas", text: "Tulis yang paling penting untuk hari ini. Yang lain bisa menyusul.", add: "Tambah tugas sekarang" },
+  penting: { icon: "Star", title: "Belum ada tugas penting", text: "Tandai tugas dengan bintang supaya terkumpul di sini.", add: "Tambah tugas penting" },
+  terjadwal: { icon: "CalendarDays", title: "Belum ada tugas bertanggal", text: "Tugas yang punya tenggat muncul di sini dan di Kalender.", add: "Tambah tugas bertanggal" },
+  "untuk-saya": { icon: "UserRound", title: "Belum ada tugas dari rekan", text: "Tugas yang ditugaskan rekan kepada Anda muncul di sini. Anda juga bisa menugaskan sesuatu ke rekan.", add: "Tugaskan ke rekan" },
+  tugas: { icon: "ListTodo", title: "Belum ada tugas", text: "Tulis tugas pertama Anda, atau ambil salah satu saran di bawah.", add: "Tambah tugas sekarang" },
+};
+
+/** An empty to-do list: one button to add a task, then tasks that fit this list, one tap each. */
+function Empty({ view, name, icon, todos, mine, today, finished, roomy, onAdd, onIdea, onPatch, onAssign }: {
+  view: string; name: string; icon?: string; todos: Todo[]; mine: (t: Todo) => boolean; today: string; finished: boolean; roomy: boolean;
+  onAdd: () => void; onIdea: (title: string) => Promise<boolean>; onPatch: (id: string, p: Partial<Todo>) => Promise<void>; onAssign: () => void;
+}) {
+  const [ideas, setIdeas] = useState<Idea[] | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const wantIdeas = view === "hari-ini" || view === "tugas";
+  useEffect(() => {
+    if (!wantIdeas) return;
+    let live = true;
+    todoIdeas().then((r) => { if (live) setIdeas(r); }).catch(() => { if (live) setIdeas([]); });
+    return () => { live = false; };
+  }, [wantIdeas]);
+
+  const act = (key: string, f: () => Promise<unknown>) => async () => { if (busy) return; setBusy(key); await f(); setBusy(null); };
+  // tasks that are already written down somewhere else and fit here
+  const fit = todos.filter((t) => !t.done_at && mine(t) && (view === "hari-ini" ? t.my_day !== today && !!t.due_date && t.due_date <= addDays(today, 1) : view === "penting" ? !t.important : view === "terjadwal" ? !t.due_date : false))
+    .sort((a, b) => (a.due_date ?? "9").localeCompare(b.due_date ?? "9")).slice(0, 3);
+  const change: Partial<Todo> = view === "penting" ? { important: true } : view === "terjadwal" ? { due_date: addDays(today, 1) } : { my_day: today };
+  const verb = view === "penting" ? "Tandai penting" : view === "terjadwal" ? "Beri tenggat besok" : "Bawa ke Hari Ini";
+  const rows: (EmptyAction & { key: string })[] = fit.map((t) => ({ key: t.id, label: t.title, hint: `${verb} · ${t.due_date ? dueLabel(t.due_date, today).toLowerCase() : t.list_name}`, icon: view === "penting" ? "Star" : view === "terjadwal" ? "CalendarDays" : "Sun", onClick: act(t.id, () => onPatch(t.id, change)), busy: busy === t.id }));
+  const known = new Set(todos.filter((t) => !t.done_at).map((t) => t.title));
+  const real = (ideas ?? []).filter((i) => !known.has(i.title)), pool = real.length || !ideas || rows.length || !wantIdeas ? real : EXAMPLES.filter((i) => !known.has(i.title));
+  for (const i of pool.slice(0, Math.max(0, 4 - rows.length))) rows.push({ key: i.title, label: i.title, hint: i.hint, icon: "ListTodo", onClick: act(i.title, () => onIdea(i.title)), busy: busy === i.title });
+
+  const list = rows.length > 0 && (
+    <ul className="divide-y divide-[var(--line)]">{rows.map(({ key, ...a }) => <li key={key}><Suggestion a={a} end={<Plus size={17} className="shrink-0 text-[var(--ink-2)]" aria-hidden />} /></li>)}</ul>
+  );
+  const space = roomy ? "mt-[var(--sp-head)]" : "";
+  if (finished) return (
+    <div className={clsx("glass rounded-[24px] p-[var(--sp-card)]", space)}>
+      <EmptyLine text="Tidak ada lagi yang tersisa untuk hari ini." action={{ label: "Tambah tugas lagi", icon: "Plus", onClick: onAdd }} />
+      {list && <div className="mt-[var(--sp-part)]"><p className="mb-[var(--sp-item)] text-[13px] font-semibold text-[var(--ink-2)]">Bisa juga dikerjakan</p>{list}</div>}
+    </div>
+  );
+  const e = EMPTY[view] ?? { icon: icon ?? "ListTodo", title: `${name} masih kosong`, text: "Tulis tugas pertama untuk daftar ini.", add: "Tambah tugas sekarang" };
   return (
-    <div className="py-12 text-center">
-      <Sun size={40} className="mx-auto text-[var(--color-gold)]/70" />
-      <p className="mt-3 font-semibold">{h}</p>
-      <p className="mt-1 text-sm text-[var(--ink-2)]">{p}</p>
+    <div className={clsx("glass rounded-[24px]", space)}>
+      <EmptyState bare className={list ? "!pb-0" : undefined} level={3} icon={e.icon} title={e.title} text={e.text} primary={{ label: e.add, icon: "Plus", onClick: view === "untuk-saya" ? onAssign : onAdd }} />
+      {list && <div className="mx-auto max-w-md px-[var(--sp-card)] pt-[var(--sp-sec)] pb-[var(--sp-card)]"><p className="mb-[var(--sp-item)] text-[13px] font-semibold text-[var(--ink-2)]">{fit.length || real.length ? "Saran untuk Anda" : "Contoh, ketuk untuk memakai"}</p>{list}</div>}
     </div>
   );
 }
@@ -535,7 +591,7 @@ function Suggestions({ todos, today, onAdd }: { todos: Todo[]; today: string; on
       </button>
       <BottomSheet open={open} onClose={() => setOpen(false)} title="Saran untuk Hari Ini">
         <div className="py-1">
-          {!todos.length ? <p className="py-6 text-center text-sm text-[var(--ink-2)]">Tidak ada saran — semua tugas yang jatuh tempo sudah ada di Hari Ini.</p> : (
+          {!todos.length ? <p className="py-6 text-center text-sm text-[var(--ink-2)]">Tidak ada saran. Semua tugas yang jatuh tempo sudah ada di Hari Ini.</p> : (
             <ul className="space-y-1.5">
               {todos.map((t) => (
                 <li key={t.id} className={clsx(TILE, "flex items-center gap-3 rounded-2xl px-3 py-2.5")}>
@@ -567,7 +623,7 @@ function Detail({ t, today, lists, people, peopleById, me, onPatch, onToggle, on
   const remindPreset = (ymd: string, hm: string) => onPatch({ remind_at: `${ymd}T${hm}:00+07:00` });
   const askNotify = () => { try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch { /* unsupported */ } };
   const owner = peopleById[t.owner]?.full_name;
-  const row = `${TILE} rounded-2xl p-[var(--sp-tile)]`;
+  const row = `${TILE} rounded-2xl p-[var(--sp-row)]`;
   return (
     <div className="space-y-[var(--sp-item)]">
       <div className={clsx(row, "flex items-start gap-3")}>

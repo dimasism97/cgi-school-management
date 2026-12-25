@@ -55,7 +55,7 @@ export function ScheduleDays({ feed, from, to, publicView = false, today, showEm
         const isToday = b.d === today;
         return (
           <section key={b.d} className={clsx("glass overflow-hidden rounded-[24px]", isToday && "outline outline-2 outline-[var(--color-gold)]/60")}>
-            <header className="flex items-baseline justify-between gap-2 border-b border-[var(--line)] px-[var(--sp-card)] py-[var(--sp-tile)]">
+            <header className="flex items-baseline justify-between gap-2 border-b border-[var(--line)] px-[var(--sp-card)] py-[var(--sp-row)]">
               <h3 className="text-[14.5px] font-bold text-[var(--color-navy)] dark:text-white" style={{ fontFamily: "var(--font-display)" }}>
                 {dayName(b.d)} <span className="ml-1 text-[13px] font-medium text-[var(--ink-2)]">{dayDate(b.d)}</span>
                 {isToday && <span className="ml-2 rounded-full bg-[var(--color-gold)] px-2 py-0.5 align-middle text-[10px] font-bold tracking-wide text-white uppercase">Hari ini</span>}

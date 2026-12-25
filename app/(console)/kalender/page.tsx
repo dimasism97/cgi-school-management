@@ -1,3 +1,4 @@
+import { EmptyLine } from "@/components/data/EmptyState";
 import { getMe } from "@/lib/data";
 import { PageHeader } from "@/components/data/PageHeader";
 import { GlassLink } from "@/components/glass/GlassButton";
@@ -32,7 +33,7 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
   const fromTs = `${from}T00:00:00+07:00`, toTs = `${addDays(to, 1)}T00:00:00+07:00`;
 
   // query string kept across navigation (filters, view, source), minus the date
-  const keep = new URLSearchParams(Object.entries(sp).filter(([k, v]) => !["d", "w", "all", "hari", "agenda", "jam"].includes(k) && v) as [string, string][]).toString();
+  const keep = new URLSearchParams(Object.entries(sp).filter(([k, v]) => !["d", "w", "salin", "all", "hari", "agenda", "jam"].includes(k) && v) as [string, string][]).toString();
   const href = (d: string) => `/kalender?${keep}${keep ? "&" : ""}d=${d}`;
   const prevHref = href(shift(view, anchor, -1)), nextHref = href(shift(view, anchor, 1));
   const nowLabel = view === "minggu" ? "Minggu ini" : view === "bulan" ? "Bulan ini" : "Tahun ini";
@@ -49,7 +50,7 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
         {copy}
         {showSessions && perms.jadwal?.write && <GlassLink href="/jadwal/new?_return=/kalender" variant="primary" className={view === "minggu" ? "max-sm:hidden" : undefined /* the day card has its own */}><Plus size={16} /> Sesi</GlassLink>}
       </PageHeader>
-      <div className="mb-[var(--sp-sub)] md:mb-[var(--sp-top)]">
+      <div className="mb-[var(--sp-gap)]">
         <CalControls view={view} src={src} canSessions last12={last12} />
         {filterBar}
       </div>
@@ -148,11 +149,28 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
   const one = ((sessions ?? []) as unknown as Sess[])[0];
   const filterText = [sp.s && (one?.student?.full_name ?? "satu siswa"), sp.t && (one?.teacher?.full_name ?? "satu pendidik"), sp.l && (one?.location?.name ?? "satu lokasi")].filter(Boolean).join(", ") || null;
   const nClash = Object.keys(clash).length;
+  // an empty week: last week is the quickest way to fill it
+  const bare = showSessions && !!perms.jadwal?.write && !!sessions && !sessions.length;
+  let last = 0;
+  if (bare) {
+    let q = supabase.from("sessions").select("id", { count: "exact", head: true }).gte("starts_at", `${addDays(from, -7)}T00:00:00+07:00`).lt("starts_at", fromTs).neq("status", "batal").is("deleted_at", null);
+    if (sp.t) q = q.eq("teacher_id", sp.t);
+    if (sp.s) q = q.eq("student_id", sp.s);
+    if (sp.l) q = q.eq("location_id", sp.l);
+    last = (await q).count ?? 0;
+  }
+  const add = { label: "Tambah sesi", icon: "Plus", href: `/jadwal/new?starts_at=${from}T09:00&ends_at=${from}T10:00${sp.s ? `&student_id=${sp.s}` : ""}${sp.t ? `&teacher_id=${sp.t}` : ""}&_return=${encodeURIComponent(href(from))}` };
   const nt = (todos ?? []).filter((t) => !(t as CalTodo).done_at).length;
   return (
     <div>
       {header([titleOf(view, anchor), showSessions && `${(sessions ?? []).length} sesi`, showAgenda && (meetings ?? []).length && `${(meetings ?? []).length} agenda`, nClash && `${nClash} sesi bentrok`, showTodos && `${nt} tugas terbuka`].filter(Boolean).join(" · "), filterBar,
         showSessions && perms.jadwal?.write ? <CopyWeek monday={from} filters={{ t: sp.t, s: sp.s, l: sp.l }} filterText={filterText} /> : null)}
+      {bare && (
+        <div className="glass mb-[var(--sp-gap)] rounded-[24px] p-[var(--sp-card)]">
+          <EmptyLine className="lg:!flex-row lg:items-center lg:justify-between lg:[&>div]:flex-nowrap lg:[&>div]:shrink-0" text={<><b className="text-[var(--ink)]">Belum ada sesi di minggu ini.</b> {last ? `Minggu lalu ada ${last} sesi${filterText ? " dengan filter yang sama" : ""}, bisa disalin ke sini.` : "Tambah satu sesi, atau impor jadwalnya dari Excel."}</>}
+            action={last ? { label: "Salin dari minggu lalu", icon: "CopyPlus", href: `${href(addDays(from, -7))}&salin=1` } : add} second={last ? add : { label: "Impor dari Excel", icon: "Upload", href: "/jadwal/impor" }} />
+        </div>
+      )}
       <WeekGrid monday={from} sessions={(sessions ?? []) as unknown as Sess[]} clash={clash} canWrite={!!perms.jadwal?.write}
         todos={(todos ?? []) as CalTodo[]} agenda={agenda} meetings={(meetings ?? []) as AgendaItem[]} showAgenda={showAgenda} showSessions={showSessions} showTodos={showTodos} />
       <DaySheet />

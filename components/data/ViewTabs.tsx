@@ -44,7 +44,7 @@ export function ViewTabs({ resKey, views, canShare }: { resKey: string; views: S
 
   const pill = (active: boolean) => clsx("relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors", active ? "text-white" : "pane hover:bg-white/70 dark:hover:bg-white/10");
   return (
-    <div className="no-scrollbar sp-bleed mb-4 flex items-center gap-1.5 overflow-x-auto py-0.5" role="tablist" aria-label="Tampilan tersimpan">
+    <div className="no-scrollbar sp-bleed mb-[var(--sp-head)] flex items-center gap-1.5 overflow-x-auto py-0.5" role="tablist" aria-label="Tampilan tersimpan">
       <Link href={`/${resKey}`} role="tab" aria-selected={!cur} className={pill(!cur)}>
         {!cur && <motion.span layoutId={`vt-${resKey}`} className="absolute inset-0 rounded-full bg-[var(--color-navy)]" />}
         <span className="relative">Semua</span>

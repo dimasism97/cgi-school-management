@@ -26,15 +26,14 @@ export function NotesCard({ period, notes, by, canEdit }: { period: Period; note
     setSaved({ at: r.at, by: "Anda" }); setEdit(false); toast("Catatan disimpan");
   });
   return (
-    <section id="catatan" className="sec scroll-mt-[calc(var(--hdr)+16px)]">
-      <div className="sec-head">
-        <h2 className="sec-title">
-          <span className="rounded-lg bg-white/60 p-1.5 text-[var(--color-gold-dk)] dark:bg-white/10 dark:text-[var(--color-gold)]"><NotebookPen size={15} /></span>
+    <section id="catatan" className="card glass scroll-mt-[calc(var(--hdr)+72px)]">
+      <div className="card-head">
+        <h3 className="card-title">
+          <NotebookPen size={17} className="shrink-0 text-[var(--color-gold-dk)] dark:text-[var(--color-gold)]" />
           Catatan pimpinan
-        </h2>
+        </h3>
         {canEdit && !edit && <button className="btn btn-sm" onClick={() => setEdit(true)}><Pencil size={13} /> {empty ? "Tulis catatan" : "Ubah"}</button>}
       </div>
-      <div className="sec-body glass">
       {edit ? (
         <form onSubmit={(e) => { e.preventDefault(); save(); }} onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") save(); }} className="space-y-3">
           {FIELDS.map(([k, l, ph]) => (
@@ -62,7 +61,6 @@ export function NotesCard({ period, notes, by, canEdit }: { period: Period; note
         </div>
       )}
       {!edit && saved.at && !empty && <p className="mt-2 text-[11.5px] text-[var(--ink-2)]">Diperbarui {tgl(saved.at, true)}{saved.by ? ` · ${saved.by}` : ""}</p>}
-      </div>
     </section>
   );
 }

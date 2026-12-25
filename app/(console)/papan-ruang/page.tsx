@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, DoorOpen, List, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, List, Plus } from "lucide-react";
 import { getMe } from "@/lib/data";
+import { EmptyState } from "@/components/data/EmptyState";
+import { emptyInfo } from "@/lib/empty-server";
 import { PageHeader } from "@/components/data/PageHeader";
 import { NoAccess } from "@/components/data/NoAccess";
 import { GlassLink } from "@/components/glass/GlassButton";
@@ -51,10 +53,10 @@ export default async function PapanRuang({ searchParams }: { searchParams: Promi
         <GlassLink href={href(today)}>Hari ini</GlassLink>
         <GlassLink href={href(addDays(day, 1))} icon title="Hari berikutnya"><ChevronRight size={17} /></GlassLink>
         <GlassLink href="/ruang" title="Daftar ruang" className="max-sm:w-10 max-sm:px-0"><List size={16} /> <span className="max-sm:sr-only">Kelola</span></GlassLink>
-        {canRooms && <GlassLink href="/ruang/new?_return=/papan-ruang" variant={rooms.length ? undefined : "primary"}><Plus size={16} /> Ruang</GlassLink>}
+        {canRooms && rooms.length > 0 && <GlassLink href="/ruang/new?_return=/papan-ruang"><Plus size={16} /> Ruang</GlassLink>}
       </PageHeader>
       {locs.length > 1 && (
-        <nav aria-label="Lokasi" className="mb-[var(--sp-bar)] flex flex-wrap gap-2">
+        <nav aria-label="Lokasi" className="mb-[var(--sp-head)] flex flex-wrap gap-2">
           {[["", "Semua lokasi"] as [string, string], ...locs].map(([id, name]) => (
             <Link key={id} href={href(day, id || "")} scroll={false} aria-current={(loc ?? "") === id ? "true" : undefined}
               className={`inline-flex min-h-9 items-center rounded-full px-3.5 text-[13px] font-semibold ${(loc ?? "") === id ? "bg-[var(--color-navy)] text-white dark:bg-white dark:text-[var(--color-navy)]" : "pane text-[var(--ink-2)]"}`}>{name}</Link>
@@ -63,14 +65,7 @@ export default async function PapanRuang({ searchParams }: { searchParams: Promi
       )}
       {r.error || b.error ? <p className="glass rounded-[24px] p-[var(--sp-card)] text-sm text-red-600">Papan ruang gagal dimuat. Muat ulang halaman ini.</p>
         : rooms.length ? <RoomBoard day={day} today={today} rooms={shown} uses={uses} noRoom={noRoom} canBook={canRooms} canSession={!!perms.jadwal?.write} back={href(day)} />
-        : (
-          <div className="glass flex flex-col items-center gap-3 rounded-[28px] p-10 text-center">
-            <DoorOpen size={28} className="text-[var(--color-gold-dk)]" />
-            <h2 className="text-lg font-bold" style={{ fontFamily: "var(--font-display)" }}>Belum ada ruang</h2>
-            <p className="max-w-md text-sm text-[var(--ink-2)]">Daftarkan ruang tiap Learning Center. Setelah itu sesi tatap muka bisa memesan ruang, dan dua kegiatan tidak bisa memakai ruang yang sama pada jam yang sama.</p>
-            {canRooms ? <GlassLink href="/ruang/new?_return=/papan-ruang" variant="primary"><Plus size={16} /> Tambah ruang</GlassLink> : <p className="text-sm text-[var(--ink-2)]">Yang bisa menambah: Pimpinan, Kepala Operasional, atau Manager Sekolah.</p>}
-          </div>
-        )}
+        : <EmptyState {...(await emptyInfo("ruang", "/papan-ruang"))} />}
     </div>
   );
 }

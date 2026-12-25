@@ -120,21 +120,21 @@ export function MonthGrid({ anchor, from, today, sessions, todos, agenda, meetin
           </div>
         </motion.div>
         <AnimatePresence mode="popLayout" initial={false}>
-          <motion.section key={sel} className="sec mt-[var(--sp-sub)]" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
-            <div className="sec-head">
-              <h3 className="sec-title text-[17px]">{fmtLong(sel)}</h3>
+          <motion.section key={sel} className="card glass mt-[var(--sp-gap)]" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
+            <div className="card-head">
+              <h3 className="card-title">{fmtLong(sel)}</h3>
               <div className="flex items-center gap-3">
                 {showAgenda && <button type="button" onClick={() => ds.open(sel)} className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-navy-2)] dark:text-[var(--color-academic)]"><CalendarDays size={13} /> Detail</button>}
                 {!onPrev && <Link href={week(sel)} className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--ink-2)]"><CalendarRange size={13} /> Minggu</Link>}
               </div>
             </div>
-            <div className="sec-body glass space-y-[var(--sp-item)]">
+            <div className="space-y-[var(--sp-item)]">
               {selDay.m.map((x) => <MeetChip key={x.id} a={x} onOpen={() => ds.open(sel, { agenda: x.id })} />)}
               {selDay.a.map((a) => <AgendaChip key={a.id} a={a} />)}
               {selDay.t.map((t) => <TodoChip key={t.id} t={t} onToggle={toggle} />)}
               {showTodos && <DayTodoAdd key={sel} date={sel} />}
               {selDay.s.map((s) => <SessLine key={s.id} s={s} />)}
-              {!selDay.a.length && !selDay.m.length && !selDay.t.length && !selDay.s.length && !showTodos && <p className="py-5 text-center text-sm text-[var(--ink-2)]">Tidak ada jadwal.</p>}
+              {!selDay.a.length && !selDay.m.length && !selDay.t.length && !selDay.s.length && !showTodos && <p className="text-sm text-[var(--ink-2)]">Belum ada jadwal di tanggal ini.</p>}
               {(showAgenda || (showSessions && canWrite)) && (
                 <div className="flex gap-2 pt-2">
                   {showAgenda && <button type="button" onClick={() => ds.open(sel, { agenda: "new" })} className="btn btn-sm flex-1"><CalendarPlus size={14} /> Agenda</button>}

@@ -1,4 +1,5 @@
 "use client";
+import { EmptyState } from "@/components/data/EmptyState";
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -80,13 +81,14 @@ export function ActivityView({ filter: f, people, feed, modules, all, now }: { f
     );
   };
 
+  const longer = { label: "Lihat 30 hari terakhir", icon: "CalendarRange", onClick: () => { setRange(null); go({ p: "30" }); } };
   return (
     <div>
       <PageHeader title="Log Aktivitas" subtitle={all ? "Siapa melakukan apa, dan kapan" : "Aktivitas Anda dan perubahan di modul yang bisa Anda buka"} icon="History">
         <button type="button" className="btn btn-sm max-sm:!w-10 max-sm:!px-0" onClick={save} disabled={saving} aria-label="Ekspor Excel" title="Ekspor log sesuai filter ke Excel">{saving ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}<span className="max-sm:hidden">Ekspor Excel</span></button>
       </PageHeader>
 
-      <div className="z-20 mb-[var(--sp-bar)] sm:sticky sm:top-[calc(var(--hdr)+6px)]">
+      <div className="z-20 mb-[var(--sp-head)] sm:sticky sm:top-[calc(var(--hdr)+6px)]">
         <div className="glass flex flex-wrap items-center gap-2 rounded-[24px] p-2" aria-busy={pending}>
           <div className="flex w-full rounded-full bg-black/[.04] p-0.5 sm:w-auto dark:bg-white/[.06]" role="group" aria-label="Periode">
             {SPANS.map(([k, l]) => {
@@ -109,35 +111,27 @@ export function ActivityView({ filter: f, people, feed, modules, all, now }: { f
         </div>
       </div>
 
-      <div className={clsx("gap-[var(--sp-side)] transition-opacity lg:grid lg:grid-cols-[270px_minmax(0,1fr)] lg:items-start", pending && "opacity-60")}>
+      <div className={clsx("gap-[var(--sp-gap)] transition-opacity lg:grid lg:grid-cols-[270px_minmax(0,1fr)] lg:items-start", pending && "opacity-60")}>
         <nav aria-label="Pilih orang" className="glass rounded-[24px] p-3 max-lg:contents lg:sticky lg:top-[calc(var(--hdr)+74px)] lg:max-h-[calc(100dvh-var(--hdr)-100px)] lg:overflow-y-auto">
-          <div ref={strip} className="no-scrollbar max-lg:-mx-[var(--sp-page)] max-lg:mb-[var(--sp-bar)] max-lg:flex max-lg:gap-2 max-lg:overflow-x-auto max-lg:px-[var(--sp-page)] lg:space-y-0.5">
+          <div ref={strip} className="no-scrollbar max-lg:-mx-[var(--sp-page)] max-lg:mb-[var(--sp-head)] max-lg:flex max-lg:gap-2 max-lg:overflow-x-auto max-lg:px-[var(--sp-page)] lg:space-y-0.5">
             {row(null)}
             {people.map(row)}
           </div>
         </nav>
         <div className="min-w-0">
-          {(person || !f.orang) && !filtered && <Overview filter={f} people={people} person={person} now={now} />}
+          {(person || !f.orang) && !filtered && !!feed.entries.length && <Overview filter={f} people={people} person={person} now={now} />}
           {filtered && (
-            <div className="mb-[var(--sp-head)] flex flex-wrap items-center gap-2 px-1 text-[13.5px]">
+            <div className="mb-[var(--sp-head)] flex flex-wrap items-center gap-2 text-[13.5px]">
               <span className="text-[var(--ink-2)]">{person ? person.name : "Semua orang"}, {spanLabel(f)}:</span>
               {f.jenis && <button type="button" className="btn btn-sm" onClick={() => go({ jenis: undefined })} aria-label="Hapus filter jenis">{KINDS.find(([k]) => k === f.jenis)?.[1]} <X size={13} /></button>}
               {f.modul && <button type="button" className="btn btn-sm" onClick={() => go({ modul: undefined })} aria-label="Hapus filter modul">{MODULE_LABEL[f.modul]} <X size={13} /></button>}
             </div>
           )}
           <Timeline key={filterHref(f) + (feed.entries[0]?.id ?? "")} filter={f} feed={feed} people={people} solo={!!person} empty={
-            <div className="glass rounded-[24px] px-6 py-10 text-center">
-              <p className="text-[16px] font-bold" style={{ fontFamily: "var(--font-display)" }}>{feed.error ? "Log aktivitas gagal dimuat" : "Belum ada aktivitas"}</p>
-              <p className="mx-auto mt-1 max-w-md text-sm text-[var(--ink-2)]">
-                {feed.error ? "Periksa koneksi internet, lalu muat ulang halaman ini." : `${person ? person.name : "Tidak ada orang"} ${person ? "tidak tercatat melakukan" : "yang tercatat melakukan"} ${filtered ? "aktivitas yang cocok dengan filter ini" : "apa pun"}, ${spanLabel(f)}.`}
-              </p>
-              <div className="mt-4 flex flex-wrap justify-center gap-2">
-                {feed.error ? <button type="button" className="btn btn-sm btn-primary" onClick={() => start(() => router.refresh())}>Muat ulang</button> : <>
-                  {filtered && <button type="button" className="btn btn-sm btn-primary" onClick={() => go({ modul: undefined, jenis: undefined })}>Hapus filter</button>}
-                  {f.p !== "30" && <button type="button" className="btn btn-sm" onClick={() => { setRange(null); go({ p: "30" }); }}>Lihat 30 hari terakhir</button>}
-                </>}
-              </div>
-            </div>
+            <EmptyState icon="History" title={feed.error ? "Log aktivitas gagal dimuat" : "Belum ada aktivitas"}
+              text={feed.error ? "Periksa koneksi internet, lalu muat ulang halaman ini." : `${filtered ? "Tidak ada aktivitas yang cocok dengan filter ini" : "Belum ada yang tercatat"}${person ? ` untuk ${person.name}` : ""}, ${spanLabel(f)}.`}
+              primary={feed.error ? { label: "Muat ulang", onClick: () => start(() => router.refresh()) } : filtered ? { label: "Hapus filter", icon: "X", onClick: () => go({ modul: undefined, jenis: undefined }) } : f.p !== "30" ? longer : undefined}
+              more={!feed.error && filtered && f.p !== "30" ? [longer] : undefined} />
           } />
         </div>
       </div>

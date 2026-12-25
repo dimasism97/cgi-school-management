@@ -24,7 +24,8 @@ import { tgl } from "@/lib/format";
 import { FONTS, SIZES, TEXT_COLORS, MARK_COLORS, CELL_COLORS } from "@/lib/office/extensions";
 import type { FSheet } from "@/lib/office/xlsx";
 import { Chip, Pop, MenuItem, Swatches, useEdTick, DocSurface, FindBar, StatusBar, useOutline, Outline, VersionsPanel, type Ver } from "./parts";
-import { useDocEditor, exportDocx, TableGrid, LinkForm, KOP } from "./DocEditor";
+import { KOP } from "@/lib/office/starters";
+import { useDocEditor, exportDocx, TableGrid, LinkForm } from "./DocEditor";
 import { useDocSession } from "./session";
 
 const SheetEditor = dynamic(() => import("./SheetEditor").then((m) => m.SheetEditor), {

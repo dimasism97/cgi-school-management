@@ -7,6 +7,8 @@ import { Avatar } from "@/components/files/Avatar";
 import { StifinBadge } from "@/components/stifin/StifinBadge";
 import { WaIcon } from "@/components/contact/WaIcon";
 import { waLink } from "@/lib/wa";
+import { EmptyLine, EmptyState } from "@/components/data/EmptyState";
+import { emptyFor } from "@/lib/empty";
 import { FindForm, type FindStudent } from "@/components/teachers/FindForm";
 import { matchTeachers, weeklyDates, type Match, type MatchSession, type MatchTeacher, type Want } from "@/lib/match";
 import { DAY_NAMES, gridText, cleanGrid } from "@/lib/availability";
@@ -75,7 +77,7 @@ export default async function CariPendidik({ searchParams }: { searchParams: Pro
           {m.t.stifin_type && <StifinBadge type={m.t.stifin_type} drive={m.t.stifin_drive} who={m.t.full_name} compact />}
         </div>
         {m.checks.length > 0 && (
-          <ul className="mt-[var(--sp-bar)] grid gap-x-4 gap-y-1.5 text-[13px] sm:grid-cols-2">
+          <ul className="mt-[var(--sp-head)] grid gap-x-4 gap-y-1.5 text-[13px] sm:grid-cols-2">
             {m.checks.map((c) => (
               <li key={c.key} className="flex gap-2">
                 {c.ok ? <Check size={15} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-label="Cocok" /> : c.ok === null ? <HelpCircle size={15} className="mt-0.5 shrink-0 text-[var(--ink-2)]" aria-label="Belum diketahui" /> : <X size={15} className="mt-0.5 shrink-0 text-red-600 dark:text-red-400" aria-label="Tidak cocok" />}
@@ -84,11 +86,11 @@ export default async function CariPendidik({ searchParams }: { searchParams: Pro
             ))}
           </ul>
         )}
-        <p className="mt-[var(--sp-bar)] text-xs text-[var(--ink-2)]">
+        <p className="mt-[var(--sp-head)] text-xs text-[var(--ink-2)]">
           {[canSess ? (m.hours ? `Rata-rata ${m.hours.toLocaleString("id-ID")} jam mengajar per minggu` : "Belum ada jadwal 4 minggu ini") : null, m.t.rate_per_hour ? `${rupiah(m.t.rate_per_hour)} per jam` : null, !day && free ? `Tersedia ${free}` : null, !free && m.t.availability ? m.t.availability : null].filter(Boolean).join(" · ")}
         </p>
         {tip && <p className="mt-2 text-xs text-[var(--ink-2)]"><b className="text-[var(--ink)]">Saran STIFIn.</b> {tip}</p>}
-        <div className="mt-auto flex items-center gap-2 pt-[var(--sp-bar)]">
+        <div className="mt-auto flex items-center gap-2 pt-[var(--sp-head)]">
           {perms.jadwal?.write && <Link href={sessHref(m)} className={`btn btn-sm ${m.fits ? "btn-primary" : ""}`}><Plus size={14} /> Buat sesi</Link>}
           <Link href={`/kalender?v=minggu&src=umum&t=${m.t.id}${dates[0] ? `&d=${dates[0]}` : ""}`} className="btn btn-sm"><CalendarDays size={14} /> Jadwal</Link>
           {m.t.phone && <a href={waLink(m.t.phone, ask(m))} target="_blank" rel="noreferrer" className="btn btn-sm btn-icon btn-wa ml-auto" aria-label={`Tanya ${m.t.full_name} lewat WhatsApp`} title="Tanya kesediaan lewat WhatsApp"><WaIcon size={17} /></a>}
@@ -101,19 +103,19 @@ export default async function CariPendidik({ searchParams }: { searchParams: Pro
       <PageHeader title="Cari Pendidik" subtitle="Pilih kebutuhan sesi. Setiap hasil menampilkan alasan cocok atau tidaknya." context={asked ? `${yes.length} cocok` : undefined} icon="UserSearch" />
       <div className="sp-stack">
         <FindForm students={students.map(({ id, full_name, phase, learning_mode, city }) => ({ id, full_name, phase, learning_mode, city }))} from={from} />
-        <div className="sp-cols">
           <section>
-            <div className="sec-head px-1"><h2 className="sec-title">{asked ? "Cocok" : "Semua pendidik"} <span className="text-sm font-medium text-[var(--ink-2)]">{yes.length}</span></h2></div>
+            <div className="sec-head"><h2 className="sec-title">{asked ? "Cocok" : "Semua pendidik"} <span className="text-sm font-medium text-[var(--ink-2)]">{yes.length}</span></h2></div>
             {yes.length ? <ul className="sp-cards lg:grid-cols-2">{yes.map(card)}</ul>
-              : <p className="glass rounded-[24px] p-[var(--sp-card)] text-sm text-[var(--ink-2)]">{all.length ? "Tidak ada yang memenuhi semua kebutuhan. Coba hari atau jam lain, atau lihat pilihan di bawah beserta alasannya." : "Belum ada pendidik aktif. Tambahkan lewat menu Pendidik."}</p>}
+              : !all.length ? <EmptyState {...emptyFor("pendidik", perms)} title="Belum ada pendidik aktif" />
+              : <div className="glass rounded-[24px] p-[var(--sp-card)]"><EmptyLine text="Tidak ada yang memenuhi semua kebutuhan ini. Di bawah ada yang mendekati, lengkap dengan alasannya."
+                  action={sp.hari || sp.jam ? { label: "Cari tanpa hari dan jam", icon: "CalendarDays", href: `/cari-pendidik?${new URLSearchParams(Object.entries(sp).filter(([k, v]) => v && !["hari", "jam", "lama", "mulai", "minggu"].includes(k)) as [string, string][])}` } : null} /></div>}
           </section>
           {no.length > 0 && (
             <section>
-              <div className="sec-head px-1"><h2 className="sec-title">Kurang cocok <span className="text-sm font-medium text-[var(--ink-2)]">{no.length}</span></h2></div>
+              <div className="sec-head"><h2 className="sec-title">Kurang cocok <span className="text-sm font-medium text-[var(--ink-2)]">{no.length}</span></h2></div>
               <ul className="sp-cards lg:grid-cols-2">{no.map(card)}</ul>
             </section>
           )}
-        </div>
       </div>
     </div>
   );

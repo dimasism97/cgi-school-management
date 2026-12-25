@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { Check, DoorOpen, Loader2 } from "lucide-react";
 import { assignRoom, roomOptions, type RoomOption } from "@/app/(console)/room-actions";
+import { EmptyLine } from "@/components/data/EmptyState";
 import { BottomSheet } from "@/components/shell/BottomSheet";
 import { askConfirm } from "@/components/glass/Confirm";
 import { useToast } from "@/components/glass/Toast";
@@ -101,10 +102,10 @@ export function RoomSheet({ session, open, onClose }: { session: SessionForRoom 
   const many = new Set((rooms ?? []).map((r) => r.location_id)).size > 1;
   return (
     <BottomSheet open={open} onClose={onClose} title="Pilih ruang">
-      {session && <p className="pb-[var(--sp-bar)] text-sm text-[var(--ink-2)]">{session.title ? `${session.title}, ` : ""}{hmDot(session.starts_at)}–{hmDot(session.ends_at)}</p>}
+      {session && <p className="pb-[var(--sp-head)] text-sm text-[var(--ink-2)]">{session.title ? `${session.title}, ` : ""}{hmDot(session.starts_at)}–{hmDot(session.ends_at)}</p>}
       {err && <p className="py-4 text-sm text-red-600 dark:text-red-400">{err}</p>}
       {!rooms && !err && <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-14 animate-pulse rounded-2xl bg-[var(--ink)]/5" />)}</div>}
-      {rooms && !rooms.length && !err && <p className="py-4 text-sm text-[var(--ink-2)]">{loc ? "Lokasi sesi ini belum punya ruang terdaftar." : "Belum ada ruang terdaftar. Tambahkan lewat Papan Ruang."}</p>}
+      {rooms && !rooms.length && !err && <EmptyLine className="py-[var(--sp-head)]" text={loc ? "Lokasi sesi ini belum punya ruang terdaftar." : "Belum ada ruang terdaftar."} second={{ label: "Buka Papan Ruang", icon: "DoorOpen", href: "/papan-ruang" }} />}
       <ul className="space-y-[var(--sp-item)]">
         {rooms?.map((r) => (
           <li key={r.id}>
@@ -120,7 +121,7 @@ export function RoomSheet({ session, open, onClose }: { session: SessionForRoom 
           </li>
         ))}
       </ul>
-      {session?.location_id && !all && <button type="button" className="btn btn-sm mt-[var(--sp-bar)]" onClick={() => setAll(true)}>Tampilkan ruang di lokasi lain</button>}
+      {session?.location_id && !all && <button type="button" className="btn btn-sm mt-[var(--sp-head)]" onClick={() => setAll(true)}>Tampilkan ruang di lokasi lain</button>}
     </BottomSheet>
   );
 }
@@ -140,7 +141,7 @@ export function RoomCard({ session, room, canWrite }: { session: SessionForRoom;
     }
   };
   return (
-    <div className="glass mb-[var(--sp-bar)] flex flex-wrap items-center gap-2 rounded-[22px] p-[var(--sp-kpi)]">
+    <div className="glass mb-[var(--sp-gap)] flex flex-wrap items-center gap-2 rounded-[24px] p-[var(--sp-card)]">
       <DoorOpen size={18} className="shrink-0 text-[var(--ink-2)]" />
       <span className="mr-auto min-w-0 text-sm">{room ? <><b>{room.name}</b> <span className="text-[var(--ink-2)]">{room.location}</span></> : <span className="text-[var(--ink-2)]">Sesi ini belum punya ruang</span>}</span>
       {canWrite && room && <button type="button" className="btn btn-sm" onClick={release}>Lepas</button>}

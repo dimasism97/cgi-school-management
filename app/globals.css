@@ -576,49 +576,51 @@ html.intro .login-page :is(.login-head, .login-sheet) { animation-play-state: pa
   .login-page :is(.rb, .login-lock, .login-head, .login-sheet) { animation: none; }
 }
 
-/* ---------- spacing: one scale for every screen ----------
-   Distance says what belongs together. Three levels, each about twice the one before:
-     1 close   things of one group                          --sp-gap   cards of one kind        --sp-head  title → its content
-                                                            --sp-bar   filters / tabs → what they control
-     2 near    blocks with their own title, same topic      --sp-sub
-     3 far     a new topic starts                           --sp-sec
-   Around them:
-     --sp-page  screen edge → content (phones)      --sp-win   window edge → content (wide screens)
-     --sp-top   page title → first block            --sp-side  blocks standing side by side
-     --sp-card  card edge → content                 --sp-kpi   the same, for small number cards
-     --sp-row / --sp-line / --sp-cell  above and below the text of a row, a list item, a table cell
-     --sp-field / --sp-label  form field → next field, label → its field
-     --sp-item / --sp-tile  small cards in one list (to-dos, sessions, board cards): between them, inside them
-   Use the classes below (or these variables), never a loose mb-3 between blocks. */
+/* ---------- spacing: one rule for every screen ----------
+   Distance says what belongs together, and the title says the same thing as the distance.
+
+              phone   wide
+     near       8       8    inside one thing: icon and text, label and field, chips            --sp-item
+     mid       16      24    inside one topic: card to card, card edge to content               --sp-gap (= --sp-card)
+     far       40      56    a new topic starts                                                 --sp-sec
+
+     Title above the cards (.sec-title)  = a new topic: always far from what is above it, 16 from its content (--sp-head).
+     Title inside a card  (.card-title)  = part of that topic: the card keeps the mid distance to its neighbours.
+     Under a tab or a page title never repeat the same words as a title.
+
+   So: never two .sec-title at different distances, never a .sec-title for a card that stands beside another card.
+     --sp-head  title or filter → what it belongs to (16)     --sp-part  parts inside one card or form, page title → first block (24)
+     --sp-row   above and below the text of a row, small card padding (16)     --sp-cell  table cell (12)
+     --sp-page  screen edge (phones, tablets)     --sp-win  window edge (≥1024px)
+   Everything sits on the 4/8 grid. Use these variables or the classes below between blocks, never a loose mb-3. */
 :root {
-  --sp-gap: 12px; --sp-head: 12px; --sp-bar: 14px; --sp-sub: 24px; --sp-sec: 56px;
-  --sp-page: 20px; --sp-win: 40px; --sp-top: 20px; --sp-side: 24px;
-  --sp-card: 18px; --sp-kpi: 16px; --sp-row: 14px; --sp-line: 14px; --sp-cell: 14px; --sp-field: 20px; --sp-label: 8px;
-  --sp-title: 20px; --sp-nav: 44px; --sp-navsec: 28px; --sp-item: 8px; --sp-tile: 14px;
+  --sp-item: 8px; --sp-gap: 16px; --sp-sec: 40px;
+  --sp-head: 16px; --sp-part: 24px; --sp-row: 16px; --sp-cell: 12px; --sp-label: 8px;
+  --sp-card: var(--sp-gap); --sp-page: 16px; --sp-win: 40px;
+  --sp-title: 18px; --sp-nav: 44px;
 }
-@media (min-width: 640px) { :root {
-  --sp-gap: 16px; --sp-head: 14px; --sp-bar: 16px; --sp-sub: 28px; --sp-sec: 64px;
-  --sp-top: 24px; --sp-card: 24px; --sp-kpi: 20px; --sp-field: 24px; --sp-title: 21px;
-} }
+@media (min-width: 640px) { :root { --sp-gap: 24px; --sp-sec: 56px; --sp-page: 24px; --sp-title: 21px; } }
 @media (min-width: 1024px) { :root { --sp-nav: 40px; } }
 @layer components {
-  .sp-stack { display: flex; flex-direction: column; gap: var(--sp-sec); } /* topics under each other; each child is one group */
+  .sp-stack { display: flex; flex-direction: column; gap: var(--sp-sec); } /* topics under each other */
   .sp-stack > :empty { display: none; }
   .sp-cols, .sp-cards, .sp-fields { display: grid; grid-template-columns: minmax(0, 1fr); } /* one column that may never grow past the screen */
-  .sp-cols { gap: var(--sp-sub) var(--sp-side); } /* titled blocks of one topic, beside or under each other */
-  .sp-cards { gap: var(--sp-gap); }
-  .sp-fields { gap: var(--sp-field) 20px; }
+  .sp-cols, .sp-cards { gap: var(--sp-gap); } /* cards of one topic; one gutter everywhere, so column edges line up down the page */
+  .sp-fields { gap: var(--sp-part) var(--sp-gap); }
   .sp-bleed { margin-inline: calc(var(--sp-page) * -1); padding-inline: var(--sp-page); }
-  /* a section: the title stands above, the card holds the content */
+  /* a topic: the title stands above its cards */
   .sec { display: flex; flex-direction: column; }
   .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: var(--sp-head); }
-  .sec > .sec-head { padding-inline: 4px; }
-  .sec-head > .btn { flex-shrink: 0; }
-  @media (min-width: 1024px) { .sp-cols > .sec > .sec-head > .btn { margin-block: -6px; } } /* a button must not push its card below the one beside it */
-  .sec-title { display: flex; min-width: 0; align-items: center; gap: 8px; font: 700 var(--sp-title)/1.25 var(--font-display); letter-spacing: -.01em; }
+  .sec-head > .btn { flex-shrink: 0; margin-block: -6px; } /* a button must not push the cards away from the title */
+  .sec-title { display: flex; min-width: 0; align-items: center; gap: var(--sp-item); font: 700 var(--sp-title)/1.25 var(--font-display); letter-spacing: -.01em; }
   .sec-body { flex: 1; border-radius: 24px; padding: var(--sp-card); }
+  /* a card of a topic: the title stands inside */
+  .card { display: flex; flex-direction: column; min-width: 0; border-radius: 24px; padding: var(--sp-card); }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: var(--sp-head); }
+  .card-head > .btn { flex-shrink: 0; margin-block: -6px; }
+  .card-title { display: flex; min-width: 0; align-items: center; gap: var(--sp-item); font: 700 16px/1.3 var(--font-display); letter-spacing: -.005em; }
   /* a list: tools above, rows in the card, paging below */
-  .list-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: var(--sp-bar); }
+  .list-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-item); margin-bottom: var(--sp-head); }
   .list-body { border-radius: 24px; }
-  .list-foot { padding: 12px 4px 0; }
+  .list-foot { padding: var(--sp-head) 0 0; }
 }

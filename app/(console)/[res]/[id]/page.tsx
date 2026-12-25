@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { getRes, RES } from "@/lib/resources";
+import { emptyChild } from "@/lib/empty";
 import { getMe, getRow, labelOf, listRows, resolveRefs } from "@/lib/data";
 import { display, rupiah, tgl } from "@/lib/format";
 import { PageHeader } from "@/components/data/PageHeader";
@@ -63,18 +64,18 @@ export default async function DetailPage({ params, searchParams }: { params: Pro
       <Crumb path={`/${key}/${id}`} label={label} />
       <PageHeader morphId={id} title={label} context={res.title} dockMedia={key === "siswa" || key === "pendidik" ? <Avatar path={(row.photo_path as string) ?? null} name={String(row.full_name || label)} size={32} /> : undefined}
          subtitle={`${res.singular}${res.subtitle ? " · " + res.subtitle(row) : ""}`} icon={res.icon}
-        media={key === "siswa" || key === "pendidik" ? <PhotoEdit kind={key} id={id} path={(row.photo_path as string) ?? null} name={String(row.full_name || label)} canWrite={canWrite} size={56} /> : undefined}>
+        media={key === "siswa" || key === "pendidik" ? <PhotoEdit kind={key} id={id} path={(row.photo_path as string) ?? null} name={String(row.full_name || label)} canWrite={canWrite} size={56} /> : undefined}
+        chips={<>
+          {statusVal && <Chip value={statusVal} />}
+          {row.is_demo === true && <span className="chip chip-violet">DATA CONTOH</span>}
+          {key === "tagihan" && <span className="chip chip-blue">Sisa {rupiah(Number(row.total) - Number(row.paid))}</span>}
+        </>}>
+        <span className="hidden md:inline-flex"><PrevNext resKey={key} id={id} /></span>
         <RecordActions resKey={key} id={id} flags={{ canWrite, isPimpinan: profile.role === "pimpinan", row }} />
       </PageHeader>
       <DetailBar resKey={key} id={id} row={row} canWrite={canWrite} phone={phone} printHref={printHref} />
-      <div className="mb-[var(--sp-bar)] flex flex-wrap items-center gap-2">
-        {statusVal && <Chip value={statusVal} />}
-        {row.is_demo === true && <span className="chip chip-violet">DATA CONTOH</span>}
-        {key === "tagihan" && <span className="chip chip-blue">Sisa {rupiah(Number(row.total) - Number(row.paid))}</span>}
-        <span className="ml-auto hidden md:inline-flex"><PrevNext resKey={key} id={id} /></span>
-      </div>
       {key === "tagihan" && Number(row.total) > 0 && (
-        <div className="pane mb-[var(--sp-bar)] rounded-[22px] p-[var(--sp-kpi)]">
+        <div className="card glass mb-[var(--sp-gap)]">
           <div className="mb-2 flex items-baseline justify-between gap-3 text-sm">
             <span><b className="tabular-nums">{rupiah(Number(row.paid ?? 0))}</b> <span className="text-[var(--ink-2)]">dari {rupiah(Number(row.total))}</span></span>
             <span className="font-semibold tabular-nums">{Math.min(100, Math.round((Number(row.paid ?? 0) / Number(row.total)) * 100))}%</span>
@@ -82,9 +83,9 @@ export default async function DetailPage({ params, searchParams }: { params: Pro
           <PayBar paid={Number(row.paid ?? 0)} total={Number(row.total)} className="!h-2.5" />
         </div>
       )}
-      {ruang === "gagal" && <p role="status" className="mb-[var(--sp-bar)] rounded-2xl bg-amber-400/20 px-4 py-3 text-sm">Sesi tersimpan, tetapi ruangnya keburu dipakai kegiatan lain. Pilih ruang lain di bawah.</p>}
+      {ruang === "gagal" && <p role="status" className="mb-[var(--sp-gap)] rounded-2xl bg-amber-400/20 px-4 py-3 text-sm">Sesi tersimpan, tetapi ruangnya keburu dipakai kegiatan lain. Pilih ruang lain di bawah.</p>}
       {!summary && <Extras resKey={key} row={row} />}
-      {key === "jadwal" && <div className="mb-[var(--sp-bar)]"><AttendanceBar id={id} value={(row.attendance as string) ?? null} canWrite={!!perms.jadwal?.write} /></div>}
+      {key === "jadwal" && <div className="mb-[var(--sp-gap)]"><AttendanceBar id={id} value={(row.attendance as string) ?? null} canWrite={!!perms.jadwal?.write} /></div>}
       <DetailTabs tabs={tabs} initial={tab} panels={{
         ...(summary ? { "sec-ringkasan": <Extras resKey={key} row={row} /> } : {}),
         ...(key === "pendidik" ? { "sec-ketersediaan": <Availability id={id} row={row} canWrite={canWrite} /> } : {}),
@@ -93,7 +94,7 @@ export default async function DetailPage({ params, searchParams }: { params: Pro
           const fs = res.fields.filter((f) => (f.section ?? "Data") === sec);
           return [slug(sec), (
             <section key={sec} className="sec">
-              <div className="sec-head"><h2 className="sec-title">{sec}</h2></div>
+              <h2 className="sr-only">{sec}</h2>
               <div className="sec-body glass"><dl className="sp-fields sm:grid-cols-2 lg:grid-cols-3">
                 {fs.map((f) => {
                   const v = row[f.name];
@@ -121,17 +122,18 @@ export default async function DetailPage({ params, searchParams }: { params: Pro
           <PersonSchedule key={c.res} who={key} id={id} name={String(row.nickname || row.full_name || label)} fullName={String(row.full_name || label)} total={count} canWrite={canWrite} canShare={!!perms.jadwal?.read} />
         ) : (
           <section key={c.res}>
-            <div className="sec-head px-1">
-              <h2 className="sec-title">{c.title} <span className="ml-1 text-sm font-medium text-[var(--ink-2)]">{count}</span></h2>
-              {canWrite && <Link href={`/${c.res}/new?${c.fk}=${id}&_return=/${key}/${id}`} className="btn btn-sm"><Plus size={14} /> Tambah</Link>}
+            <div className={count ? "sec-head" : "sr-only"}>
+              <h2 className="text-sm text-[var(--ink-2)]"><span className="sr-only">{c.title}: </span>{count ? `${count} data` : ""}</h2>
+              {canWrite && count > 0 && <Link href={`/${c.res}/new?${c.fk}=${id}&_return=/${key}/${id}`} className="btn btn-sm"><Plus size={14} /> Tambah</Link>}
             </div>
-            <ListView resKey={cr.key} rows={rows} refs={crefs} count={count} page={1} pageSize={50} compact hideCols={[c.fk]} />
+            <ListView resKey={cr.key} rows={rows} refs={crefs} count={count} page={1} pageSize={50} compact hideCols={[c.fk]}
+              emptyLine={emptyChild(cr.key, label, canWrite ? `/${c.res}/new?${c.fk}=${id}&_return=/${key}/${id}` : null)} />
           </section>
         )])),
         "sec-riwayat": (
           <>
             <History resKey={key} id={id} />
-            <p className="mt-4 px-1 text-xs text-[var(--ink-2)]">Dibuat {display({ name: "x", label: "", type: "datetime" }, row.created_at)} · diperbarui {display({ name: "x", label: "", type: "datetime" }, row.updated_at)}</p>
+            <p className="mt-[var(--sp-head)] text-xs text-[var(--ink-2)]">Dibuat {display({ name: "x", label: "", type: "datetime" }, row.created_at)} · diperbarui {display({ name: "x", label: "", type: "datetime" }, row.updated_at)}</p>
           </>
         ),
       }} />
@@ -153,10 +155,9 @@ async function Extras({ resKey, row }: { resKey: string; row: R }) {
     const tip = pairingTip(t?.stifin_type, str(row.stifin_type));
     return (
       <div className="sp-cols lg:grid-cols-2">
-        <section className="sec">
-          <div className="sec-head"><h2 className="sec-title">Profil STIFIn keluarga</h2></div>
-          <div className="sec-body glass">
-          <ul className="space-y-2.5 text-sm">
+        <section className="card glass">
+          <div className="card-head"><h2 className="card-title">Profil STIFIn keluarga</h2></div>
+          <ul className="space-y-3 text-sm">
             {[
               { who: `Siswa · ${name}`, t: str(row.stifin_type), d: str(row.stifin_drive) },
               { who: `${str(row.guardian_relation) ?? "Wali"} · ${str(row.guardian_name) ?? "—"}`, t: str(row.guardian_stifin_type), d: str(row.guardian_stifin_drive) },
@@ -166,8 +167,8 @@ async function Extras({ resKey, row }: { resKey: string; row: R }) {
               <li key={p.who} className="flex items-center justify-between gap-3"><span className="min-w-0 truncate">{p.who}</span><StifinBadge type={p.t} drive={p.d} who={p.who} /></li>
             ))}
           </ul>
-          {tip && <p className="mt-3 rounded-2xl bg-[var(--color-gold)]/10 p-3 text-xs">💡 {tip}</p>}
-          {!row.stifin_type && <p className="mt-3 text-xs text-[var(--ink-2)]">Belum ada hasil tes STIFIn siswa. Isi lewat tombol Edit.</p>}</div>
+          {tip && <p className="mt-[var(--sp-head)] rounded-2xl bg-[var(--color-gold)]/10 p-3 text-xs">{tip}</p>}
+          {!row.stifin_type && <p className="mt-3 text-xs text-[var(--ink-2)]">Belum ada hasil tes STIFIn siswa. Isi lewat tombol Edit.</p>}
         </section>
         <ContactCard siswa={name} title="Hubungi orang tua" people={[
           { role: str(row.guardian_relation) ?? "Wali utama", name: str(row.guardian_name), phone: str(row.guardian_phone), email: str(row.guardian_email) },
@@ -194,7 +195,7 @@ async function Extras({ resKey, row }: { resKey: string; row: R }) {
       {onsite && <RoomCard session={{ id: String(row.id), starts_at: String(row.starts_at), ends_at: String(row.ends_at), location_id: str(row.location_id), title: str(row.subject) ?? "Sesi" }}
         room={room ? { id: room.id, name: room.name, location: room.location?.name ?? "" } : null} canWrite={!!perms.jadwal?.write} />}
       {row.meeting_link ? (
-      <div className="glass mb-[var(--sp-bar)] flex flex-wrap items-center gap-2 rounded-[22px] p-[var(--sp-kpi)]">
+      <div className="glass mb-[var(--sp-gap)] flex flex-wrap items-center gap-2 rounded-[24px] p-[var(--sp-card)]">
         <span className="mr-auto text-sm text-[var(--ink-2)]">Sesi online — bergabung dengan satu klik</span>
         <JoinButton link={String(row.meeting_link)} starts={String(row.starts_at)} ends={str(row.ends_at)} />
         <CopyLink link={String(row.meeting_link)} />
@@ -213,7 +214,7 @@ async function Extras({ resKey, row }: { resKey: string; row: R }) {
     if (!s) return null;
     const sent = row.status === "terkirim", portal = !!count;
     return (
-      <div className="glass mb-[var(--sp-bar)] flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[22px] p-[var(--sp-kpi)]">
+      <div className="glass mb-[var(--sp-gap)] flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[24px] p-[var(--sp-card)]">
         <span className="mr-auto min-w-0 text-sm">
           <b className="block">{sent ? `Sudah dikirim${row.sent_at ? ` ${tgl(String(row.sent_at))}` : ""}` : "Siap dikirim ke orang tua"}</b>
           <span className="text-[13px] text-[var(--ink-2)]">{!s.guardian_phone ? "Nomor WhatsApp wali belum diisi di data siswa." : portal ? "Pesan berisi tautan ke laporan ini di portal orang tua." : "Orang tua belum punya akun portal. Cetak sebagai PDF, lalu lampirkan di WhatsApp."}</span>
@@ -228,7 +229,7 @@ async function Extras({ resKey, row }: { resKey: string; row: R }) {
     if (!s?.guardian_phone) return null;
     const sisa = Number(row.total ?? 0) - Number(row.paid ?? 0);
     const text = `Halo ${s.guardian_name ?? "Bapak/Ibu"}, kami dari CGI Homeschool menginformasikan tagihan ${row.description ?? "SPP"} ${s.nickname || s.full_name} nomor ${row.number ?? ""} sebesar Rp${sisa.toLocaleString("id-ID")} dengan jatuh tempo ${String(row.due_date ?? "").split("-").reverse().join("/")}. Terima kasih 🙏`;
-    return sisa > 0 ? <div className="mb-[var(--sp-bar)] flex flex-wrap items-center gap-2"><span className="text-sm text-[var(--ink-2)]">Kirim pengingat ke {s.guardian_name ?? "wali"}:</span><WaButton phone={s.guardian_phone} text={text} label="Pengingat via WhatsApp" /></div> : null;
+    return sisa > 0 ? <div className="mb-[var(--sp-gap)] flex flex-wrap items-center gap-2"><span className="text-sm text-[var(--ink-2)]">Kirim pengingat ke {s.guardian_name ?? "wali"}:</span><WaButton phone={s.guardian_phone} text={text} label="Pengingat via WhatsApp" /></div> : null;
   }
   return null;
 }
@@ -261,7 +262,7 @@ async function History({ resKey, id }: { resKey: string; id: string }) {
   const fieldOf = (n: string) => res.fields.find((f) => f.name === n);
   return (
     <section className="sec">
-      <div className="sec-head"><h2 className="sec-title">Riwayat perubahan</h2></div>
+      <h2 className="sr-only">Riwayat perubahan</h2>
       <div className="sec-body glass">
       {!items.length ? <p className="text-sm text-[var(--ink-2)]">Belum ada riwayat tercatat.</p> : (
         <ol className="relative space-y-4 border-l border-[var(--line)] pl-5">

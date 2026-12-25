@@ -39,7 +39,7 @@ export default async function PortalReport({ params }: { params: Promise<{ id: s
         <h1 className="mt-0.5 text-[28px] leading-tight" style={{ fontFamily: "var(--font-serif)" }}>{r.student_name}</h1>
         <p className="mt-1 text-[13.5px] text-[var(--color-silver)]">{[r.term, `Diterbitkan ${date}`].filter(Boolean).join(" · ")}</p>
       </header>
-      <div className="mt-[var(--sp-top)] space-y-[var(--sp-gap)]">
+      <div className="mt-[var(--sp-part)] space-y-[var(--sp-gap)]">
         {SECTIONS.filter(([k]) => r[k]).map(([k, label]) => (
           <section key={k} className="glass rounded-[24px] p-[var(--sp-card)] break-inside-avoid">
             <h2 className="text-[12px] font-bold tracking-[0.1em] text-[var(--color-gold-dk)] uppercase dark:text-[var(--color-gold)]" style={{ fontFamily: "var(--font-display)" }}>{label}</h2>

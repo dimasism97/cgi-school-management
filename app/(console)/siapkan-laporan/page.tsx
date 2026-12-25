@@ -3,6 +3,8 @@ import { getMe } from "@/lib/data";
 import { PageHeader } from "@/components/data/PageHeader";
 import { NoAccess } from "@/components/data/NoAccess";
 import { GlassLink } from "@/components/glass/GlassButton";
+import { EmptyState } from "@/components/data/EmptyState";
+import { emptyFor } from "@/lib/empty";
 import { ReportBatch, type BatchRow } from "@/components/reports/ReportBatch";
 import { defaultReport, isBlank, isPeriod, PART_NAME, PARTS, PERIODS, reportTexts, sourceLine, toFill, type ReportSource, type ReportTexts } from "@/lib/report";
 import { jktToday } from "@/lib/calendar";
@@ -29,8 +31,7 @@ export default async function SiapkanLaporan({ searchParams }: { searchParams: P
   );
   if (!term) return (
     <div>{header}
-      <section className="glass rounded-[24px] p-[var(--sp-card)]"><p className="text-sm">Laporan dibuat per semester, dan belum ada semester yang tercatat.</p>
-        {perms.akademik.write && <GlassLink href="/semester/new?_return=/siapkan-laporan" variant="primary" className="mt-[var(--sp-bar)]">Tambah semester</GlassLink>}</section></div>
+      <EmptyState {...emptyFor("laporan", perms, "semester", "/siapkan-laporan")} /></div>
   );
   const [st, rp] = await Promise.all([
     supabase.from("students").select(S).is("deleted_at", null).eq("status", "aktif").order("full_name").limit(500),
@@ -59,8 +60,8 @@ export default async function SiapkanLaporan({ searchParams }: { searchParams: P
   return (
     <div>
       {header}
-      {src.error && <p className="mb-[var(--sp-bar)] rounded-2xl bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">Data nilai dan absensi gagal dibaca. Muat ulang halaman ini.</p>}
-      <ReportBatch key={`${term.id}-${period}`} terms={terms.map(({ id, name }) => ({ id, name }))} term={term.id} period={period} rows={rows} canWrite={!!perms.akademik.write} />
+      {src.error && <p className="mb-[var(--sp-head)] rounded-2xl bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">Data nilai dan absensi gagal dibaca. Muat ulang halaman ini.</p>}
+      {!rows.length ? <EmptyState {...emptyFor("laporan", perms, "siswa", "/siapkan-laporan")} /> : <ReportBatch key={`${term.id}-${period}`} terms={terms.map(({ id, name }) => ({ id, name }))} term={term.id} period={period} rows={rows} canWrite={!!perms.akademik.write} />}
     </div>
   );
 }

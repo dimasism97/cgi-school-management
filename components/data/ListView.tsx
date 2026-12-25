@@ -3,10 +3,9 @@ import { askConfirm, UNDO_HINT } from "@/components/glass/Confirm";
 import { Switch } from "@/components/glass/Switch";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import Link from "next/link";
 import { createPortal } from "react-dom";
 import { animate, motion, useMotionValue, useTransform } from "motion/react";
-import { Search, ChevronLeft, ChevronRight, Download, Inbox, SlidersHorizontal, ChevronRight as Chev, Pencil, Trash2, Columns3, X, Plus, Upload, Loader2, ChevronDown, Check } from "lucide-react";
+import { Search, ChevronLeft, ChevronRight, Download, SlidersHorizontal, ChevronRight as Chev, Pencil, Trash2, Columns3, X, Loader2, ChevronDown, Check } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { moreRows, bulkUpdate, bulkSoftDelete, bulkRestore } from "@/app/(console)/list-actions";
 import { useContextMenu } from "@/components/shell/ContextMenu";
@@ -27,6 +26,8 @@ import { morphFromCard } from "@/lib/morph";
 import { useUndoDelete } from "@/components/data/RecordActions";
 import { rememberListOrder } from "@/components/data/RecordExtras";
 import { haptic, usePrefs } from "@/lib/prefs";
+import { EmptyLine, EmptyState } from "@/components/data/EmptyState";
+import type { EmptyAction, EmptyInfo } from "@/lib/empty";
 
 type Row = Record<string, unknown>;
 const CHIP_FIELDS = new Set(["status", "stage", "attendance", "fee_status", "entry_status", "direction", "condition", "severity", "kind", "period", "approved", "is_active"]);
@@ -62,15 +63,16 @@ function SwipeCard({ enabled, open, onOpen, onEdit, onDelete, children, ...li }:
         onDragStart={() => { dragged.current = Date.now(); }}
         onDragEnd={(_, i) => { dragged.current = Date.now(); const o = i.offset.x < -50 || i.velocity.x < -400; if (o !== open) haptic(8); onOpen(o); if (!o) animate(x, 0, { type: "spring", stiffness: 520, damping: 42 }); else animate(x, -ACTIONS_W, { type: "spring", stiffness: 520, damping: 42 }); }}
         onClick={(e) => { if (Date.now() - dragged.current < 250) return; if (open) { e.stopPropagation(); onOpen(false); return; } (li.onClick as ((e: React.MouseEvent<HTMLElement>) => void) | undefined)?.(e as unknown as React.MouseEvent<HTMLElement>); }}
-        className="relative flex min-h-16 cursor-pointer touch-pan-y items-center gap-3 bg-[var(--th-bg)] px-[var(--sp-card)] py-[var(--sp-line)] active:bg-black/5 dark:active:bg-white/5">
+        className="relative flex min-h-16 cursor-pointer touch-pan-y items-center gap-3 bg-[var(--th-bg)] px-[var(--sp-card)] py-[var(--sp-row)] active:bg-black/5 dark:active:bg-white/5">
         {children}
       </motion.div>
     </motion.li>
   );
 }
 
-export function ListView({ resKey, rows, refs, count, page, pageSize, compact, hideSearch, basePath, hideCols, canWrite }:
-  { resKey: string; rows: Row[]; refs: Record<string, Record<string, string>>; count: number; page: number; pageSize: number; compact?: boolean; hideSearch?: boolean; basePath?: string; hideCols?: string[]; canWrite?: boolean }) {
+export function ListView({ resKey, rows, refs, count, page, pageSize, compact, hideSearch, basePath, hideCols, canWrite, empty, emptyLine }:
+  { resKey: string; rows: Row[]; refs: Record<string, Record<string, string>>; count: number; page: number; pageSize: number; compact?: boolean; hideSearch?: boolean; basePath?: string; hideCols?: string[]; canWrite?: boolean;
+    /** first run: this module has no data at all */ empty?: EmptyInfo | null; /** the same for a list inside a record */ emptyLine?: { text: string; action?: EmptyAction } }) {
   const res = RES[resKey];
   const router = useRouter();
   const toast = useToast();
@@ -299,6 +301,8 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
     } catch (e) { alertErr((e as Error).message); }
     setExporting(false);
   };
+  if (!rows.length && empty) return <EmptyState {...empty} />;
+  if (!rows.length && emptyLine) return <div className="glass rounded-[24px] p-[var(--sp-card)]"><EmptyLine {...emptyLine} /></div>;
   return (
     <div className="min-w-0">
       {!compact && (
@@ -351,17 +355,8 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
       )}
       <div onScroll={(e) => e.currentTarget.toggleAttribute("data-sx", e.currentTarget.scrollLeft > 2)} className={clsx("list-body glass scroll-thin overflow-x-auto transition-opacity", pending && "opacity-60")}>
         {rows.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 py-14 text-[var(--ink-2)]">
-            <Inbox size={28} className="opacity-50" />
-            <p className="text-sm">{hasQuery ? "Tidak ada data yang cocok dengan pencarian/filter." : `Belum ada ${res.singular.toLowerCase()}.`}</p>
-            {hasQuery && !compact && <button className="btn btn-sm mt-1" onClick={() => { setQ(""); start(() => router.replace(pathname)); }}><X size={14} /> Hapus filter</button>}
-            {!hasQuery && canWrite && !compact && (
-              <div className="mt-2 flex flex-wrap justify-center gap-2">
-                <Link href={`/${res.key}/new`} className="btn btn-primary btn-sm"><Plus size={14} /> Tambah {res.singular.toLowerCase()}</Link>
-                <Link href={`/${res.key}/impor`} className="btn btn-sm"><Upload size={14} /> Impor dari Excel</Link>
-              </div>
-            )}
-          </div>
+          <EmptyState bare icon="Search" title={hasQuery ? "Tidak ada yang cocok" : "Data belum tampil"} text={sp.get("q") ? `Tidak ada ${res.singular.toLowerCase()} dengan “${sp.get("q")}”${[...sp.keys()].some((k) => k.startsWith("f_")) ? " dan filter yang dipilih" : ""}.` : hasQuery ? `Tidak ada ${res.singular.toLowerCase()} dengan filter ini.` : "Muat ulang halaman ini."}
+            primary={hasQuery && !compact ? { label: "Hapus pencarian dan filter", icon: "X", onClick: () => { setQ(""); start(() => router.replace(pathname)); } } : undefined} />
         ) : (
           <>
           {/* phones: cards */}
@@ -378,7 +373,7 @@ export function ListView({ resKey, rows, refs, count, page, pageSize, compact, h
                   onDelete={() => { setSwiped(null); undoDelete(res.key, String(r.id), () => router.refresh()); }}
                   initial={firstPaint.current ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 10) * 0.02, duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
                   data-cv="" data-href={`/${res.key}/${r.id}`} data-ctx-title={titleOf(r) || res.singular}
-                  onClick={(e) => go(r, e.currentTarget)} className="flex min-h-16 cursor-pointer items-center gap-3 px-[var(--sp-card)] py-[var(--sp-line)] active:bg-black/5 dark:active:bg-white/5">
+                  onClick={(e) => go(r, e.currentTarget)} className="flex min-h-16 cursor-pointer items-center gap-3 px-[var(--sp-card)] py-[var(--sp-row)] active:bg-black/5 dark:active:bg-white/5">
                   {photos && <span data-morph-avatar className="inline-flex shrink-0 rounded-full"><Avatar path={r.photo_path as string | null} name={String(r.full_name ?? titleOf(r) ?? "")} size={40} /></span>}
                   <div className="min-w-0 flex-1">
                     <p data-morph-title className="truncate text-[15px] font-semibold">{titleOf(r) || "—"}</p>

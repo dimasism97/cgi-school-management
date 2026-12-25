@@ -32,7 +32,7 @@ export function NewDocBar({ folders }: { folders: string[] }) {
   };
 
   return (
-    <div className="glass grid grid-cols-2 gap-3 rounded-[24px] sm:flex sm:flex-wrap sm:items-center p-[var(--sp-kpi)]">
+    <div className="glass grid grid-cols-2 gap-[var(--sp-item)] rounded-[24px] sm:flex sm:flex-wrap sm:items-center p-[var(--sp-card)]">
       <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Judul dokumen baru" className="field col-span-2 min-w-48 flex-1" aria-label="Judul" />
       <input value={folder} onChange={(e) => setFolder(e.target.value)} list="folders" placeholder="Folder" className="field col-span-2 sm:!w-40" aria-label="Folder" />
       <datalist id="folders">{[...new Set(["Umum", "Surat", "Akademik", "Keuangan", "Mutu", "Notulen", ...folders])].map((f) => <option key={f} value={f} />)}</datalist>

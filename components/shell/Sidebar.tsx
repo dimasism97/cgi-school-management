@@ -62,7 +62,7 @@ export function Sidebar({ nav, collapsed, onToggle, mobileOpen, onClose }:
             )}
           </AnimatePresence>
         </div>
-        <nav className="scroll-thin flex flex-1 flex-col gap-[var(--sp-navsec)] overflow-y-auto px-2.5 pb-4">
+        <nav className="scroll-thin flex flex-1 flex-col gap-[var(--sp-part)] overflow-y-auto px-2.5 pb-4">
           {groups.map(([group, items]) => (
             <div key={group}>
               {!mini ? (

@@ -163,3 +163,27 @@ export async function todoBadge(): Promise<number> {
     .or(`and(or(owner.eq.${user.id},assigned_to.eq.${user.id}),or(my_day.eq.${today},due_date.lte.${today}))`);
   return count ?? 0;
 }
+
+/** Work waiting in the modules this person looks after, worded as tasks. Only asked for when a to-do list is empty. */
+export type Idea = { title: string; hint: string };
+export async function todoIdeas(): Promise<Idea[]> {
+  const { supabase, perms } = await getMe();
+  const today = todayJkt(), now = new Date().toISOString(), since = new Date(Date.now() - 14 * 864e5).toISOString();
+  const w = (m: string) => !!perms[m]?.write;
+  const n = { count: "exact" as const, head: true };
+  const none = Promise.resolve({ count: 0, data: [] as { child_name: string | null; parent_name: string | null }[] });
+  const [leads, att, bills, reports, complaints] = await Promise.all([
+    w("ppdb") ? supabase.from("leads").select("child_name, parent_name", { count: "exact" }).lte("next_followup", today).not("stage", "in", "(aktif,batal)").is("deleted_at", null).order("next_followup").limit(2) : none,
+    w("jadwal") ? supabase.from("sessions").select("id", n).gte("ends_at", since).lt("ends_at", now).is("attendance", null).neq("status", "batal").is("deleted_at", null) : none,
+    w("keuangan") ? supabase.from("invoices").select("id", n).lt("due_date", today).in("status", ["belum", "sebagian"]).is("deleted_at", null) : none,
+    w("akademik") ? supabase.from("reports").select("id", n).eq("status", "draft").is("deleted_at", null) : none,
+    w("layanan") ? supabase.from("complaints").select("id", n).is("resolved_on", null).is("deleted_at", null) : none,
+  ]);
+  const out: Idea[] = [];
+  if (complaints.count) out.push({ title: `Tindak lanjuti ${complaints.count} keluhan`, hint: "Belum selesai di Keluhan & Layanan" });
+  if (att.count) out.push({ title: `Isi absensi ${att.count} sesi`, hint: "Sudah berlangsung dalam 14 hari terakhir" });
+  for (const l of leads.data ?? []) out.push({ title: `Follow-up ${l.child_name ?? l.parent_name ?? "calon siswa"}`, hint: "Jadwal follow-up PPDB sudah tiba" });
+  if (bills.count) out.push({ title: `Ingatkan ${bills.count} tagihan lewat jatuh tempo`, hint: "Belum lunas di Tagihan SPP" });
+  if (reports.count) out.push({ title: `Selesaikan ${reports.count} laporan perkembangan`, hint: "Masih berstatus draf" });
+  return out.slice(0, 5);
+}

@@ -1,3 +1,4 @@
+import { EmptyLine } from "@/components/data/EmptyState";
 import Link from "next/link";
 import { getMe } from "@/lib/data";
 import { rupiah, bulan, tgl } from "@/lib/format";
@@ -62,10 +63,12 @@ export default async function Keuangan() {
       <FinanceTools canInvoice={!!perms.keuangan?.write} canPayroll={!!perms.honor?.write} />
 
       {perms.keuangan?.read && (
-        <div className="sp-cols mt-[var(--sp-sec)] xl:grid-cols-3">
-          <section className="sec">
-            <div className="sec-head"><h2 className="sec-title">Umur piutang</h2></div>
-            <div className="sec-body glass"><ul className="space-y-3">
+        <section className="sec mt-[var(--sp-sec)]">
+        <div className="sec-head"><h2 className="sec-title">Piutang & laba-rugi</h2></div>
+        <div className="sp-cols xl:grid-cols-3">
+          <section className="card glass">
+            <div className="card-head"><h3 className="card-title">Umur piutang</h3></div>
+            <ul className="space-y-3">
               {buckets.map((b, i) => (
                 <li key={b.k} className="text-sm">
                   <div className="flex justify-between"><span>{b.k} <span className="text-[var(--ink-2)]">({b.n})</span></span><b className="tabular-nums">{rupiah(b.sum)}</b></div>
@@ -75,22 +78,22 @@ export default async function Keuangan() {
                 </li>
               ))}
             </ul>
-            <h3 className="mt-[var(--sp-sub)] text-sm font-semibold">Tertua</h3>
-            <ul className="mt-2 divide-y divide-[var(--line)] text-sm">
+            <h4 className="mt-[var(--sp-part)] text-sm font-semibold">Tagihan tertua</h4>
+            <ul className="mt-[var(--sp-item)] divide-y divide-[var(--line)] text-sm">
               {invoices.slice(0, 6).map((i) => (
                 <li key={i.id}><Link href={`/tagihan/${i.id}`} className="flex justify-between gap-2 py-1.5 hover:underline">
                   <span className="truncate">{i.student?.full_name ?? "-"} <span className="text-[var(--ink-2)]">· {tgl(i.due_date)}</span></span><span className="tabular-nums">{rupiah(out(i))}</span>
                 </Link></li>
               ))}
-              {!invoices.length && <li className="py-4 text-center text-[var(--ink-2)]">Tidak ada piutang.</li>}
-            </ul></div>
+              {!invoices.length && <li className="pt-[var(--sp-item)]"><EmptyLine text="Tidak ada tagihan yang menunggu dibayar." action={perms.keuangan.write ? { label: "Buat tagihan bulan ini", icon: "ReceiptText", href: "#bulanan" } : null} /></li>}
+            </ul>
           </section>
-          <section className="sec xl:col-span-2">
-            <div className="sec-head">
-              <h2 className="sec-title">Laba-rugi bulanan (basis kas)</h2>
+          <section className="card glass xl:col-span-2">
+            <div className="card-head">
+              <h3 className="card-title">Laba-rugi bulanan (basis kas)</h3>
               <a className="btn btn-sm" href={`/api/export/pl`} download>Ekspor Excel</a>
             </div>
-            <div className="sec-body glass overflow-x-auto">
+            <div className="scroll-thin overflow-x-auto">
               <table className="tbl min-w-[560px] text-sm">
                 <thead><tr><th>Pos</th>{shown.map((m) => <th key={m} className="text-right">{bulan(m)}</th>)}</tr></thead>
                 <tbody>
@@ -103,6 +106,7 @@ export default async function Keuangan() {
             </div>
           </section>
         </div>
+        </section>
       )}
 
       {perms.honor?.read && (
@@ -115,7 +119,7 @@ export default async function Keuangan() {
                 <span className="flex items-center gap-2"><span className={`chip chip-${p.status === "draft" ? "amber" : "green"}`}>{p.status}</span><b className="tabular-nums">{rupiah(p.net)}</b></span>
               </Link></li>
             ))}
-            {!(pay ?? []).length && <li className="py-4 text-center text-[var(--ink-2)]">Belum ada honor dihitung.</li>}
+            {!(pay ?? []).length && <li className="py-[var(--sp-row)]"><EmptyLine text="Belum ada honor yang dihitung. Sesi yang sudah diabsen bisa langsung dijadikan slip." action={perms.honor.write ? { label: "Hitung honor", icon: "HandCoins", href: "#bulanan" } : null} /></li>}
           </ul></div>
         </section>
       )}

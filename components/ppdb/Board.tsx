@@ -60,7 +60,7 @@ export function Board({ leads, canWrite }: { leads: Lead[]; canWrite: boolean })
   return (
     <LayoutGroup>
       {phone && (
-        <div className="no-scrollbar sp-bleed mb-[calc(var(--sp-bar)-4px)] flex gap-2 overflow-x-auto pt-1 pb-1" role="tablist" aria-label="Tahap PPDB">
+        <div className="no-scrollbar sp-bleed mb-[calc(var(--sp-head)-4px)] flex gap-[var(--sp-item)] overflow-x-auto pt-1 pb-1" role="tablist" aria-label="Tahap PPDB">
           {STAGES.map((st) => {
             const n = items.filter((x) => x.stage === st.value).length;
             const d = items.filter((x) => x.stage === st.value && isDue(x)).length;
@@ -76,7 +76,7 @@ export function Board({ leads, canWrite }: { leads: Lead[]; canWrite: boolean })
           })}
         </div>
       )}
-      <motion.div className={clsx(phone ? "pb-4 touch-pan-y" : "-mx-1 flex snap-x gap-4 overflow-x-auto px-1 pb-4")}
+      <motion.div className={clsx(phone ? "pb-4 touch-pan-y" : "-mx-1 flex snap-x gap-[var(--sp-head)] overflow-x-auto px-1 pb-4")}
         drag={phone ? "x" : false} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.2} dragDirectionLock
         onDragEnd={(_, i) => { if (!phone) return; if (i.offset.x < -70) goTab(stIdx + 1); else if (i.offset.x > 70) goTab(stIdx - 1); }}>
         {STAGES.filter((st) => !phone || st.value === tab).map((st, ci) => {
@@ -87,9 +87,9 @@ export function Board({ leads, canWrite }: { leads: Lead[]; canWrite: boolean })
               onDragOver={(e) => { if (!canWrite) return; e.preventDefault(); setOver(st.value); }}
               onDragLeave={() => setOver((o) => (o === st.value ? null : o))}
               onDrop={(e) => { e.preventDefault(); const id = e.dataTransfer.getData("text/plain"); setOver(null); setDrag(null); if (id) move(id, st.value); }}
-              className={clsx("glass-thin relative flex shrink-0 snap-start flex-col", phone ? "w-full p-4" : "w-[288px] p-[var(--sp-tile)]", "rounded-[24px] bg-gradient-to-b to-transparent transition-shadow", TINT[st.value],
+              className={clsx("glass-thin relative flex shrink-0 snap-start flex-col", phone ? "w-full p-[var(--sp-row)]" : "w-[288px] p-[var(--sp-row)]", "rounded-[24px] bg-gradient-to-b to-transparent transition-shadow", TINT[st.value],
                 over === st.value && "ring-2 ring-[var(--color-gold)]/70")}>
-              <header className="flex items-center justify-between px-1 pt-1 pb-[var(--sp-tile)]">
+              <header className="flex items-center justify-between pb-[var(--sp-head)]">
                 <h2 className="flex items-center gap-1.5 text-sm font-bold">{st.label}
                   {col.some(isDue) && <span className="chip chip-red !px-1.5 text-[11px]" title="Follow-up jatuh tempo"><BellRing size={10} /> {col.filter(isDue).length}</span>}
                 </h2>
@@ -111,7 +111,7 @@ export function Board({ leads, canWrite }: { leads: Lead[]; canWrite: boolean })
                           ...(l.phone ? [{ label: "Chat WhatsApp orang tua", icon: MessageCircle, href: waLink(l.phone, `Halo ${l.parent_name ?? "Bapak/Ibu"}, kami dari CGI Homeschool. `), newTab: true }] : []),
                           ...(canWrite && l.stage === "aktif" && !l.student_id ? [{ label: "Jadikan siswa", icon: UserCheckIcon, confirm: "Klik lagi untuk membuat data siswa", onSelect: async () => { const r = await convertLead(l.id); if (r?.error) toast(r.error, "err"); } }] : []),
                         ], l.child_name ?? "Calon siswa")}
-                        className={clsx("lift pane group relative rounded-2xl p-[var(--sp-tile)] text-sm", canWrite && !phone && "cursor-grab active:cursor-grabbing", due && "outline outline-red-400/60")}>
+                        className={clsx("lift pane group relative rounded-2xl p-[var(--sp-row)] text-sm", canWrite && !phone && "cursor-grab active:cursor-grabbing", due && "outline outline-red-400/60")}>
                         {due && <span className="absolute top-2 right-2 h-2 w-2 animate-pulse rounded-full bg-red-500" aria-label="Follow-up jatuh tempo" />}
                         <div className="flex items-start justify-between gap-2">
                           <Link href={`/ppdb/${l.id}`} data-morph-title onClickCapture={(e) => { const card = e.currentTarget.closest("article"); if (card) morphFromCard(card as HTMLElement, l.id, l.child_name ?? undefined); }} className="min-w-0 font-semibold leading-tight hover:underline">
@@ -154,7 +154,7 @@ export function Board({ leads, canWrite }: { leads: Lead[]; canWrite: boolean })
                     );
                   })}
                 </AnimatePresence>
-                {col.length === 0 && <p className="rounded-2xl border border-dashed border-[var(--line)] px-3 py-6 text-center text-xs text-[var(--ink-2)]">Kosong</p>}
+                {col.length === 0 && <p className="rounded-2xl border border-dashed border-[var(--line)] px-3 py-6 text-center text-xs text-[var(--ink-2)]">{canWrite && !phone ? "Seret kartu ke sini" : "Belum ada di tahap ini"}</p>}
               </div>
             </motion.section>
           );

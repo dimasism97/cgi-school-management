@@ -35,7 +35,7 @@ export function CalFilters({ teachers, students, locations }: { teachers: Opt[];
     } catch { /* storage blocked */ }
   }, [any, sp]);
   return (
-    <div className={`mt-3 flex flex-wrap items-center gap-2 transition-opacity ${pending ? "opacity-60" : ""}`}>
+    <div className={`mt-[var(--sp-item)] flex flex-wrap items-center gap-[var(--sp-item)] transition-opacity ${pending ? "opacity-60" : ""}`}>
       {sel("t", "Pendidik", teachers)}
       {sel("s", "Siswa", students)}
       {sel("l", "Lokasi", locations)}

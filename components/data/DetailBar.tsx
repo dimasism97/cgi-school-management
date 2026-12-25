@@ -193,7 +193,7 @@ export function DetailTabs({ tabs, panels, initial, param = "tab" }: { tabs: Tab
     <>
       <div ref={sentinel} aria-hidden className="h-0" />
       {/* the wrapper sticks; its top strip fades the page out between the header and the bar */}
-      <div className={clsx("sticky top-[var(--hdr)] z-20 mb-[var(--sp-bar)] pt-2 transition-[top] duration-300 print:hidden",
+      <div className={clsx("sticky top-[var(--hdr)] z-20 -mt-2 mb-[var(--sp-head)] pt-2 transition-[top] duration-300 print:hidden",
         stuck && "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-5 before:bg-[linear-gradient(to_bottom,var(--bg-1)_55%,transparent)] before:content-['']",
         stuck && "after:pointer-events-none after:absolute after:inset-x-2 after:top-full after:h-4 after:bg-[linear-gradient(to_bottom,color-mix(in_srgb,var(--bg-1)_85%,transparent),transparent)] after:content-['']")}>
       <nav ref={bar} aria-label="Bagian halaman"

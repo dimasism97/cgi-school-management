@@ -46,8 +46,7 @@ export function RoomBoard({ day, today, rooms, uses, noRoom, canBook, canSession
 
   return (
     <div className="sp-stack">
-      <div className="sp-cols">
-      {groups.map(([lid, lname]) => (
+      {groups.map(([lid, lname], gi) => (
         <section key={lid} className="sec">
           <div className="sec-head"><h2 className="sec-title">{lname}</h2></div>
           <div className="glass overflow-hidden rounded-[24px]">
@@ -61,7 +60,7 @@ export function RoomBoard({ day, today, rooms, uses, noRoom, canBook, canSession
               const next = nowMin === null ? null : mine.find((x) => x.a > nowMin);
               const state = nowMin === null ? (mine.length ? `${mine.length} pemakaian` : "Kosong seharian") : cur ? `Dipakai sampai ${hm(cur.z).replace(":", ".")}` : next ? `Kosong sampai ${hm(next.a).replace(":", ".")}` : "Kosong";
               return (
-                <div key={r.id} className="border-b border-[var(--line)] p-[var(--sp-tile)] last:border-0 lg:grid lg:grid-cols-[228px_minmax(0,1fr)] lg:p-0">
+                <div key={r.id} className="border-b border-[var(--line)] p-[var(--sp-row)] last:border-0 lg:grid lg:grid-cols-[228px_minmax(0,1fr)] lg:p-0">
                   <div className="flex min-w-0 items-center gap-2 lg:border-r lg:border-[var(--line)] lg:px-4 lg:py-3">
                     <div className="min-w-0 flex-1">
                       <Link href={`/ruang/${r.id}`} className="line-clamp-2 text-[15px] leading-snug font-bold hover:underline">{r.name}</Link>
@@ -103,19 +102,20 @@ export function RoomBoard({ day, today, rooms, uses, noRoom, canBook, canSession
               );
             })}
           </div>
+          {gi === groups.length - 1 && (
+            <p className="mt-[var(--sp-head)] flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--ink-2)]">
+              <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded bg-amber-400" /> Sesi belajar</span>
+              <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded bg-emerald-500" /> Keperluan lain</span>
+            </p>
+          )}
         </section>
       ))}
-      <p className="-mt-3 flex flex-wrap gap-x-4 gap-y-1 px-1 text-xs text-[var(--ink-2)]">
-        <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded bg-amber-400" /> Sesi belajar</span>
-        <span className="inline-flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded bg-emerald-500" /> Keperluan lain</span>
-      </p>
-      </div>
       {noRoom.length > 0 && (
         <section className="sec">
           <div className="sec-head"><h2 className="sec-title">Sesi tatap muka tanpa ruang <span className="text-sm font-medium text-[var(--ink-2)]">{noRoom.length}</span></h2></div>
-          <ul className="sec-body glass divide-y divide-[var(--line)] !py-2">
+          <ul className="sec-body glass divide-y divide-[var(--line)] !py-[calc(var(--sp-card)-var(--sp-row))]">
             {noRoom.map((s) => (
-              <li key={s.id} className="flex items-center gap-3 py-[var(--sp-line)]">
+              <li key={s.id} className="flex items-center gap-3 py-[var(--sp-row)]">
                 <Link href={`/jadwal/${s.id}`} className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold"><span className="tabular-nums">{hmDot(s.starts_at)}–{hmDot(s.ends_at)}</span> {s.title}</span>
                   <span className="block truncate text-xs text-[var(--ink-2)]">{s.sub}</span>
@@ -148,13 +148,13 @@ function BookSheet({ slot, day, onClose, canBook, canSession, back }: { slot: { 
   const opt = "flex min-h-14 w-full items-center gap-3 rounded-2xl border border-[var(--line)] px-4 py-2.5 text-left transition enabled:hover:border-[var(--color-gold)] disabled:opacity-50";
   return (
     <BottomSheet open={!!slot} onClose={onClose} title={slot ? `Pesan ${slot.room.name}` : "Pesan ruang"}>
-      <p className="pb-[var(--sp-bar)] text-sm text-[var(--ink-2)]">{fmtLong(day)}{slot ? `, ${slot.room.location}` : ""}</p>
+      <p className="pb-[var(--sp-head)] text-sm text-[var(--ink-2)]">{fmtLong(day)}{slot ? `, ${slot.room.location}` : ""}</p>
       <div className="grid grid-cols-2 gap-3">
         <label className="block"><span className="label">Mulai</span><input type="time" step={900} className="field" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
         <label className="block"><span className="label">Selesai</span><input type="time" step={900} className="field" value={to} onChange={(e) => setTo(e.target.value)} aria-invalid={!ok || undefined} /></label>
       </div>
       {!ok && <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">Jam selesai harus setelah jam mulai.</p>}
-      <div className="mt-[var(--sp-sub)] space-y-[var(--sp-item)]">
+      <div className="mt-[var(--sp-part)] space-y-[var(--sp-item)]">
         {canSession && <button type="button" disabled={!ok} className={opt} onClick={() => go("sesi")}><GraduationCap size={19} className="shrink-0" /><span><span className="block text-[15px] font-semibold">Sesi belajar</span><span className="block text-xs text-[var(--ink-2)]">Masuk ke jadwal siswa dan pendidik</span></span></button>}
         {canBook && <button type="button" disabled={!ok} className={opt} onClick={() => go("lain")}><CalendarClock size={19} className="shrink-0" /><span><span className="block text-[15px] font-semibold">Keperluan lain</span><span className="block text-xs text-[var(--ink-2)]">Rapat, tes, acara, atau penyewa</span></span></button>}
       </div>

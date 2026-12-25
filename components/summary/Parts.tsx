@@ -12,15 +12,15 @@ export function Card({ id, title, icon, href, hrefLabel, children, className }: 
   id?: string; title: string; icon?: string; href?: string; hrefLabel?: string; children: React.ReactNode; className?: string;
 }) {
   return (
-    <section id={id} className={clsx("sec scroll-mt-[calc(var(--hdr)+16px)]", className)}>
-      <div className="sec-head">
-        <h2 className="sec-title">
-          {icon && <span className="rounded-lg bg-white/60 p-1.5 text-[var(--color-navy-2)] dark:bg-white/10 dark:text-[var(--color-academic)]"><Icon name={icon} size={15} /></span>}
+    <section id={id} className={clsx("card glass scroll-mt-[calc(var(--hdr)+72px)]", className)}>
+      <div className="card-head">
+        <h3 className="card-title">
+          {icon && <Icon name={icon} size={17} className="shrink-0 text-[var(--color-navy-2)] dark:text-[var(--color-academic)]" />}
           <span className="truncate">{title}</span>
-        </h2>
+        </h3>
         {href && <Link href={href} className="shrink-0 text-[13px] text-[var(--color-navy-2)] hover:underline dark:text-[var(--color-academic)]">{hrefLabel ?? "Buka"} →</Link>}
       </div>
-      <div className="sec-body glass">{children}</div>
+      {children}
     </section>
   );
 }
@@ -36,7 +36,7 @@ export function Stat({ label, value, now, before, good = "up", hint, href, big }
     : (d > 0) === (good === "up") ? "text-emerald-700 bg-emerald-500/12 dark:text-emerald-300" : "text-red-700 bg-red-500/12 dark:text-red-300";
   const Arrow = d == null || d === 0 ? Minus : d > 0 ? ArrowUpRight : ArrowDownRight;
   const body = (
-    <div className={clsx("@container flex h-full flex-col rounded-2xl", big ? "glass p-[var(--sp-kpi)]" : "bg-white/45 p-3 dark:bg-white/[.04]", href && big && "lift")}>
+    <div className={clsx("@container flex h-full flex-col rounded-2xl", big ? "glass p-[var(--sp-card)]" : "bg-white/45 p-3 dark:bg-white/[.04]", href && big && "lift")}>
       <p className="text-[11.5px] font-semibold uppercase tracking-wide text-[var(--ink-2)]" style={display}>{label}</p>
       <p className={clsx("mt-1.5 font-extrabold leading-none tracking-tight whitespace-nowrap tabular-nums", big ? "text-[24px] sm:text-[26px]" : "text-[20px]")} style={display}>{value}</p>
       <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-2 text-[11.5px]">
@@ -145,7 +145,7 @@ export function Empty({ text = "Belum ada data di periode ini." }: { text?: stri
 }
 
 export const Sub = ({ children }: { children: React.ReactNode }) => (
-  <h3 className="mb-2 mt-4 text-[12px] font-semibold uppercase tracking-wide text-[var(--ink-2)] first:mt-0" style={display}>{children}</h3>
+  <h4 className="mt-[var(--sp-part)] mb-[var(--sp-item)] text-[12px] font-semibold uppercase tracking-wide text-[var(--ink-2)] first:mt-0" style={display}>{children}</h4>
 );
 
 /** money: full on ≥640px, short (Rp8,7 jt) on phones so big amounts fit two-up cards */

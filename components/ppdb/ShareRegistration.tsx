@@ -11,6 +11,7 @@ export function ShareRegistration() {
   const [url, setUrl] = useState("");
   const toast = useToast();
   useEffect(() => setUrl(`${location.origin}/daftar`), []);
+  useEffect(() => { const on = () => setOpen(true); window.addEventListener("cgi:share-registration", on); return () => window.removeEventListener("cgi:share-registration", on); }, []); // from an empty page
   const text = `Assalamu'alaikum / Halo 👋\nUntuk mendaftar di CGI Homeschool, silakan isi formulir singkat ini (±2 menit):\n${url}\n\nTim kami akan menghubungi Anda lewat WhatsApp. Terima kasih 🙏`;
   const copy = async (v: string, msg: string) => { try { await navigator.clipboard.writeText(v); haptic(10); toast(msg); } catch { toast("Gagal menyalin", "err"); } };
   return (

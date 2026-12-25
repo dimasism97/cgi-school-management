@@ -14,10 +14,10 @@ export function AccountForms({ fullName, title, username, avatar }: { fullName: 
   const [fs, fAct, fBusy] = useActionState(saveProfile, null);
   return (
     <div className="sp-cols lg:grid-cols-2">
-      <motion.form action={fAct} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="sec">
-        <div className="sec-head"><h2 className="sec-title"><UserRound size={18} /> Profil saya</h2></div>
-        <div className="sec-body glass sp-fields">
-        <div className="flex items-center gap-4 rounded-2xl bg-[var(--color-navy)]/[.04] p-3 dark:bg-white/5">
+      <motion.form action={fAct} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="card glass">
+        <div className="card-head"><h2 className="card-title"><UserRound size={18} /> Data diri</h2></div>
+        <div className="sp-fields">
+        <div className="flex items-center gap-4">
           <PhotoEdit kind="avatar" id={null} path={avatar} name={fullName} canWrite size={60} />
           <div className="min-w-0 text-sm"><p className="font-semibold">Foto profil</p><p className="text-xs text-[var(--ink-2)]">Tampil di menu akun dan riwayat. Ketuk foto untuk mengganti.</p></div>
         </div>
@@ -27,9 +27,9 @@ export function AccountForms({ fullName, title, username, avatar }: { fullName: 
         <div className="flex items-center gap-3"><button className="btn btn-primary" disabled={fBusy}>{fBusy && <Loader2 size={15} className="animate-spin" />} Simpan profil</button><Msg s={fs} /></div>
         </div>
       </motion.form>
-      <motion.form action={pAct} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="sec">
-        <div className="sec-head"><h2 className="sec-title"><KeyRound size={18} /> Ganti password</h2></div>
-        <div className="sec-body glass sp-fields content-start">
+      <motion.form action={pAct} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="card glass">
+        <div className="card-head"><h2 className="card-title"><KeyRound size={18} /> Ganti password</h2></div>
+        <div className="sp-fields content-start">
         <p className="text-xs text-[var(--ink-2)]">Minimal 10 karakter, kombinasi huruf dan angka.</p>
         <label className="block"><span className="label">Password baru</span><input name="p1" type="password" className="field" autoComplete="new-password" required /></label>
         <label className="block"><span className="label">Ulangi password baru</span><input name="p2" type="password" className="field" autoComplete="new-password" required /></label>
